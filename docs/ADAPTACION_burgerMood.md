@@ -1,0 +1,224 @@
+# Adaptación — Burger Mood (MVP)
+
+> Plan surgido de la entrevista (skill `adaptar-logica-de-negocio`) sobre la plantilla **campeonesBurger**.
+> Mapa de referencia: `docs/LOGICA_DE_NEGOCIO.md`. Estado: **plan aprobado por rama, sin código todavía.**
+> Regla del usuario: **no generar interfaz (UI) hasta que él lo indique.** Los push a GitHub los hace él.
+
+---
+
+## 1. El negocio
+
+- **Burger Mood** (`@burger.mood_`), hamburguesería en **Mateo Booz 1745, Santo Tomé (Santa Fe)**.
+- Mejor hamburguesa Burger Festival SF 2026. ~20,6 mil seguidores.
+- Hoy usa **OlaClick** (`burgermood.ola.click`): checkout por WhatsApp, delivery + retiro + **mesas** (QR de autopedido apagado), pagos efectivo / transferencia / "otro", 17 zonas por polígono.
+- WhatsApp del local: `543424674766`. Horario en OlaClick: todos los días 18:00–23:30 (la bio dice "Miércoles a Lunes": **confirmar si cierran los martes**).
+- **Argumento de venta:** reemplazar OlaClick, agregando seguimiento en vivo, comanda 80 mm, cierre de caja con insumos y soporte local.
+
+---
+
+## 2. Decisiones por rama
+
+| Rama | Decisión |
+|---|---|
+| Encaje | Mismo modelo de la plantilla (web arma y guarda, WhatsApp confirma y cobra) + **gestión de mesas**. |
+| Mesas | **El mozo carga las rondas desde el panel.** Sin QR en el MVP. La base queda lista para QR: `token` en la sesión de mesa y `source` (`mozo`/`qr`) en cada ronda. |
+| Identidad | Marca Burger Mood: fondo oscuro casi negro, acento naranja rojizo, crema para textos suaves. Logo de OlaClick (475 px) para la demo; pedir alta resolución / SVG. |
+| Códigos | Pedidos `BM-001`. Cuentas de mesa `M<mesa>-<correlativo>` (ej. `M4-012`). |
+| Catálogo | Hamburguesas en Simple/Doble/Triple con papas incluidas (`patties`). Promos = `combos`. Dips, fritas, bebidas, postres = precio único. |
+| Agregados | **Nuevo:** agregados con precio **dentro del ítem**. Lista única a nivel de categoría hamburguesas; cada producto puede ocultar los que no aplican. Precio recalculado en el servidor. |
+| Pan | **Fijo por producto, sin selector.** El "cambio de pan" queda **fuera del MVP**. |
+| Insumos del cierre | **5 tipos de medallón** contados por separado (carne, smash, blend, pollo, lentejas). Panes por tipo. **3 quesos** (cheddar, dambo, azul) con descuento por chip "sin" y suma por agregado. El medallón extra hereda el tipo de su burger. |
+| Zonas | **8 zonas, una por precio** ($2.000, 2.500, 3.000, 3.500, 4.000, 5.000, 6.000, 6.500). Se renombran con barrios desde Configuración. Zona automática por mapa: fuera del MVP (primer ítem del completo). |
+| Pagos | Efectivo, Transferencia y **Tarjeta/QR** (este último **solo en mesas y mostrador**). |
+| Pago de mesa | **Pagos mixtos:** la cuenta se cierra con uno o más pagos `{método, monto}` cuya suma debe ser **exactamente** el total. Sin división por persona. |
+| Acceso | **Dos PIN:** dueño (todo) y mozo (Mesas + ver Pedidos, sin borrar; sin Ganancias, Configuración ni Carta). Rol en la cookie y **chequeado en cada ruta de la API**. |
+| Flujo de ronda | Al "Enviar a cocina" entra directo a `preparing` + comanda 80 mm con "MESA 4 · RONDA 2" (sin precios). Luego **"Servida"**. **Precuenta** = ticket 80 mm con precios de todas las rondas. |
+| WhatsApp | Igual que la plantilla. Las mesas no mandan WhatsApp. |
+| Localización | Igual que la plantilla: Argentina, ARS, UTC-3, característica `342`. |
+| Mesas de la demo | 10 mesas, sector único "Salón" (Mesa 1 a Mesa 10). Editable desde Configuración. |
+
+---
+
+## 3. Modelo de datos nuevo / modificado
+
+### 3.1 Tablas nuevas
+
+**`tables`** — mesas del local
+- `id`, `name`, `area` (sector), `capacity`, `is_active`, `created_at`
+- El orden lo da un array en settings (`table_order`), **sin** columna `position`.
+
+**`table_sessions`** — una cuenta de mesa abierta/cerrada
+- `id` (UUID), `code` (`M4-012`), `table_id`, `table_name` (snapshot)
+- `status`: `open` → `bill_requested` → `closed`
+- `guests`, `token` (aleatorio, para QR futuro)
+- `payments jsonb`: `[{ method: 'cash'|'transfer'|'card', amount }]`
+- `subtotal`, `total` (snapshot al cerrar)
+- `status_history jsonb`: `[{ status, at }]`
+- `opened_at`, `closed_at`, `closure_id`, `created_at`, `updated_at`
+- Regla: **una sola sesión `open|bill_requested` por mesa** (índice único parcial).
+- El estado de la mesa (libre / ocupada / pidió cuenta) **se deriva** de la sesión activa; no se guarda en `tables`.
+
+### 3.2 Cambios en `orders`
+- `fulfillment_type`: suma `dine_in`.
+- `source`: suma `table` (con `table_source`: `mozo` | `qr`, siempre `mozo` en el MVP).
+- `table_session_id` (nullable), `round_number`.
+- `status`: suma `served` (solo rondas de mesa).
+- `payment_method`: suma `card` (solo POS y mesas).
+- `status_history jsonb` en **todos** los pedidos desde el día uno.
+- `OrderItem.addons`: `[{ id, name, unitPrice, quantity, pattiesDelta?, patty_type?, cheese? }]` (snapshot).
+
+### 3.3 Cambios en `products` / `settings`
+- `Product.patty_type`: `carne` | `smash` | `blend` | `pollo` | `lentejas`.
+- `Product.hidden_addons: string[]`.
+- Módulos de receta: `cheese_type` (`cheddar` | `dambo` | `azul`) en lugar del booleano `isCheddarSlices` (con compatibilidad).
+- `settings.addons: AddonConfig[]` (`{id, name, price, effect}`), `settings.table_order`, `settings.waiter_pin` (hash scrypt).
+
+### 3.4 Cierre de caja
+- Entran: pedidos `completed` sin `closure_id` **que no sean de mesa** + **sesiones de mesa `closed`** sin `closure_id`.
+- Rondas de mesas abiertas: **no entran**.
+- `card_amount` nuevo. Invariante: `cash + transfer + card = total`.
+- Para mesas, los montos por medio salen de `table_sessions.payments`, no de `orders.payment_method`.
+- `supplies_summary`: `patties_by_type`, `breads`, `cheeses_by_type`, más envases y extras como hoy.
+
+### 3.5 Compatibilidad pre-migración
+Cada columna / constraint nueva lleva fallback en `repository.ts` (regla de AGENTS.md). `schema.sql` sigue idempotente y autocontenido.
+
+---
+
+## 4. Mapa de cambios (archivo → qué cambia)
+
+| Archivo | Cambio |
+|---|---|
+| `src/types/domain.ts` | Tipos de §3: `Table`, `TableSession`, `Payment`, `AddonConfig`, `OrderItem.addons`, `patty_type`, `cheese_type`, roles. |
+| `supabase/schema.sql` | Tablas `tables`, `table_sessions`; columnas y constraints nuevos en `orders`, `products`, `store_settings`, `cash_closures`; seed Burger Mood. |
+| `src/lib/repository.ts` | `createOrder` (prefijo `BM-`, agregados), `openTableSession`, `addRound`, `markRoundServed`, `requestBill`, `closeTableSession` (valida pagos = total), `moveTableSession`, cierre de caja ampliado, fallbacks. Contador atómico para códigos (función SQL) en vez de máximo + 1. |
+| `src/lib/addons.ts` (nuevo) | Resolución de agregados visibles por producto y cálculo de precio de línea con agregados (servidor). |
+| `src/lib/supplies.ts` | Medallones por tipo, quesos por tipo, panes; agregados suman medallones / quesos. |
+| `src/lib/admin-auth.ts` | Rol `owner` / `waiter` en la cookie firmada; `requireRole()`. Cambio de cualquier PIN invalida sesiones. |
+| `src/app/api/tables/**` (nuevo) | CRUD de mesas (dueño). |
+| `src/app/api/table-sessions/**` (nuevo) | Abrir, agregar ronda, servida, pedir cuenta, cerrar y cobrar, mover (mozo y dueño). |
+| Rutas existentes | Revisar cada una con `requireRole` (Ganancias, Configuración, Carta y borrar pedidos: solo dueño). |
+| `src/lib/whatsapp.ts` | Nombre "BURGER MOOD", prefijo, agregados en el mensaje del cliente. |
+| `api/orders/lookup/route.ts` | `normalizeCode` para `BM-`. |
+| `src/data/initial-catalog.ts` | Carta real (§8), agregados, 8 zonas, 10 mesas, settings (WhatsApp, dirección, horario). |
+| `src/lib/developer.ts`, `/privacidad` | Contacto y textos de Burger Mood / desarrollador. |
+| UI (**solo cuando el usuario lo indique**) | Sección Mesas, chips de agregados, precuenta, cobro mixto, login con rol, marca, comanda con encabezado de mesa, cierre con tarjeta e insumos por tipo. |
+
+---
+
+## 5. Orden de trabajo
+
+### Fase 0 — Base (½ día)
+1. Copiar campeonesBurger **sin `.git`** a `F:\Proyectos\burgerMood`.
+2. Verificar `.gitignore` con `git check-ignore -v .env.local data/` (y que esté en UTF-8).
+3. Commit inicial (push: lo hace el usuario).
+4. Proyecto Supabase nuevo + Vercel nuevo + variables (`SUPABASE_SERVICE_ROLE_KEY`, `ADMIN_SESSION_SECRET`, `CRON_SECRET`, `NEXT_PUBLIC_SITE_URL`).
+
+### Fase 1 — Adaptación y catálogo (2–3 días, sin UI nueva)
+1. Prefijo `BM-`, textos de WhatsApp, settings, privacidad, developer.
+2. Carta inicial completa (§8), 8 zonas, horario.
+3. `patty_type`, `cheese_type`, panes por producto → `supplies.ts`.
+4. Agregados: tipos, `addons.ts`, recálculo en `createOrder` / edición / POS, insumos.
+5. Medio `card` (solo POS/mesas) y `card_amount` en el cierre.
+
+### Fase 2 — Mesas, backend (3 días)
+1. Schema + tipos + fallbacks.
+2. Repositorio y API de mesas y sesiones, con `status_history`.
+3. Cierre de caja con sesiones y pagos mixtos.
+4. Dos PIN y `requireRole` en todas las rutas.
+
+### Fase 3 — UI (cuando el usuario lo indique; diseñar antes en mockup)
+Sección Mesas, agregados en tienda/POS, precuenta, cobro mixto, login con rol, marca.
+
+### Fase 4 — Demo vendible (1 día)
+Seed creíble, circuito completo de punta a punta, manual de 1 página, backup de Supabase, canal y horario de soporte definidos.
+
+---
+
+## 6. Tests
+
+**A adaptar (por prefijo, textos o conteos):** `order-trace.test.ts`, `whatsapp-links.test.ts`, `shipping.test.ts`, `unit.test.ts` (insumos), `auth.test.ts` (roles).
+
+**Nuevos (donde se pierde plata):**
+- Precio de línea con agregados = base + Σ agregados, recalculado en servidor; un agregado oculto o inexistente se rechaza.
+- Agregados suman medallones y quesos del tipo correcto; "sin cheddar" descuenta.
+- Cuenta de mesa = Σ rondas (sin las borradas).
+- No se puede cerrar una mesa si Σ pagos ≠ total; montos negativos rechazados.
+- Cierre: `cash + transfer + card = total`; rondas de mesas abiertas no entran; sesiones cerradas sí, con sus pagos mixtos.
+- Una sola sesión activa por mesa.
+- Mozo: 403 en Ganancias, Configuración, Carta y borrar pedido.
+- `card` rechazado en pedidos web.
+
+---
+
+## 7. Riesgos y pendientes
+
+**Pedirle al dueño:**
+- Recetas de **Crispy** y **Glitch** (sin descripción en OlaClick).
+- Barrios de cada zona de envío.
+- Logo en alta resolución / SVG.
+- ¿Cierran los martes?
+- Cantidad real de mesas y sectores.
+- Alias / CBU para transferencias.
+
+**Fuera del MVP (proyecto completo):**
+- QR de autopedido en mesa (ronda "a confirmar" por el mozo, token por sesión).
+- Zona automática por mapa (OlaClick ya lo tiene: es lo primero que va a extrañar).
+- Cambio de pan.
+- División de cuenta por persona, propina, juntar mesas, usuarios por mozo, plano visual, KDS, reservas, facturación AFIP.
+
+**Comercial:** Campeones Burger también está en Santo Tomé; definir la postura antes de la reunión.
+
+---
+
+## 8. Carta relevada de OlaClick (2026-12-02)
+
+### Promos (combos)
+- PROMO OTOMANA — 2 Persas Dobles + 2 papas — $31.000
+- PROMO LEONIDAS — 2 Espartas Dobles + 2 papas — $30.500
+- PROMO CHEESE — 2 Cheeses Simples + 2 papas — $23.000
+- PROMO NORUEGA — 2 Oslos Simples + 2 papas — $27.000
+
+### Hamburguesas (Simple / Doble / Triple, con papas)
+| Producto | Pan | Medallón | Queso (S/D/T) | Resto | Precios |
+|---|---|---|---|---|---|
+| Cheese | Papa | carne 120 g | cheddar 2/4/4 | sin aderezo | 12.500 / 14.500 / 16.500 |
+| Cheese Bacon | Papa | carne | cheddar 2/3/4 | bacon | 13.500 / 15.500 / 17.500 |
+| Persa | Papa | carne | cheddar 2/4/4 | panceta, aderezo gourmet, barbacoa | 15.500 / 17.500 / 19.500 |
+| Macedonia | Papa | carne | cheddar 2/4/6 | cebolla caramelizada, panceta crispy, alioli, barbacoa | 16.000 / 18.000 / 20.000 |
+| BLT | Papa | carne | cheddar 2/4/6 | bacon, lechuga, tomate, gourmet | 15.500 / 17.500 / 19.500 |
+| Sumeria | Papa | carne | azul (1 por medallón) | tomate, champiñones, rúcula, alioli | 16.000 / 18.000 / 20.000 |
+| Esparta | Papa | carne | cheddar 2/4/6 | cebolla cruda, mostaza, ketchup | 15.000 / 17.000 / 19.000 |
+| Griega | Papa | carne | dambo 2/4/6 | lechuga, tomate, huevo, pepinillos, cebolla, gourmet | 15.000 / 17.000 / 19.000 |
+| Denver | Papa | smash | cheddar 2/4/6 | sin aderezo | 15.000 / 17.000 / 19.000 |
+| Oklahoma | Martin's | smash | cheddar 2/4/6 | cebolla a la plancha | 17.000 / 19.000 / 21.000 |
+| California | Martin's | blend 120 g | cheddar 2/4/6 | — | 17.000 / 19.000 / 21.000 |
+| Crispy | ? | pollo (a confirmar) | ? | **receta pendiente** | 17.000 / 19.000 / 21.000 |
+| Glitch | ? | ? | ? | **receta pendiente** | 16.000 / 18.000 / 20.000 |
+| Egipcia | Queso sin TACC | carne | cheddar 2/4/6 | lechuga, tomate, huevo, pepinillos, cebolla, gourmet | 15.500 / 17.500 / 19.500 |
+| Inglesa | Papa | lentejas | dambo 2/4 | lechuga, tomate, huevo, pepinillos, cebolla, gourmet | 17.000 / 19.000 (sin triple) |
+| Oslo | Papa | pollo | cheddar 2 | lechuga, tomate, pepinillos, cebolla, richeleu | 15.500 (solo simple) |
+| Paty Melt | Molde | smash doble | cheddar | cebolla caramelizada, mayonesa | 17.500 (solo doble) |
+| Tramposa | Papa | carne doble | cheddar | cebolla caramelizada, mayo chipotle, bacon bits | 19.000 (solo doble) |
+| Menú Infantil | Papa | carne | cheddar 2 | mayonesa, jugo en cajita, juguete | 13.000 |
+
+> Nota: la Persa Triple dice "Medallón Doble con 4 fetas" en OlaClick (probable error de carga); confirmar.
+
+### Fritas & aros (precio único)
+Caja de aros de cebolla (dip barbacoa) $10.500 · Caja de papas fritas (dip cheddar) $10.500 · Nuggets de pollo $12.000
+
+### Dips — $3.500 c/u
+Cheddar · Barbacoa · Alioli · Mayonesa · Ketchup · Bacon picado
+
+### Agregados (lista única)
+Medallón extra con cheddar $4.500 · Extra cheddar en fetas $3.000 · Cebolla caramelizada $2.000 · Bacon en tiras $2.000 · Huevo $2.000 · Porción extra de papas $5.000
+(*Swap de pan $5.000: fuera del MVP.*)
+
+### Bebidas
+Coca Cola 500 ml $3.900 · Fanta 500 ml $3.900 · Sprite 500 ml $3.900 · Heineken lata 500 ml $5.000 · Latas de cerveza 473 ml $4.200
+
+### Postres
+Postres $5.500
+
+### Zonas de envío (demo)
+Zona 1 $2.000 · Zona 2 $2.500 · Zona 3 $3.000 · Zona 4 $3.500 · Zona 5 $4.000 · Zona 6 $5.000 · Zona 7 $6.000 · Zona 8 $6.500
