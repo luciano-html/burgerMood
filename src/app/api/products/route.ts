@@ -26,6 +26,8 @@ export async function POST(request: Request) {
       combo_items?: ComboComponentItem[] | null;
       trays_per_unit?: number | null;
       extra_supplies?: ProductSupplyItem[] | null;
+      patty_type?: string | null;
+      hidden_addons?: string[] | null;
     };
 
     const name = sanitizeText(body.name, 80);
@@ -67,6 +69,8 @@ export async function POST(request: Request) {
       trays_per_unit:
         typeof body.trays_per_unit === "number" ? body.trays_per_unit : null,
       extra_supplies: Array.isArray(body.extra_supplies) ? body.extra_supplies : null,
+      patty_type: typeof body.patty_type === "string" ? body.patty_type : null,
+      hidden_addons: Array.isArray(body.hidden_addons) ? body.hidden_addons : null,
     });
 
     return NextResponse.json({ product }, { status: 201 });

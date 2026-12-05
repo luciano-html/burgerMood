@@ -9,7 +9,7 @@ import {
 
 const order = {
   id: "abc123def456",
-  code: "CB-7",
+  code: "BM-7",
   customer_name: "Lucas Fernández",
   customer_phone: "3425592022",
   total: 13499,
@@ -22,7 +22,7 @@ describe("links de WhatsApp del panel", () => {
     const url = buildOnTheWayWhatsappUrl({ ...order, cash_tendered: 15000 });
     const { phone, text } = parseWhatsappUrl(url);
     expect(phone).toBe("5493425592022");
-    expect(text).toContain("#CB-7");
+    expect(text).toContain("#BM-7");
     expect(text).toContain("¡Que lo disfrutes! 🍔");
   });
 

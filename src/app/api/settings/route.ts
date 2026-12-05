@@ -83,6 +83,10 @@ export async function PATCH(request: Request) {
       const clean = sanitizeText(body.burgers_section_title, 60);
       if (clean) patch.burgers_section_title = clean;
     }
+    if (Array.isArray(body.addons)) {
+      // Se sanea en el repositorio (`normalizeAddons`): ids únicos y precios enteros ≥ 0.
+      patch.addons = body.addons.slice(0, 40);
+    }
     if (typeof body.schedule_label === "string") {
       const clean = sanitizeText(body.schedule_label, 120);
       if (clean) patch.schedule_label = clean;

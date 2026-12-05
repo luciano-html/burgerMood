@@ -1,4 +1,4 @@
--- Esquema completo e idempotente para Campeones Burger en Supabase
+-- Esquema completo e idempotente para Burger Mood en Supabase
 -- Podés borrar el editor, pegar este archivo entero y darle a Run en cada actualización
 --
 -- ⚠️ ORDEN DE DESPLIEGUE (importante):
@@ -16,16 +16,16 @@ create table if not exists public.store_settings (
   auto_schedule boolean not null default false,
   weekly_schedule jsonb,
   manual_override_until timestamptz,
-  delivery_fee integer not null default 1500,
+  delivery_fee integer not null default 2000,
   delivery_zones jsonb,
-  whatsapp_number text not null default '5493424365236',
-  transfer_alias text not null default 'campeones.burger',
-  pickup_address text not null default 'Santo Tomé — Consultar dirección por WSP',
+  whatsapp_number text not null default '543424674766',
+  transfer_alias text not null default 'burgermood.alias',
+  pickup_address text not null default 'Mateo Booz 1745, Santo Tomé',
   burgers_section_title text not null default 'Hamburguesas',
-  combo_papas_discount_pct integer not null default 10,
   categories jsonb,
-  schedule_label text not null default 'Miércoles a Domingos · 20:30 a 23:30 hs',
-  closed_message text not null default 'Abrimos Miércoles a Domingos de 20:30 a 23:30 hs. ¡Te esperamos!',
+  addons jsonb,
+  schedule_label text not null default 'Todos los días · 18:00 a 23:30 hs',
+  closed_message text not null default 'Abrimos todos los días de 18:00 a 23:30 hs. ¡Te esperamos!',
   admin_pin text not null default '2022',
   updated_at timestamptz not null default now()
 );
@@ -33,8 +33,9 @@ create table if not exists public.store_settings (
 -- Migraciones idempotentes sobre store_settings
 alter table public.store_settings add column if not exists delivery_zones jsonb;
 alter table public.store_settings add column if not exists burgers_section_title text not null default 'Hamburguesas';
-alter table public.store_settings add column if not exists combo_papas_discount_pct integer not null default 10;
 alter table public.store_settings add column if not exists categories jsonb;
+-- Agregados con precio (lista única: "+ Bacon", "+ Medallón"...)
+alter table public.store_settings add column if not exists addons jsonb;
 alter table public.store_settings add column if not exists auto_schedule boolean not null default false;
 alter table public.store_settings add column if not exists weekly_schedule jsonb;
 alter table public.store_settings add column if not exists manual_override_until timestamptz;
@@ -65,6 +66,12 @@ alter table public.products add column if not exists ingredients jsonb;
 alter table public.products add column if not exists combo_items jsonb;
 alter table public.products add column if not exists trays_per_unit integer;
 alter table public.products add column if not exists extra_supplies jsonb;
+-- Tipo de medallón (carne, smash, blend, pollo, lentejas) y agregados que el producto no ofrece
+alter table public.products add column if not exists patty_type text;
+alter table public.products add column if not exists hidden_addons jsonb;
+alter table public.products drop constraint if exists products_patty_type_check;
+alter table public.products add constraint products_patty_type_check
+  check (patty_type is null or patty_type in ('carne', 'smash', 'blend', 'pollo', 'lentejas'));
 
 create table if not exists public.orders (
   id uuid primary key default gen_random_uuid(),
@@ -77,7 +84,7 @@ create table if not exists public.orders (
   delivery_zone_name text,
   address text,
   address_notes text,
-  payment_method text not null check (payment_method in ('transfer', 'cash')),
+  payment_method text not null,
   cash_tendered integer,
   items jsonb not null,
   subtotal integer not null,
@@ -102,6 +109,10 @@ alter table public.orders add column if not exists closure_id text;
 alter table public.orders drop constraint if exists orders_status_check;
 alter table public.orders add constraint orders_status_check
   check (status in ('pending_wsp', 'preparing', 'ready_pickup', 'delivering', 'completed', 'cancelled'));
+-- Tarjeta / QR (solo mostrador y mesas; la app rechaza 'card' en pedidos web)
+alter table public.orders drop constraint if exists orders_payment_method_check;
+alter table public.orders add constraint orders_payment_method_check
+  check (payment_method in ('transfer', 'cash', 'card'));
 
 create table if not exists public.cash_closures (
   id text primary key,
@@ -111,6 +122,7 @@ create table if not exists public.cash_closures (
   total_amount integer not null,
   cash_amount integer not null,
   transfer_amount integer not null,
+  card_amount integer not null default 0,
   delivery_fees_total integer not null,
   items_summary jsonb not null,
   orders_detail jsonb not null,
@@ -119,6 +131,7 @@ create table if not exists public.cash_closures (
 
 -- Migraciones idempotentes sobre cash_closures
 alter table public.cash_closures add column if not exists supplies_summary jsonb;
+alter table public.cash_closures add column if not exists card_amount integer not null default 0;
 
 -- Reportes de problemas (panel, pantalla de PIN, tienda y errores automáticos del servidor).
 -- La captura se guarda acá (no en el bucket público) para que solo la vea el panel.
@@ -274,17 +287,21 @@ begin
   end;
 end $$;
 
--- Seed inicial de configuración con las 5 zonas de envío (solo si aún no existe la fila id = 1)
+-- Seed inicial de configuración de Burger Mood (solo si aún no existe la fila id = 1).
+-- La carta se siembra sola desde la app la primera vez que se abre (src/data/initial-catalog.ts).
 insert into public.store_settings (
   id,
   is_open,
+  auto_schedule,
+  weekly_schedule,
   delivery_fee,
   delivery_zones,
   whatsapp_number,
   transfer_alias,
   pickup_address,
   burgers_section_title,
-  combo_papas_discount_pct,
+  categories,
+  addons,
   schedule_label,
   closed_message,
   admin_pin
@@ -292,15 +309,23 @@ insert into public.store_settings (
 values (
   1,
   true,
-  1500,
-  '[{"id":"centro","name":"Centro","price":1500},{"id":"despues-sarmiento","name":"Después de Sarmiento","price":2000},{"id":"adelina","name":"Adelina","price":2000},{"id":"sauce-zona-mate","name":"Sauce (zona Mate)","price":6000},{"id":"country","name":"Country","price":7500}]'::jsonb,
-  '5493424365236',
-  'campeones.burger',
-  'Santo Tomé — Consultar dirección por WSP',
+  false,
+  '[{"enabled":true,"open":"18:00","close":"23:30"},{"enabled":true,"open":"18:00","close":"23:30"},{"enabled":true,"open":"18:00","close":"23:30"},{"enabled":true,"open":"18:00","close":"23:30"},{"enabled":true,"open":"18:00","close":"23:30"},{"enabled":true,"open":"18:00","close":"23:30"},{"enabled":true,"open":"18:00","close":"23:30"}]'::jsonb,
+  2000,
+  '[{"id":"zona-1","name":"Zona 1","price":2000},{"id":"zona-2","name":"Zona 2","price":2500},{"id":"zona-3","name":"Zona 3","price":3000},{"id":"zona-4","name":"Zona 4","price":3500},{"id":"zona-5","name":"Zona 5","price":4000},{"id":"zona-6","name":"Zona 6","price":5000},{"id":"zona-7","name":"Zona 7","price":6000},{"id":"zona-8","name":"Zona 8","price":6500}]'::jsonb,
+  '543424674766',
+  'burgermood.alias',
+  'Mateo Booz 1745, Santo Tomé',
   'Hamburguesas',
-  10,
-  'Miércoles a Domingos · 20:30 a 23:30 hs',
-  'Abrimos Miércoles a Domingos de 20:30 a 23:30 hs. ¡Te esperamos!',
+  '[{"id":"titulares","name":"Hamburguesas","pricing_mode":"burgers","is_system":true,"sort_order":1},{"id":"papas","name":"Fritas & Aros","pricing_mode":"single","is_system":false,"sort_order":2},{"id":"dips","name":"Dips","pricing_mode":"single","is_system":false,"sort_order":3},{"id":"bebidas","name":"Bebidas","pricing_mode":"single","is_system":false,"sort_order":4},{"id":"postres","name":"Postres","pricing_mode":"single","is_system":false,"sort_order":5}]'::jsonb,
+  '[{"id":"medallon-extra","name":"Medallón extra con cheddar","price":4500,"patties":1,"cheese_type":"cheddar","cheese_quantity":2,"is_available":true},{"id":"cheddar-extra","name":"Extra cheddar en fetas","price":3000,"patties":0,"cheese_type":"cheddar","cheese_quantity":2,"is_available":true},{"id":"cebolla-caramelizada","name":"Cebolla caramelizada","price":2000,"patties":0,"cheese_type":null,"cheese_quantity":0,"is_available":true},{"id":"bacon","name":"Bacon en tiras","price":2000,"patties":0,"cheese_type":null,"cheese_quantity":0,"is_available":true},{"id":"huevo","name":"Huevo","price":2000,"patties":0,"cheese_type":null,"cheese_quantity":0,"is_available":true},{"id":"papas-extra","name":"Porción extra de papas","price":5000,"patties":0,"cheese_type":null,"cheese_quantity":0,"is_available":true}]'::jsonb,
+  'Todos los días · 18:00 a 23:30 hs',
+  'Abrimos todos los días de 18:00 a 23:30 hs. ¡Te esperamos!',
   '2022'
 )
 on conflict (id) do nothing;
+
+-- Si la fila ya existía (base creada antes de los agregados), se completan los agregados una sola vez.
+update public.store_settings
+set addons = '[{"id":"medallon-extra","name":"Medallón extra con cheddar","price":4500,"patties":1,"cheese_type":"cheddar","cheese_quantity":2,"is_available":true},{"id":"cheddar-extra","name":"Extra cheddar en fetas","price":3000,"patties":0,"cheese_type":"cheddar","cheese_quantity":2,"is_available":true},{"id":"cebolla-caramelizada","name":"Cebolla caramelizada","price":2000,"patties":0,"cheese_type":null,"cheese_quantity":0,"is_available":true},{"id":"bacon","name":"Bacon en tiras","price":2000,"patties":0,"cheese_type":null,"cheese_quantity":0,"is_available":true},{"id":"huevo","name":"Huevo","price":2000,"patties":0,"cheese_type":null,"cheese_quantity":0,"is_available":true},{"id":"papas-extra","name":"Porción extra de papas","price":5000,"patties":0,"cheese_type":null,"cheese_quantity":0,"is_available":true}]'::jsonb
+where id = 1 and addons is null;

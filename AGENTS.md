@@ -1,4 +1,6 @@
-# Contexto de Desarrollo y Reglas del Proyecto — Campeones Burger (`AGENTS.md`)
+# Contexto de Desarrollo y Reglas del Proyecto — Burger Mood (`AGENTS.md`)
+
+> **Este repo es Burger Mood**, adaptado desde la plantilla Campeones Burger. Las decisiones, el estado y lo que falta están en `docs/ADAPTACION_burgerMood.md` (manda sobre lo que diga este archivo de Campeones). Identidad en `src/lib/brand.ts`. **No tocar interfaz hasta que el usuario lo indique** (se hace con impeccable).
 
 Este documento concentra **todo el contexto funcional, arquitectónico, de diseño, base de datos y reglas de trabajo** necesario para continuar el desarrollo de **Campeones Burger** desde cualquier *agent harness* (Claude Code, Codex, Cursor, Windsurf, Gemini CLI, OpenCode, Antigravity, etc.) sin pérdida de contexto ni regresiones.
 

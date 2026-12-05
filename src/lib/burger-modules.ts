@@ -1,141 +1,36 @@
 import type {
   CategoryConfig,
+  CheeseType,
   DeliveryZone,
   Product,
   ProductIngredientModule,
 } from "@/types/domain";
 
+/** 8 zonas, una por precio (en OlaClick hay 17 polígonos con 8 precios). Se renombran con barrios desde Configuración. */
 export const DEFAULT_DELIVERY_ZONES: DeliveryZone[] = [
-  { id: "centro", name: "Centro", price: 1500 },
-  { id: "despues-sarmiento", name: "Después de Sarmiento", price: 2000 },
-  { id: "adelina", name: "Adelina", price: 2000 },
-  { id: "sauce-zona-mate", name: "Sauce (zona Mate)", price: 6000 },
-  { id: "country", name: "Country", price: 7500 },
+  { id: "zona-1", name: "Zona 1", price: 2000 },
+  { id: "zona-2", name: "Zona 2", price: 2500 },
+  { id: "zona-3", name: "Zona 3", price: 3000 },
+  { id: "zona-4", name: "Zona 4", price: 3500 },
+  { id: "zona-5", name: "Zona 5", price: 4000 },
+  { id: "zona-6", name: "Zona 6", price: 5000 },
+  { id: "zona-7", name: "Zona 7", price: 6000 },
+  { id: "zona-8", name: "Zona 8", price: 6500 },
 ];
 
-export const PRESET_INGREDIENT_MODULES: ProductIngredientModule[] = [
-  {
-    id: "cheddar",
-    name: "Fetas de cheddar",
-    quantity: 2,
-    scaleWithPatties: true,
-    isCheddarSlices: true,
-    removableByCustomer: true,
-  },
-  {
-    id: "bacon",
-    name: "Bacon crocante",
-    quantity: 1,
-    scaleWithPatties: false,
-    removableByCustomer: true,
-  },
-  {
-    id: "lechuga",
-    name: "Lechuga",
-    quantity: 1,
-    scaleWithPatties: false,
-    removableByCustomer: true,
-  },
-  {
-    id: "tomate",
-    name: "Tomate",
-    quantity: 1,
-    scaleWithPatties: false,
-    removableByCustomer: true,
-  },
-  {
-    id: "cebolla",
-    name: "Cebolla",
-    quantity: 1,
-    scaleWithPatties: false,
-    removableByCustomer: true,
-  },
-  {
-    id: "cebolla-picada",
-    name: "Cebolla picada",
-    quantity: 1,
-    scaleWithPatties: false,
-    removableByCustomer: true,
-  },
-  {
-    id: "cebolla-caramelizada",
-    name: "Cebolla caramelizada",
-    quantity: 1,
-    scaleWithPatties: false,
-    removableByCustomer: true,
-  },
-  {
-    id: "cebolla-crispy",
-    name: "Cebolla crispy",
-    quantity: 1,
-    scaleWithPatties: false,
-    removableByCustomer: true,
-  },
-  {
-    id: "pepinillos",
-    name: "Pepinillos",
-    quantity: 1,
-    scaleWithPatties: false,
-    removableByCustomer: true,
-  },
-  {
-    id: "salsa-tasty",
-    name: "Salsa Tasty",
-    quantity: 1,
-    scaleWithPatties: false,
-    removableByCustomer: true,
-  },
-  {
-    id: "salsa-big-campeones",
-    name: "Salsa Big Campeones",
-    quantity: 1,
-    scaleWithPatties: false,
-    removableByCustomer: true,
-  },
-  {
-    id: "barbacoa",
-    name: "Barbacoa",
-    quantity: 1,
-    scaleWithPatties: false,
-    removableByCustomer: true,
-  },
-  {
-    id: "barbacoa-ahumada",
-    name: "Barbacoa ahumada",
-    quantity: 1,
-    scaleWithPatties: false,
-    removableByCustomer: true,
-  },
-  {
-    id: "ketchup",
-    name: "Ketchup",
-    quantity: 1,
-    scaleWithPatties: false,
-    removableByCustomer: true,
-  },
-  {
-    id: "mostaza",
-    name: "Mostaza",
-    quantity: 1,
-    scaleWithPatties: false,
-    removableByCustomer: true,
-  },
-  {
-    id: "salsa-casa",
-    name: "Salsa especial de la casa",
-    quantity: 1,
-    scaleWithPatties: false,
-    removableByCustomer: true,
-  },
-];
-
-function cheddar(slicesPerPatty: number): ProductIngredientModule {
+function cheese(type: CheeseType, perPatty: number): ProductIngredientModule {
+  const names: Record<CheeseType, string> = {
+    cheddar: "Fetas de cheddar",
+    dambo: "Fetas de queso dambo",
+    azul: "Queso azul",
+  };
   return {
-    id: "cheddar",
-    name: "Fetas de cheddar",
-    quantity: slicesPerPatty,
+    id: type === "cheddar" ? "cheddar" : `queso-${type}`,
+    name: names[type],
+    quantity: perPatty,
     scaleWithPatties: true,
-    isCheddarSlices: true,
+    isCheddarSlices: type === "cheddar",
+    cheese_type: type,
     removableByCustomer: true,
   };
 }
@@ -151,56 +46,122 @@ function mod(id: string, name: string): ProductIngredientModule {
   };
 }
 
+export const PRESET_INGREDIENT_MODULES: ProductIngredientModule[] = [
+  { ...cheese("cheddar", 2) },
+  { ...cheese("dambo", 2) },
+  { ...cheese("azul", 1) },
+  mod("bacon", "Bacon"),
+  mod("panceta", "Panceta crispy"),
+  mod("lechuga", "Lechuga"),
+  mod("tomate", "Tomate"),
+  mod("cebolla", "Cebolla fresca"),
+  mod("cebolla-cruda", "Cebolla cruda"),
+  mod("cebolla-caramelizada", "Cebolla caramelizada"),
+  mod("cebolla-plancha", "Cebolla a la plancha"),
+  mod("pepinillos", "Pepinillos"),
+  mod("huevo", "Huevo"),
+  mod("champinones", "Champiñones"),
+  mod("rucula", "Rúcula"),
+  mod("aderezo-gourmet", "Aderezo gourmet"),
+  mod("barbacoa", "Salsa barbacoa"),
+  mod("alioli", "Alioli"),
+  mod("mostaza", "Mostaza"),
+  mod("ketchup", "Ketchup"),
+  mod("mayonesa", "Mayonesa"),
+  mod("mayo-chipotle", "Mayonesa chipotle"),
+  mod("richeleu", "Aderezo richeleu"),
+];
+
+/** Recetas de la carta de Burger Mood (ver docs/ADAPTACION_burgerMood.md §8). */
 export const KNOWN_BURGER_MODULES: Record<string, ProductIngredientModule[]> = {
-  "nico-paz": [cheddar(1), mod("salsa-casa", "Salsa especial de la casa")],
-  leyenda: [
-    cheddar(1),
-    mod("bacon", "Bacon crocante"),
+  cheese: [cheese("cheddar", 2)],
+  "cheese-bacon": [cheese("cheddar", 2), mod("bacon", "Bacon")],
+  persa: [
+    cheese("cheddar", 2),
+    mod("panceta", "Panceta"),
+    mod("aderezo-gourmet", "Aderezo gourmet"),
+    mod("barbacoa", "Salsa barbacoa"),
+  ],
+  macedonia: [
+    cheese("cheddar", 2),
+    mod("cebolla-caramelizada", "Cebolla caramelizada"),
+    mod("panceta", "Panceta crispy"),
+    mod("alioli", "Alioli"),
+    mod("barbacoa", "Salsa barbacoa"),
+  ],
+  blt: [
+    cheese("cheddar", 2),
+    mod("bacon", "Bacon"),
     mod("lechuga", "Lechuga"),
     mod("tomate", "Tomate"),
-    mod("cebolla", "Cebolla"),
-    mod("salsa-tasty", "Salsa Tasty"),
+    mod("aderezo-gourmet", "Aderezo gourmet"),
   ],
-  "julian-alvarez": [
-    cheddar(2),
-    mod("cebolla-picada", "Cebolla picada"),
-    mod("ketchup", "Ketchup"),
+  sumeria: [
+    cheese("azul", 1),
+    mod("tomate", "Tomate"),
+    mod("champinones", "Champiñones"),
+    mod("rucula", "Rúcula"),
+    mod("alioli", "Alioli"),
+  ],
+  esparta: [
+    cheese("cheddar", 2),
+    mod("cebolla-cruda", "Cebolla cruda"),
     mod("mostaza", "Mostaza"),
+    mod("ketchup", "Ketchup"),
   ],
-  "toro-martinez": [cheddar(2), mod("bacon", "Bacon crocante")],
-  "rodrigo-dp": [cheddar(2), mod("bacon", "Bacon crocante")],
-  "leandro-paredes": [
-    cheddar(2),
-    mod("bacon", "Bacon crocante"),
-    mod("cebolla-caramelizada", "Cebolla caramelizada"),
-  ],
-  "dibu-martinez": [
-    cheddar(1),
-    mod("bacon", "Bacon crocante"),
-    mod("cebolla-crispy", "Cebolla crispy"),
-    mod("barbacoa", "Barbacoa"),
-  ],
-  "fideo-di-maria": [
-    cheddar(1),
+  griega: [
+    cheese("dambo", 2),
     mod("lechuga", "Lechuga"),
     mod("tomate", "Tomate"),
-    mod("cebolla-caramelizada", "Cebolla caramelizada"),
-    mod("barbacoa", "Barbacoa"),
-  ],
-  diegote: [
-    cheddar(1),
+    mod("huevo", "Huevo"),
     mod("pepinillos", "Pepinillos"),
+    mod("cebolla", "Cebolla fresca"),
+    mod("aderezo-gourmet", "Aderezo gourmet"),
+  ],
+  "paty-melt": [
+    cheese("cheddar", 2),
+    mod("cebolla-caramelizada", "Cebolla caramelizada"),
+    mod("mayonesa", "Mayonesa"),
+  ],
+  denver: [cheese("cheddar", 2)],
+  oklahoma: [cheese("cheddar", 2), mod("cebolla-plancha", "Cebolla a la plancha")],
+  california: [cheese("cheddar", 2)],
+  // Crispy y Glitch: receta pendiente (OlaClick no la publica). Sin módulos hasta confirmarla.
+  crispy: [],
+  glitch: [],
+  tramposa: [
+    cheese("cheddar", 2),
+    mod("cebolla-caramelizada", "Cebolla caramelizada"),
+    mod("mayo-chipotle", "Mayonesa chipotle"),
+    mod("bacon", "Bacon bits"),
+  ],
+  egipcia: [
+    cheese("cheddar", 2),
     mod("lechuga", "Lechuga"),
     mod("tomate", "Tomate"),
-    mod("salsa-big-campeones", "Salsa Big Campeones"),
+    mod("huevo", "Huevo"),
+    mod("pepinillos", "Pepinillos"),
+    mod("cebolla", "Cebolla fresca"),
+    mod("aderezo-gourmet", "Aderezo gourmet"),
   ],
-  "enzo-fernandez": [cheddar(2)],
-  "angelito-2-0": [
-    cheddar(1),
-    mod("bacon", "Bacon crocante"),
-    mod("cebolla-caramelizada", "Cebolla caramelizada"),
-    mod("barbacoa-ahumada", "Barbacoa ahumada"),
+  inglesa: [
+    cheese("dambo", 2),
+    mod("lechuga", "Lechuga"),
+    mod("tomate", "Tomate"),
+    mod("huevo", "Huevo"),
+    mod("pepinillos", "Pepinillos"),
+    mod("cebolla", "Cebolla fresca"),
+    mod("aderezo-gourmet", "Aderezo gourmet"),
   ],
+  oslo: [
+    cheese("cheddar", 2),
+    mod("lechuga", "Lechuga"),
+    mod("tomate", "Tomate"),
+    mod("pepinillos", "Pepinillos"),
+    mod("cebolla", "Cebolla fresca"),
+    mod("richeleu", "Aderezo richeleu"),
+  ],
+  infantil: [cheese("cheddar", 2), mod("mayonesa", "Mayonesa")],
 };
 
 export function inferModulesFromDescription(
@@ -211,13 +172,11 @@ export function inferModulesFromDescription(
   const lower = (description || "").toLowerCase();
   const result: ProductIngredientModule[] = [];
 
-  if (/doble\s+(feta\s+de\s+|capa\s+de\s+)?cheddar/.test(lower)) {
-    result.push(cheddar(2));
-  } else if (/cheddar/.test(lower)) {
-    result.push(cheddar(1));
-  }
+  if (/cheddar/.test(lower)) result.push(cheese("cheddar", 2));
+  if (/dambo/.test(lower)) result.push(cheese("dambo", 2));
+  if (/queso\s+azul/.test(lower)) result.push(cheese("azul", 1));
 
-  if (/bacon|panceta/.test(lower)) result.push(mod("bacon", "Bacon crocante"));
+  if (/bacon|panceta/.test(lower)) result.push(mod("bacon", "Bacon"));
   if (/lechuga/.test(lower)) result.push(mod("lechuga", "Lechuga"));
   if (/tomate/.test(lower)) result.push(mod("tomate", "Tomate"));
 
@@ -232,20 +191,10 @@ export function inferModulesFromDescription(
   }
 
   if (/pepinillo/.test(lower)) result.push(mod("pepinillos", "Pepinillos"));
-  if (/tasty/.test(lower)) result.push(mod("salsa-tasty", "Salsa Tasty"));
-  if (/big\s*campeones/.test(lower)) {
-    result.push(mod("salsa-big-campeones", "Salsa Big Campeones"));
-  }
-  if (/barbacoa\s+ahumada/.test(lower)) {
-    result.push(mod("barbacoa-ahumada", "Barbacoa ahumada"));
-  } else if (/barbacoa/.test(lower)) {
-    result.push(mod("barbacoa", "Barbacoa"));
-  }
+  if (/barbacoa/.test(lower)) result.push(mod("barbacoa", "Salsa barbacoa"));
+  if (/alioli/.test(lower)) result.push(mod("alioli", "Alioli"));
   if (/ketchup/.test(lower)) result.push(mod("ketchup", "Ketchup"));
   if (/mostaza/.test(lower)) result.push(mod("mostaza", "Mostaza"));
-  if (/salsa\s+especial/.test(lower)) {
-    result.push(mod("salsa-casa", "Salsa especial de la casa"));
-  }
 
   return result;
 }
@@ -296,6 +245,7 @@ export function getCustomerChipLabel(moduleItem: ProductIngredientModule): strin
   if (moduleItem.isCheddarSlices || /^fetas?\s+de\s+cheddar$/i.test(moduleItem.name)) {
     return "Cheddar";
   }
+  if (moduleItem.cheese_type === "dambo") return "Queso dambo";
   return moduleItem.name;
 }
 
@@ -332,7 +282,7 @@ export function buildDescriptionFromModules(
   if (bread?.trim()) {
     parts.push(bread.trim());
   }
-  parts.push("blend de carne smash");
+  parts.push("medallón de carne");
 
   for (const m of modules) {
     if (m.isCheddarSlices || /^fetas?\s+de\s+cheddar$/i.test(m.name)) {

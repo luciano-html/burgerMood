@@ -24,7 +24,16 @@ import {
   MAX_SCREENSHOT_BYTES,
   sanitizeReportPath,
 } from "@/lib/error-reports";
-import { buildItemsSummaryFromOrders, calculateSuppliesSummary } from "@/lib/supplies";
+import { buildItemsSummaryFromOrders, calculateSuppliesSummary, normalizePattyType } from "@/lib/supplies";
+import {
+  addonsUnitTotal,
+  mergeAddonsIntoComment,
+  normalizeAddons,
+  resolveOrderItemAddons,
+  stripAddonsFromComment,
+  type AddonRequest,
+} from "@/lib/addons";
+import { ORDER_CODE_PREFIX, ORDER_CODE_RE, orderCodeDigits, orderCodeFromDigits } from "@/lib/brand";
 import { createSupabaseServerClient, isSupabaseConfigured } from "@/lib/supabase-client";
 import {
   ANONYMIZED_MESSAGE,
@@ -53,6 +62,7 @@ import type {
   FulfillmentType,
   Order,
   OrderItem,
+  OrderItemAddon,
   OrderStatus,
   PaymentMethod,
   Product,
@@ -181,6 +191,7 @@ export function sanitizePublicSettings(settings: StoreSettings): StoreSettings {
         : zones[0]?.price ?? 1500,
     burgers_section_title: sanitizeText(settings.burgers_section_title, 60) || "Hamburguesas",
     categories: normalizeCategories(settings.categories),
+    addons: normalizeAddons(settings.addons),
     auto_schedule: Boolean(settings.auto_schedule),
     weekly_schedule: normalizeWeeklySchedule(settings.weekly_schedule),
     manual_override_until: settings.manual_override_until ?? null,
@@ -222,6 +233,7 @@ async function readLocalDb(): Promise<LocalDbSchema> {
         sanitizeText(parsed.settings?.burgers_section_title, 60) ||
         INITIAL_SETTINGS.burgers_section_title,
       categories: normalizeCategories(parsed.settings?.categories),
+      addons: normalizeAddons(parsed.settings?.addons ?? INITIAL_SETTINGS.addons),
       weekly_schedule: normalizeWeeklySchedule(parsed.settings?.weekly_schedule),
     };
     const db: LocalDbSchema = {
@@ -288,14 +300,20 @@ async function ensureSupabaseSeeded(): Promise<void> {
     .select("id", { count: "exact", head: true });
 
   if (!count || count === 0) {
-    const legacySeedProducts = INITIAL_PRODUCTS.map(
-      ({ includes_fries: _f, ingredients: _i, ...rest }) => {
-        void _f;
-        void _i;
-        return rest;
-      }
-    );
-    await supabase.from("products").upsert(legacySeedProducts);
+    const { error } = await supabase.from("products").upsert(INITIAL_PRODUCTS);
+    if (error) {
+      // Base sin migrar: se siembra sin las columnas nuevas.
+      const legacySeedProducts = INITIAL_PRODUCTS.map(
+        ({ includes_fries: _f, ingredients: _i, patty_type: _p, hidden_addons: _h, ...rest }) => {
+          void _f;
+          void _i;
+          void _p;
+          void _h;
+          return rest;
+        }
+      );
+      await supabase.from("products").upsert(legacySeedProducts);
+    }
   }
 }
 
@@ -409,18 +427,21 @@ export interface CreateOrderInput {
     quantity: number;
     comment?: string;
     removed_ingredients?: string[] | null;
+    addons?: AddonRequest[] | null;
   }>;
 }
 
-/** Código visible del pedido: el primero es CB-001 (con 3 dígitos mínimo). */
+/** Código visible del pedido: el primero es BM-001 (con 3 dígitos mínimo). */
 export function formatOrderCode(n: number): string {
-  return `CB-${String(n).padStart(3, "0")}`;
+  return `${ORDER_CODE_PREFIX}-${String(n).padStart(3, "0")}`;
 }
+
+const ORDER_NUMBER_RE = new RegExp(`^${ORDER_CODE_PREFIX}-(\\d+)$`, "i");
 
 function getMaxOrderNumber(orders: Order[]): number {
   let maxNum = 0;
   for (const order of orders) {
-    const match = /^CB-(\d+)$/i.exec(order.code.trim());
+    const match = ORDER_NUMBER_RE.exec(order.code.trim());
     if (!match) continue;
     const num = Number.parseInt(match[1], 10);
     if (Number.isFinite(num) && num < 100000 && num > maxNum) {
@@ -457,6 +478,14 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
 
   if (!isPos && !customerPhone) {
     throw new Error("Ingresá tu nombre y teléfono para armar el pedido.");
+  }
+
+  if (input.payment_method === "card" && !isPos) {
+    // En la tienda web no hay posnet: Tarjeta / QR solo existe en mostrador y mesas.
+    throw new Error("El pago con tarjeta o QR solo está disponible en el local.");
+  }
+  if (!["cash", "transfer", "card"].includes(input.payment_method)) {
+    throw new Error("Elegí una forma de pago válida.");
   }
 
   const cleanAddress =
@@ -518,15 +547,26 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
     const qty = Math.max(1, Math.min(20, Math.floor(Number(reqItem.quantity) || 1)));
     const removedIngredients = sanitizeRemovedIngredients(reqItem.removed_ingredients);
     const cleanManualComment = sanitizeText(reqItem.comment, 220);
-    const finalComment = sanitizeText(
-      mergeRemovedIntoComment(removedIngredients, cleanManualComment),
-      260
-    );
 
     const variant = product.variants.find((v) => v.id === reqItem.variantId);
     if (!variant) {
       throw new Error(`Variante inválida para "${product.name}".`);
     }
+
+    // Agregados: el precio sale de la configuración del servidor, nunca del navegador.
+    const addons = resolveOrderItemAddons(
+      product,
+      reqItem.addons,
+      settings.addons,
+      settings.categories
+    );
+    const finalComment = sanitizeText(
+      mergeAddonsIntoComment(
+        addons,
+        mergeRemovedIntoComment(removedIngredients, cleanManualComment)
+      ),
+      400
+    );
 
     resolvedItems.push({
       productId: product.id,
@@ -536,10 +576,13 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
       variantId: variant.id,
       variantLabel: variant.label,
       patties: variant.patties,
-      unitPrice: variant.price,
+      basePrice: variant.price,
+      unitPrice: variant.price + addonsUnitTotal(addons),
       quantity: qty,
       comment: finalComment,
       removed_ingredients: removedIngredients,
+      addons,
+      patty_type: normalizePattyType(product.patty_type),
       combo_items: hydrateComboItems(product.combo_items),
     });
   }
@@ -581,7 +624,9 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
 
       for (let attempt = 0; attempt < 8; attempt++) {
         const code =
-          attempt < 6 ? formatOrderCode(baseNum + attempt) : `CB-${Date.now().toString().slice(-6)}`;
+          attempt < 6
+            ? formatOrderCode(baseNum + attempt)
+            : `${ORDER_CODE_PREFIX}-${Date.now().toString().slice(-6)}`;
         const now = new Date().toISOString();
         const whatsappMessage = buildWhatsappMessage({
           code,
@@ -656,6 +701,14 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
           finalError = retry.error;
         }
 
+        if (
+          input.payment_method === "card" &&
+          finalError?.message?.toLowerCase().includes("payment_method")
+        ) {
+          throw new Error(
+            "Falta ejecutar el archivo schema.sql actualizado en Supabase para cobrar con tarjeta / QR."
+          );
+        }
         const isUniqueViolation =
           finalError?.code === "23505" ||
           finalError?.message?.toLowerCase().includes("orders_code_key");
@@ -727,7 +780,7 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
 
 export async function getOrderByCode(code: string): Promise<Order | null> {
   const cleanCode = sanitizeText(code, 24).toUpperCase().replace(/^#/, "");
-  if (!/^CB-\d{1,9}$/.test(cleanCode)) return null;
+  if (!ORDER_CODE_RE.test(cleanCode)) return null;
 
   if (isSupabaseConfigured()) {
     const supabase = createSupabaseServerClient();
@@ -830,7 +883,7 @@ export interface UpdateOrderFullInput {
   address_notes?: string | null;
   payment_method: PaymentMethod;
   cash_tendered?: number | null;
-  items: OrderItem[];
+  items: Array<Omit<OrderItem, "addons"> & { addons?: Array<AddonRequest | OrderItemAddon> | null }>;
 }
 
 /**
@@ -838,14 +891,21 @@ export interface UpdateOrderFullInput {
  * o se resuelve desde la carta. Solo si el producto ya no existe se acepta un valor acotado.
  */
 function resolveEditedUnitPrice(
-  item: OrderItem,
+  item: Pick<OrderItem, "productId" | "variantId" | "unitPrice">,
   productsMap: Map<string, Product>,
   existingOrder: Order | null
 ): number {
   const previous = existingOrder?.items?.find(
     (line) => line.productId === item.productId && line.variantId === item.variantId
   );
-  if (previous) return Math.max(0, Math.round(Number(previous.unitPrice) || 0));
+  if (previous) {
+    // Precio de la variante sin agregados (las líneas viejas no tienen `basePrice`).
+    const base =
+      typeof previous.basePrice === "number"
+        ? previous.basePrice
+        : Number(previous.unitPrice) - addonsUnitTotal(previous.addons);
+    return Math.max(0, Math.round(Number(base) || 0));
+  }
 
   const product = productsMap.get(item.productId);
   if (product) {
@@ -922,6 +982,32 @@ export async function updateOrderFull(
           })
         : null;
 
+    const basePrice = resolveEditedUnitPrice(item, productsMap, existingOrder);
+    const previousLine = existingOrder?.items?.find(
+      (line) => line.productId === item.productId && line.variantId === item.variantId
+    );
+    // Agregados: si el producto sigue en la carta se validan contra la lista viva; los que ya
+    // estaban en la línea conservan su precio. Si el producto ya no existe, solo se conservan
+    // los agregados que la línea ya tenía.
+    const requestedAddons: AddonRequest[] = Array.isArray(item.addons)
+      ? item.addons.map((a) => ({ id: String(a?.id ?? ""), quantity: Number(a?.quantity) || 1 }))
+      : [];
+    const addons = baseProduct
+      ? resolveOrderItemAddons(
+          baseProduct,
+          requestedAddons,
+          settings.addons,
+          settings.categories,
+          previousLine?.addons
+        )
+      : resolveOrderItemAddons(
+          { name: item.name, category: "combos", variants: [], combo_items: null, hidden_addons: null },
+          requestedAddons.filter((r) => previousLine?.addons?.some((a) => a.id === r.id)),
+          [],
+          [],
+          previousLine?.addons
+        );
+
     return {
       productId: sanitizeText(item.productId, 80) || "item",
       name: sanitizeText(item.name, 80) || "Producto",
@@ -930,14 +1016,19 @@ export async function updateOrderFull(
       variantId: sanitizeText(item.variantId, 40) || "unico",
       variantLabel: sanitizeText(item.variantLabel, 40) || "Precio",
       patties: Math.max(0, Math.min(20, Math.floor(Number(item.patties) || 0))),
-      unitPrice: resolveEditedUnitPrice(
-        item,
-        productsMap,
-        existingOrder
-      ),
+      basePrice,
+      unitPrice: basePrice + addonsUnitTotal(addons),
       quantity: Math.max(1, Math.min(30, Math.floor(Number(item.quantity) || 1))),
-      comment: sanitizeText(item.comment, 260),
+      comment: sanitizeText(
+        mergeAddonsIntoComment(
+          addons,
+          stripAddonsFromComment(sanitizeText(item.comment, 400), previousLine?.addons)
+        ),
+        400
+      ),
       removed_ingredients: sanitizeRemovedIngredients(item.removed_ingredients),
+      addons,
+      patty_type: normalizePattyType(baseProduct?.patty_type ?? item.patty_type),
       combo_items: cleanCombo,
     };
   });
@@ -973,8 +1064,17 @@ export async function updateOrderFull(
       : null;
   const total = subtotal + deliveryFee;
 
+  // Tarjeta / QR solo en pedidos de mostrador (y mesas): un pedido web no puede pasar a tarjeta.
+  const isPosOrder = existingOrder?.source === "pos";
   const paymentMethod: PaymentMethod =
-    input.payment_method === "transfer" ? "transfer" : "cash";
+    input.payment_method === "transfer"
+      ? "transfer"
+      : input.payment_method === "card" && isPosOrder
+        ? "card"
+        : "cash";
+  if (input.payment_method === "card" && !isPosOrder) {
+    throw new Error("El pago con tarjeta o QR solo está disponible para pedidos del local.");
+  }
   const cleanCashTendered =
     paymentMethod === "cash" &&
     typeof input.cash_tendered === "number" &&
@@ -1131,6 +1231,26 @@ function sanitizeComboItemsList(raw: unknown): ComboComponentItem[] | null {
   });
 }
 
+function sanitizeAddonsSnapshot(raw: unknown): OrderItemAddon[] | null {
+  if (!Array.isArray(raw) || raw.length === 0) return null;
+  const list = raw.slice(0, 10).map((entry) => {
+    const a = (entry ?? {}) as Partial<OrderItemAddon>;
+    const cheese = a.cheese_type === "cheddar" || a.cheese_type === "dambo" || a.cheese_type === "azul"
+      ? a.cheese_type
+      : null;
+    return {
+      id: sanitizeText(a.id, 40) || "agregado",
+      name: sanitizeText(a.name, 60) || "Agregado",
+      unitPrice: clampInt(a.unitPrice, 0, 500_000),
+      quantity: clampInt(a.quantity, 1, 5),
+      patties: clampInt(a.patties, 0, 5, 0),
+      cheese_type: cheese,
+      cheese_quantity: cheese ? clampInt(a.cheese_quantity, 0, 10, 0) : 0,
+    };
+  });
+  return list.length > 0 ? list : null;
+}
+
 const ORDER_STATUS_VALUES: OrderStatus[] = [
   "pending_wsp",
   "preparing",
@@ -1143,7 +1263,7 @@ const ORDER_STATUS_VALUES: OrderStatus[] = [
 /** Reconstruye una comanda a partir de un snapshot del cliente, campo por campo (sin confiar en nada). */
 function sanitizeOrderSnapshot(raw: Order): Order {
   const code = sanitizeText(raw?.code, 24).toUpperCase().replace(/^#/, "");
-  if (!/^CB-\d{1,9}$/.test(code)) {
+  if (!ORDER_CODE_RE.test(code)) {
     throw new Error("Datos de comanda inválidos");
   }
 
@@ -1151,6 +1271,12 @@ function sanitizeOrderSnapshot(raw: Order): Order {
   if (rawItems.length === 0) throw new Error("Datos de comanda inválidos");
   const items: OrderItem[] = rawItems.map((entry) => {
     const item = (entry ?? {}) as Partial<OrderItem>;
+    const addons = sanitizeAddonsSnapshot(item.addons);
+    const basePrice = clampInt(
+      typeof item.basePrice === "number" ? item.basePrice : Number(item.unitPrice) - addonsUnitTotal(addons),
+      0,
+      500_000
+    );
     return {
       productId: sanitizeText(item.productId, 80) || "item",
       name: sanitizeText(item.name, 80) || "Producto",
@@ -1159,10 +1285,14 @@ function sanitizeOrderSnapshot(raw: Order): Order {
       variantId: sanitizeText(item.variantId, 40) || "unico",
       variantLabel: sanitizeText(item.variantLabel, 40) || "Precio",
       patties: clampInt(item.patties, 0, 20),
-      unitPrice: clampInt(item.unitPrice, 0, 500_000),
+      // El precio de la línea se reconstruye: base + agregados (no se confía en `unitPrice`).
+      basePrice,
+      unitPrice: basePrice + addonsUnitTotal(addons),
       quantity: clampInt(item.quantity, 1, 30),
-      comment: sanitizeText(item.comment, 260),
+      comment: sanitizeText(item.comment, 400),
       removed_ingredients: sanitizeRemovedIngredients(item.removed_ingredients),
+      addons,
+      patty_type: item.patty_type ? normalizePattyType(item.patty_type) : null,
       combo_items: sanitizeComboItemsList(item.combo_items),
     };
   });
@@ -1186,7 +1316,12 @@ function sanitizeOrderSnapshot(raw: Order): Order {
     address: fulfillment === "delivery" ? sanitizeText(raw.address, 180) || null : null,
     address_notes:
       fulfillment === "delivery" ? sanitizeText(raw.address_notes, 180) || null : null,
-    payment_method: raw.payment_method === "transfer" ? "transfer" : "cash",
+    payment_method:
+      raw.payment_method === "transfer"
+        ? "transfer"
+        : raw.payment_method === "card" && raw.source === "pos"
+          ? "card"
+          : "cash",
     cash_tendered: cashTendered > 0 ? cashTendered : null,
     items,
     subtotal,
@@ -1245,9 +1380,17 @@ function sanitizeProductSnapshot(raw: Product): Product {
     trays_per_unit:
       typeof raw.trays_per_unit === "number" ? clampInt(raw.trays_per_unit, 0, 50) : null,
     extra_supplies: sanitizeSupplyItems(raw.extra_supplies),
+    patty_type: raw.patty_type ? normalizePattyType(raw.patty_type) : null,
+    hidden_addons: sanitizeHiddenAddons(raw.hidden_addons),
     is_available: raw.is_available !== false,
     sort_order: clampInt(raw.sort_order, 0, 100_000, 0),
   };
+}
+
+function sanitizeHiddenAddons(raw: unknown): string[] | null {
+  if (!Array.isArray(raw)) return null;
+  const ids = raw.map((id) => sanitizeText(id, 40)).filter(Boolean).slice(0, 40);
+  return ids.length > 0 ? Array.from(new Set(ids)) : null;
 }
 
 export async function restoreOrder(orderSnapshot: Order): Promise<Order> {
@@ -1338,6 +1481,9 @@ export async function updateStoreSettings(
   if (patch.categories !== undefined) {
     cleanPatch.categories = normalizeCategories(patch.categories);
   }
+  if (patch.addons !== undefined) {
+    cleanPatch.addons = normalizeAddons(patch.addons);
+  }
   if (patch.schedule_label !== undefined) cleanPatch.schedule_label = patch.schedule_label;
   if (patch.closed_message !== undefined) cleanPatch.closed_message = patch.closed_message;
   if (patch.admin_pin !== undefined) cleanPatch.admin_pin = patch.admin_pin;
@@ -1358,6 +1504,7 @@ export async function updateStoreSettings(
         const msg = error.message?.toLowerCase() ?? "";
         if (
           msg.includes("categories") ||
+          msg.includes("addons") ||
           msg.includes("delivery_zones") ||
           msg.includes("burgers_section_title") ||
           msg.includes("auto_schedule") ||
@@ -1395,6 +1542,7 @@ export async function updateStoreSettings(
         sanitizeText(patch.burgers_section_title ?? db.settings.burgers_section_title, 60) ||
         "Hamburguesas",
       categories: normalizeCategories(patch.categories ?? db.settings.categories),
+      addons: normalizeAddons(patch.addons ?? db.settings.addons),
       weekly_schedule: normalizeWeeklySchedule(patch.weekly_schedule ?? db.settings.weekly_schedule),
       updated_at: now,
     };
@@ -1416,6 +1564,8 @@ export interface UpdateProductInput {
   combo_items?: ComboComponentItem[] | null;
   trays_per_unit?: number | null;
   extra_supplies?: ProductSupplyItem[] | null;
+  patty_type?: string | null;
+  hidden_addons?: string[] | null;
 }
 
 function sanitizeSupplyItems(items?: ProductSupplyItem[] | null): ProductSupplyItem[] | null {
@@ -1437,13 +1587,23 @@ function sanitizeIngredientModules(
     .map((entry, idx) => {
       const name = sanitizeText(entry?.name, 50);
       const id = sanitizeText(entry?.id, 50) || slugifyName(name) || `mod-${idx + 1}`;
-      const isCheddar = Boolean(entry?.isCheddarSlices || /cheddar/i.test(name));
+      const cheese =
+        entry?.cheese_type === "cheddar" || entry?.cheese_type === "dambo" || entry?.cheese_type === "azul"
+          ? entry.cheese_type
+          : entry?.isCheddarSlices || /cheddar/i.test(name)
+            ? "cheddar"
+            : /dambo/i.test(name)
+              ? "dambo"
+              : /queso\s+azul/i.test(name)
+                ? "azul"
+                : null;
       return {
         id,
         name,
         quantity: Math.max(0, Math.min(20, Math.floor(Number(entry?.quantity) || 0))),
         scaleWithPatties: Boolean(entry?.scaleWithPatties),
-        isCheddarSlices: isCheddar,
+        isCheddarSlices: cheese === "cheddar",
+        cheese_type: cheese,
         removableByCustomer: entry?.removableByCustomer !== false,
       };
     })
@@ -1550,6 +1710,14 @@ export async function updateProduct(
     cleanPatch.extra_supplies = sanitizeSupplyItems(patch.extra_supplies);
   }
 
+  if (patch.patty_type !== undefined) {
+    cleanPatch.patty_type = patch.patty_type ? normalizePattyType(patch.patty_type) : null;
+  }
+
+  if (patch.hidden_addons !== undefined) {
+    cleanPatch.hidden_addons = sanitizeHiddenAddons(patch.hidden_addons);
+  }
+
   if (Object.keys(cleanPatch).length === 0) {
     return currentProduct;
   }
@@ -1572,6 +1740,8 @@ export async function updateProduct(
           msg.includes("trays_per_unit") ||
           msg.includes("extra_supplies") ||
           msg.includes("combo_items") ||
+          msg.includes("patty_type") ||
+          msg.includes("hidden_addons") ||
           error.code === "42703" ||
           error.code === "PGRST204"
         ) {
@@ -1741,6 +1911,8 @@ export async function createProduct(input: {
   combo_items?: ComboComponentItem[] | null;
   trays_per_unit?: number | null;
   extra_supplies?: ProductSupplyItem[] | null;
+  patty_type?: string | null;
+  hidden_addons?: string[] | null;
 }): Promise<Product> {
   const validVariants = input.variants
     .filter((v) => Number.isFinite(v.price) && v.price > 0)
@@ -1807,7 +1979,11 @@ export async function createProduct(input: {
         ? sanitizeText(input.bread, 60)
         : catConfig?.pricing_mode === "single"
           ? null
-          : "Pan Brioche";
+          : "Pan de Papa";
+
+  const cleanPattyType =
+    !isCombo && catConfig?.pricing_mode === "burgers" ? normalizePattyType(input.patty_type) : null;
+  const cleanHiddenAddons = sanitizeHiddenAddons(input.hidden_addons);
 
   const product: Product = {
     id: uniqueId,
@@ -1823,6 +1999,8 @@ export async function createProduct(input: {
     ...(cleanComboItems ? { combo_items: cleanComboItems } : {}),
     ...(cleanTrays !== null ? { trays_per_unit: cleanTrays } : {}),
     ...(cleanExtraSupplies ? { extra_supplies: cleanExtraSupplies } : {}),
+    ...(cleanPattyType ? { patty_type: cleanPattyType } : {}),
+    ...(cleanHiddenAddons ? { hidden_addons: cleanHiddenAddons } : {}),
     is_available: true,
     sort_order: isCombo ? 0 : maxOrder + 1,
   };
@@ -1840,11 +2018,15 @@ export async function createProduct(input: {
         const msg = error.message?.toLowerCase() ?? "";
         if (
           msg.includes("includes_fries") ||
-          msg.includes("ingredients")
+          msg.includes("ingredients") ||
+          msg.includes("patty_type") ||
+          msg.includes("hidden_addons")
         ) {
           const legacyProduct: Record<string, unknown> = { ...product };
           delete legacyProduct.includes_fries;
           delete legacyProduct.ingredients;
+          delete legacyProduct.patty_type;
+          delete legacyProduct.hidden_addons;
           const retry = await supabase
             .from("products")
             .insert(legacyProduct)
@@ -1997,12 +2179,15 @@ function buildClosureFromOrders(openOrders: Order[], products: Product[]): CashC
   let totalAmount = 0;
   let cashAmount = 0;
   let transferAmount = 0;
+  let cardAmount = 0;
   let deliveryFeesTotal = 0;
 
   for (const order of openOrders) {
     totalAmount += order.total;
     if (order.payment_method === "cash") {
       cashAmount += order.total;
+    } else if (order.payment_method === "card") {
+      cardAmount += order.total;
     } else {
       transferAmount += order.total;
     }
@@ -2017,6 +2202,7 @@ function buildClosureFromOrders(openOrders: Order[], products: Product[]): CashC
     total_amount: totalAmount,
     cash_amount: cashAmount,
     transfer_amount: transferAmount,
+    card_amount: cardAmount,
     delivery_fees_total: deliveryFeesTotal,
     items_summary: buildItemsSummaryFromOrders(openOrders),
     orders_detail: openOrders.map((o) => ({
@@ -2061,13 +2247,31 @@ export async function createCashClosure(): Promise<CashClosure> {
         let { error: insertErr } = await supabase.from("cash_closures").insert(closure);
         if (insertErr) {
           const msg = insertErr.message?.toLowerCase() ?? "";
-          if (
+          if (msg.includes("card_amount") && !msg.includes("supplies_summary")) {
+            // Base sin migrar: sin la columna de tarjeta. Solo se puede guardar si no hubo cobros con tarjeta
+            // (si no, el arqueo quedaría con plata sin medio de pago).
+            if ((closure.card_amount ?? 0) > 0) {
+              throw new Error(
+                "Falta ejecutar el archivo schema.sql actualizado en Supabase para cerrar caja con cobros por tarjeta / QR."
+              );
+            }
+            const { card_amount: _card, ...legacyClosure } = closure;
+            void _card;
+            const retry = await supabase.from("cash_closures").insert(legacyClosure);
+            insertErr = retry.error;
+          } else if (
             msg.includes("supplies_summary") ||
             insertErr.code === "42703" ||
             insertErr.code === "PGRST204"
           ) {
-            const { supplies_summary: _omit, ...legacyClosure } = closure;
+            if ((closure.card_amount ?? 0) > 0) {
+              throw new Error(
+                "Falta ejecutar el archivo schema.sql actualizado en Supabase para cerrar caja con cobros por tarjeta / QR."
+              );
+            }
+            const { supplies_summary: _omit, card_amount: _card, ...legacyClosure } = closure;
             void _omit;
+            void _card;
             const retry = await supabase.from("cash_closures").insert(legacyClosure);
             insertErr = retry.error;
           }
@@ -2282,11 +2486,8 @@ export async function createErrorReport(input: CreateErrorReportInput): Promise<
   if (description.length < 3) throw new Error("Contá brevemente qué pasó.");
   const urgency: ErrorReportUrgency = input.urgency === "high" ? "high" : "low";
   const orderCodeRaw = sanitizeText(input.order_code, 20).toUpperCase().replace(/^#/, "");
-  const order_code = /^CB-?\d{1,9}$/.test(orderCodeRaw)
-    ? orderCodeRaw.replace(/^CB-?/, "CB-")
-    : /^\d{1,9}$/.test(orderCodeRaw)
-      ? `CB-${orderCodeRaw}`
-      : null;
+  const orderDigits = orderCodeDigits(orderCodeRaw);
+  const order_code = orderDigits ? orderCodeFromDigits(orderDigits) : null;
   const context = sanitizeReportContext(input.context);
   const screenshot = sanitizeScreenshot(input.screenshot);
   const now = new Date().toISOString();

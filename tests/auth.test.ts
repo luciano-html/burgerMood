@@ -28,7 +28,7 @@ describe("sesión del panel (cookie httpOnly)", () => {
 
   it("el header x-admin-pin ya no sirve", async () => {
     const { GET } = await import("@/app/api/state/route");
-    const r = new Request("https://campeonesbrg.vercel.app/api/state", {
+    const r = new Request("https://burgermood.vercel.app/api/state", {
       headers: { "x-admin-pin": "2022" },
     });
     expect((await (await GET(r)).json()).scope).toBe("public");
@@ -44,7 +44,7 @@ describe("sesión del panel (cookie httpOnly)", () => {
     ).toBe(401);
     const { PATCH: patchOrder } = await import("@/app/api/orders/[code]/route");
     expect(
-      (await patchOrder(req("/api/orders/CB-101", { method: "PATCH", body: { status: "completed" } }), ctx("CB-101")))
+      (await patchOrder(req("/api/orders/BM-101", { method: "PATCH", body: { status: "completed" } }), ctx("BM-101")))
         .status
     ).toBe(401);
   });
@@ -57,7 +57,7 @@ describe("sesión del panel (cookie httpOnly)", () => {
     );
     expect(bad.status).toBe(401);
     const good = await PATCH(
-      req("/api/settings", { method: "PATCH", body: { is_open: true }, cookie, origin: "https://campeonesbrg.vercel.app" })
+      req("/api/settings", { method: "PATCH", body: { is_open: true }, cookie, origin: "https://burgermood.vercel.app" })
     );
     expect(good.status).toBe(200);
   });

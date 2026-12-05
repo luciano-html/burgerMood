@@ -52,14 +52,15 @@ const MIN = 60 * 1000;
 const DAY_MS = 24 * 60 * MIN;
 const TIME_RE = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
+/** Burger Mood (según OlaClick): todos los días 18:00 a 23:30. Confirmar con el local si cierran los martes. */
 export const DEFAULT_WEEKLY_SCHEDULE: WeeklySchedule = [
-  { enabled: true, open: "20:30", close: "23:30" }, // domingo
-  { enabled: false, open: "20:30", close: "23:30" }, // lunes
-  { enabled: false, open: "20:30", close: "23:30" }, // martes
-  { enabled: true, open: "20:30", close: "23:30" }, // miércoles
-  { enabled: true, open: "20:30", close: "23:30" }, // jueves
-  { enabled: true, open: "20:30", close: "23:30" }, // viernes
-  { enabled: true, open: "20:30", close: "23:30" }, // sábado
+  { enabled: true, open: "18:00", close: "23:30" }, // domingo
+  { enabled: true, open: "18:00", close: "23:30" }, // lunes
+  { enabled: true, open: "18:00", close: "23:30" }, // martes
+  { enabled: true, open: "18:00", close: "23:30" }, // miércoles
+  { enabled: true, open: "18:00", close: "23:30" }, // jueves
+  { enabled: true, open: "18:00", close: "23:30" }, // viernes
+  { enabled: true, open: "18:00", close: "23:30" }, // sábado
 ];
 
 export function parseTime(value: string): number | null {

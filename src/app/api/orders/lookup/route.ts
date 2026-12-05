@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { orderCodeDigits, orderCodeFromDigits } from "@/lib/brand";
 import { rateLimit } from "@/lib/rate-limit";
 import { getOrderByCode } from "@/lib/repository";
 import { getClientIp, publicErrorMessage, timingSafeEqualText } from "@/lib/security";
@@ -12,20 +13,16 @@ const CODE_LIMIT = { limit: 5, windowSeconds: 3600 };
 const NOT_FOUND = "No encontramos un pedido con esos datos. Revisá el número y los últimos 4 del teléfono.";
 const TOO_MANY = "Demasiados intentos. Probá de nuevo más tarde o consultanos por WhatsApp.";
 
-/** `CB-131`, `cb131`, `#CB-131` o `131` → `CB-131`. */
+/** `BM-131`, `bm131`, `#BM-131` o `131` → `BM-131`. */
 function normalizeCode(raw: unknown): string | null {
-  const digits = String(raw ?? "")
-    .trim()
-    .toUpperCase()
-    .replace(/^#/, "")
-    .replace(/^CB-?/, "");
-  // Sin quitar ceros: los códigos de respaldo (`CB-` + 6 dígitos de timestamp) pueden empezar en 0.
-  return /^\d{1,9}$/.test(digits) ? `CB-${digits}` : null;
+  // Sin quitar ceros: los códigos de respaldo (prefijo + 6 dígitos de timestamp) pueden empezar en 0.
+  const digits = orderCodeDigits(String(raw ?? ""));
+  return digits ? orderCodeFromDigits(digits) : null;
 }
 
 /**
  * Búsqueda pública de un pedido: número de orden + últimos 4 dígitos del teléfono.
- * Los códigos `CB-XXX` son correlativos, por eso el teléfono es obligatorio y los fallos se
+ * Los códigos `BM-XXX` son correlativos, por eso el teléfono es obligatorio y los fallos se
  * limitan por IP y por pedido (frena intentos repartidos entre varias IPs).
  * Si coincide, solo devuelve la llave corta de seguimiento: el detalle lo sirve `GET /api/orders/[code]`.
  */

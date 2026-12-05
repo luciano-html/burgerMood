@@ -8,6 +8,7 @@ import type {
 } from "@/types/domain";
 import { getDeliveryFromPrice } from "@/lib/delivery";
 import { buildTrackingUrl } from "@/lib/site";
+import { STORE_NAME } from "@/lib/brand";
 
 interface BuildWhatsappMessageParams {
   code: string;
@@ -45,7 +46,7 @@ export function buildWhatsappMessage(params: BuildWhatsappMessageParams): string
   } = params;
 
   const lines: string[] = [
-    `*CAMPEONES BURGER — PEDIDO #${code}*`,
+    `*${STORE_NAME.toUpperCase()} — PEDIDO #${code}*`,
     "--------------------------------",
     `*Cliente:* ${customerName}`,
     `*Tel:* ${customerPhone.trim() || "Mostrador"}`,
@@ -103,6 +104,8 @@ export function buildWhatsappMessage(params: BuildWhatsappMessageParams): string
     lines.push(
       `*Pago:* Transferencia (Alias: ${settings.transfer_alias}) — Envío comprobante por acá`
     );
+  } else if (paymentMethod === "card") {
+    lines.push("*Pago:* Tarjeta / QR (en el local)");
   } else if (cashTendered && cashTendered > total) {
     lines.push(
       `*Pago:* Efectivo (Abona con ${formatARS(cashTendered)} · Vuelto ${formatARS(cashTendered - total)})`
@@ -249,7 +252,7 @@ export function buildCustomerWhatsappUrl(order: {
 
   const message = isConfirmed
     ? confirmedMessage
-    : `Hola ${order.customer_name}! Te escribimos de *Campeones Burger* por tu pedido *#${order.code}*. Recibimos tu pedido${breakdown || ` (${formatARS(order.total)})`}, ¿lo confirmamos?${transferNote}`;
+    : `Hola ${order.customer_name}! Te escribimos de *${STORE_NAME}* por tu pedido *#${order.code}*. Recibimos tu pedido${breakdown || ` (${formatARS(order.total)})`}, ¿lo confirmamos?${transferNote}`;
 
   return `https://wa.me/${phone}?text=${encodeURIComponent(message)}`;
 }

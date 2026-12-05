@@ -59,13 +59,13 @@ describe("limpieza de datos personales a los 30 días", () => {
     delete process.env.CRON_SECRET;
     expect((await GET(req("/api/cron/cleanup"))).status).toBe(401);
     process.env.CRON_SECRET = "cron-secret";
-    const bad = new Request("https://campeonesbrg.vercel.app/api/cron/cleanup", {
+    const bad = new Request("https://burgermood.vercel.app/api/cron/cleanup", {
       headers: { authorization: "Bearer otro" },
     });
     expect((await GET(bad)).status).toBe(401);
 
     const ok = await GET(
-      new Request("https://campeonesbrg.vercel.app/api/cron/cleanup", {
+      new Request("https://burgermood.vercel.app/api/cron/cleanup", {
         headers: { authorization: "Bearer cron-secret" },
       })
     );
@@ -92,7 +92,7 @@ describe("limpieza de datos personales a los 30 días", () => {
 
     // Idempotente: una segunda corrida no encuentra nada más
     const again = await GET(
-      new Request("https://campeonesbrg.vercel.app/api/cron/cleanup", {
+      new Request("https://burgermood.vercel.app/api/cron/cleanup", {
         headers: { authorization: "Bearer cron-secret" },
       })
     );

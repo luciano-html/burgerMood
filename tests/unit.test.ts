@@ -58,9 +58,9 @@ describe("token de sesión", () => {
 });
 
 describe("seguimiento", () => {
-  const order = { id: "c59beae9-f845-4a11-8b3e-0a1b2c3d4e5f", code: "CB-132" };
+  const order = { id: "c59beae9-f845-4a11-8b3e-0a1b2c3d4e5f", code: "BM-132" };
   it("arma el link con la llave corta y valida el token", () => {
-    expect(buildTrackingUrl(order)).toBe("https://campeonesbrg.vercel.app/p/CB-132/c59beae9f845");
+    expect(buildTrackingUrl(order)).toBe("https://burgermood.vercel.app/p/BM-132/c59beae9f845");
     expect(matchesTrackingToken("c59beae9f845", order.id)).toBe(true);
     expect(matchesTrackingToken(order.id, order.id)).toBe(true);
     expect(matchesTrackingToken("000000000000", order.id)).toBe(false);
@@ -85,7 +85,7 @@ describe("WhatsApp", () => {
   });
   const base = {
     id: "c59beae9-f845-4a11-8b3e-0a1b2c3d4e5f",
-    code: "CB-132",
+    code: "BM-132",
     customer_name: "Lucho",
     customer_phone: "3425661254",
     total: 10000,
@@ -103,7 +103,7 @@ describe("WhatsApp", () => {
   };
   it("mensaje 1 pide confirmación, trae el desglose con envío y no trae el link", () => {
     const msg = text(buildCustomerWhatsappUrl(shipped));
-    expect(msg).toContain("CB-132");
+    expect(msg).toContain("BM-132");
     expect(msg).toContain("Productos");
     expect(msg).toContain("Envío (Norte)");
     expect(msg).toContain("Total");
@@ -127,7 +127,7 @@ describe("WhatsApp", () => {
   it("mensaje confirmado con envío: desglose + link de seguimiento", () => {
     const msg = text(buildCustomerWhatsappUrl(shipped, { confirmed: true }));
     expect(msg).toContain("Envío (Norte)");
-    expect(msg).toContain("/p/CB-132/");
+    expect(msg).toContain("/p/BM-132/");
   });
   it("reenviar link: solo el seguimiento, sin desglose ni alias", () => {
     const msg = text(
@@ -136,7 +136,7 @@ describe("WhatsApp", () => {
         { confirmed: true, trackingOnly: true, transferAlias: "campeones.burger" }
       )
     );
-    expect(msg).toContain("/p/CB-132/");
+    expect(msg).toContain("/p/BM-132/");
     expect(msg).not.toContain("campeones.burger");
     expect(msg).not.toContain("Productos");
     expect(msg).toContain("confirmado");
@@ -146,7 +146,7 @@ describe("WhatsApp", () => {
     const cash = text(
       buildOnTheWayWhatsappUrl({ ...shipped, payment_method: "cash", cash_tendered: 15000 })
     );
-    expect(cash).toContain("#CB-132");
+    expect(cash).toContain("#BM-132");
     expect(cash).toContain("cadete");
     expect(cash).toContain("disfrutes");
     expect(cash).toContain(formatARS(12500));
@@ -178,7 +178,7 @@ describe("WhatsApp", () => {
       )
     );
     expect(msg).toContain("campeones.burger");
-    expect(msg).toContain("/p/CB-132/");
+    expect(msg).toContain("/p/BM-132/");
   });
   it("pedido web confirmado con transferencia: también lleva el alias", () => {
     const msg = text(
@@ -188,7 +188,7 @@ describe("WhatsApp", () => {
       )
     );
     expect(msg).toContain("campeones.burger");
-    expect(msg).toContain("/p/CB-132/");
+    expect(msg).toContain("/p/BM-132/");
   });
   it("confirmado con efectivo: sin alias", () => {
     const msg = text(
@@ -201,7 +201,7 @@ describe("WhatsApp", () => {
   });
   it("mensaje 2 trae el link de seguimiento", () => {
     const msg = text(buildCustomerWhatsappUrl(base, { confirmed: true }));
-    expect(msg).toContain("https://campeonesbrg.vercel.app/p/CB-132/c59beae9f845");
+    expect(msg).toContain("https://burgermood.vercel.app/p/BM-132/c59beae9f845");
   });
 });
 

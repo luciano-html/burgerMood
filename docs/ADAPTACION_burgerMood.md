@@ -1,7 +1,7 @@
 # Adaptación — Burger Mood (MVP)
 
 > Plan surgido de la entrevista (skill `adaptar-logica-de-negocio`) sobre la plantilla **campeonesBurger**.
-> Mapa de referencia: `docs/LOGICA_DE_NEGOCIO.md`. Estado: **plan aprobado por rama, sin código todavía.**
+> Mapa de referencia: `docs/LOGICA_DE_NEGOCIO.md`. Estado: **Fase 0 y Fase 1 hechas (ver §9). Sigue Fase 2 (mesas, backend).**
 > Regla del usuario: **no generar interfaz (UI) hasta que él lo indique.** Los push a GitHub los hace él.
 
 ---
@@ -222,3 +222,30 @@ Postres $5.500
 
 ### Zonas de envío (demo)
 Zona 1 $2.000 · Zona 2 $2.500 · Zona 3 $3.000 · Zona 4 $3.500 · Zona 5 $4.000 · Zona 6 $5.000 · Zona 7 $6.000 · Zona 8 $6.500
+
+---
+
+## 9. Estado de la implementación
+
+### Fase 0 — hecha (2026-12-03)
+- Repo `luciano-html/burgerMood` con la plantilla sin historial. Supabase `burgerMood` (sa-east-1, ref `ikzcrmnklxclqjpxbpuh`). Vercel `burgermood` (gru1) conectado a GitHub, con todas las variables.
+
+### Fase 1 — hecha (2026-12-05), solo datos, reglas y API (sin UI)
+- **Identidad:** `src/lib/brand.ts` (`STORE_NAME`, `ORDER_CODE_PREFIX = "BM"`). Códigos `BM-001`, buscador, reportes, WhatsApp y URL pública.
+- **Carta:** `src/data/initial-catalog.ts` con la carta relevada (§8): 19 burgers, 4 promos, fritas, 6 dips, 5 bebidas, postre. Categorías: Hamburguesas, Fritas & Aros, Dips, Bebidas, Postres. Recetas en `KNOWN_BURGER_MODULES`. 8 zonas. Horario todos los días 18:00–23:30.
+- **Fotos:** `scripts/olaclick-images.json` + `scripts/upload-images.mjs` (sube las fotos de OlaClick al bucket `imagenesBurguers/productos/`). Dips de ketchup y bacon y el postre usan el logo hasta tener foto.
+- **Insumos por tipo:** `Product.patty_type`, `ProductIngredientModule.cheese_type`; el cierre guarda `patties_by_type` y `cheeses_by_type` (además de `total_patties` y `total_cheddar_slices` para la UI actual). Panes nuevos en `normalizeBreadName`.
+- **Agregados:** `settings.addons` (`src/lib/addons.ts`), `Product.hidden_addons`, `OrderItem.addons` + `basePrice`. `unitPrice` = base + agregados, así el resto del sistema (totales, cierre, WhatsApp) no cambia. Se anteponen al comentario ("+ Bacon en tiras · Sin cebolla") para que lleguen a la comanda sin tocar la UI. Al editar, un agregado que ya estaba conserva su precio.
+- **Tarjeta / QR:** `payment_method: "card"` solo en mostrador (la web y la edición de pedidos web lo rechazan). `cash_closures.card_amount`.
+- **Schema:** `addons`, `patty_type`, `hidden_addons`, `card_amount`, constraint de `payment_method`; seed de settings de Burger Mood.
+- **Tests:** `tests/burgermood.test.ts` (agregados, insumos por tipo, tarjeta) + los de la plantilla adaptados. 92 en verde.
+
+### Pendiente de UI (para hacer con impeccable cuando se indique)
+- Marca: `layout.tsx`, `admin/page.tsx`, `privacidad/page.tsx`, `CampeonesEmblem.tsx`, colores (`tailwind.config.ts`, `globals.css`, `DESIGN.md`, `.impeccable/`).
+- Agregados: chips en `ProductDialog`, `PosOrderDialog`, `EditOrderDialog`; editor de agregados en Configuración; `patty_type` y `hidden_addons` en el editor de platos.
+- Tarjeta / QR: opción en `PosOrderDialog` y `EditOrderDialog`; etiqueta en tarjetas del panel y seguimiento (hoy cae como "Efectivo"); `card_amount` en `EarningsPanel` y en el diálogo de cierre.
+- Cierre: mostrar `patties_by_type` y `cheeses_by_type` en `EarningsPanel` y comanda.
+
+### Notas
+- El PIN inicial sigue siendo `2022`: cambiarlo desde Configuración apenas se use en producción (mínimo 6 caracteres).
+- Las recetas de Cheese (triple 4 fetas) y Cheese Bacon (2/3/4) no son lineales en OlaClick; la app cuenta 2 fetas por medallón. Confirmar con el local.

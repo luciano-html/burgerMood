@@ -94,7 +94,7 @@ describe("trazado de un pedido (cliente → gestión → cierre de caja)", () =>
     expect(orderA.delivery_fee).toBe(0);
     expect(orderA.delivery_zone_id ?? null).toBeNull();
     expect(orderA.total).toBe(expectedSubtotal);
-    expect(orderA.code).toMatch(/^CB-\d+$/);
+    expect(orderA.code).toMatch(/^BM-\d+$/);
     expect(orderA.status).toBe("pending_wsp");
     expect(orderA.wsp_requested ?? false).toBe(false);
     expect(orderA.wsp_confirmed ?? false).toBe(false);
@@ -197,7 +197,7 @@ describe("trazado de un pedido (cliente → gestión → cierre de caja)", () =>
     expect(after.wsp_confirmed).toBe(true);
     const url2 = buildCustomerWhatsappUrl(after, { confirmed: true });
     const msg2 = decodeURIComponent(url2.split("?text=")[1]);
-    const link = /https:\/\/campeonesbrg\.vercel\.app(\/p\/[^\s]+)/.exec(msg2)?.[1];
+    const link = /https:\/\/burgermood\.vercel\.app(\/p\/[^\s]+)/.exec(msg2)?.[1];
     expect(link).toBe(buildTrackingPath(orderA.code, orderA.id));
     // El link del mensaje realmente abre el pedido
     const key = link!.split("/").pop()!;
@@ -266,7 +266,7 @@ describe("trazado de un pedido (cliente → gestión → cierre de caja)", () =>
 
     // Estado inválido rechazado
     expect((await adminPatch(orderA.code, { status: "volando" })).status).toBe(400);
-    expect((await adminPatch("CB-999999", { status: "completed" })).status).toBe(404);
+    expect((await adminPatch("BM-999999", { status: "completed" })).status).toBe(404);
   });
 
   it("7b. el link de seguimiento vence 4 horas después de entregado", async () => {

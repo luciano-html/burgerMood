@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
+import type { WeeklySchedule } from "@/lib/store-schedule";
 import {
-  DEFAULT_WEEKLY_SCHEDULE,
   isScheduledOpen,
   nextScheduleChange,
   normalizeWeeklySchedule,
@@ -9,6 +9,17 @@ import {
   suggestScheduleLabel,
   validateWeeklySchedule,
 } from "@/lib/store-schedule";
+
+/** Horario de prueba: miércoles a domingo de 20:30 a 23:30 (independiente del horario del local). */
+const DEFAULT_WEEKLY_SCHEDULE: WeeklySchedule = [
+  { enabled: true, open: "20:30", close: "23:30" },
+  { enabled: false, open: "20:30", close: "23:30" },
+  { enabled: false, open: "20:30", close: "23:30" },
+  { enabled: true, open: "20:30", close: "23:30" },
+  { enabled: true, open: "20:30", close: "23:30" },
+  { enabled: true, open: "20:30", close: "23:30" },
+  { enabled: true, open: "20:30", close: "23:30" },
+];
 
 // Argentina = UTC-3. Miércoles 2026-12-02 a las 20:30 AR = 23:30 UTC.
 const ar = (iso: string) => new Date(`${iso}-03:00`);

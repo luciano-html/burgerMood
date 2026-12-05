@@ -31,7 +31,7 @@ describe("reportes de problemas", () => {
         kind: "bug",
         urgency: "high",
         description: "Toco Confirmar a cocina y no pasa nada",
-        order_code: "cb135",
+        order_code: "bm135",
         context: {
           section: "Pedidos",
           path: "/admin",
@@ -48,7 +48,7 @@ describe("reportes de problemas", () => {
     expect(panelReport.code).toMatch(/^R-\d+$/);
     expect(panelReport.origin).toBe("panel");
     expect(panelReport.urgency).toBe("high");
-    expect(panelReport.order_code).toBe("CB-135");
+    expect(panelReport.order_code).toBe("BM-135");
     expect(panelReport.has_screenshot).toBe(true);
     expect(panelReport.context.section).toBe("Pedidos");
     expect(panelReport.context.app_version).toBeTruthy();
@@ -73,7 +73,7 @@ describe("reportes de problemas", () => {
         kind: "suggestion",
         urgency: "high",
         description: "El botón de pagar no responde",
-        context: { path: "/p/CB-140/abcdef123456" },
+        context: { path: "/p/BM-140/abcdef123456" },
       },
       { ip: "40.0.0.3" }
     );
@@ -81,8 +81,8 @@ describe("reportes de problemas", () => {
     expect(data.report!.origin).toBe("tienda");
     expect(data.report!.kind).toBe("bug");
     expect(data.report!.urgency).toBe("low");
-    expect(data.report!.context.path).toBe("/p/CB-140"); // la llave del seguimiento no se guarda
-    expect(data.notify_whatsapp).toBe("5493424365236");
+    expect(data.report!.context.path).toBe("/p/BM-140"); // la llave del seguimiento no se guarda
+    expect(data.notify_whatsapp).toBe("543424674766");
   });
 
   it("valida: descripción vacía, tipo inválido y captura que no es imagen", async () => {
@@ -158,7 +158,7 @@ describe("mensaje de WhatsApp del reporte", () => {
     kind: "bug" as const,
     urgency: "high" as const,
     description: "No imprime la comanda",
-    order_code: "CB-135",
+    order_code: "BM-135",
     context: { section: "Pedidos", path: "/admin", user_agent: CHROME_ANDROID, app_version: "abc1234", recent_errors: ["TypeError: boom"] },
     has_screenshot: true,
   };
@@ -166,7 +166,7 @@ describe("mensaje de WhatsApp del reporte", () => {
     const text = buildErrorReportWhatsappText({ ...base, origin: "panel" });
     expect(text).toContain("R-7");
     expect(text).toContain("Me frena la atención");
-    expect(text).toContain("#CB-135");
+    expect(text).toContain("#BM-135");
     expect(text).toContain("Android · Chrome");
     expect(text).toContain("abc1234");
     expect(text).toContain("TypeError: boom");
@@ -180,7 +180,7 @@ describe("mensaje de WhatsApp del reporte", () => {
     expect(text).not.toContain("abc1234");
   });
   it("recorta la llave del link de seguimiento y resume el navegador", () => {
-    expect(sanitizeReportPath("/p/CB-140/abcdef123456?x=1")).toBe("/p/CB-140");
+    expect(sanitizeReportPath("/p/BM-140/abcdef123456?x=1")).toBe("/p/BM-140");
     expect(summarizeUserAgent("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0) AppleWebKit Version/17.0 Mobile Safari/604.1")).toBe("iPhone/iPad · Safari");
   });
 });

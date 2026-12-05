@@ -1,3 +1,4 @@
+import { STORE_NAME } from "@/lib/brand";
 import type {
   ErrorReport,
   ErrorReportKind,
@@ -80,7 +81,7 @@ type ReportForMessage = Pick<
  * - Panel / PIN / sistema → al desarrollador, con contexto técnico.
  * - Tienda → al local, en lenguaje de cliente.
  */
-export function buildErrorReportWhatsappText(report: ReportForMessage, storeName = "Campeones Burger"): string {
+export function buildErrorReportWhatsappText(report: ReportForMessage, storeName = STORE_NAME): string {
   const code = report.code || "sin número";
   if (report.origin === "tienda") {
     const order = report.order_code ? ` Mi pedido es el *#${report.order_code}*.` : "";

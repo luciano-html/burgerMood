@@ -6,12 +6,12 @@ export function req(
 ): Request {
   const headers: Record<string, string> = {
     "content-type": "application/json",
-    host: "campeonesbrg.vercel.app",
+    host: "burgermood.vercel.app",
     "x-real-ip": options.ip ?? "10.0.0.1",
   };
   if (options.cookie) headers.cookie = options.cookie;
   if (options.origin) headers.origin = options.origin;
-  return new Request(`https://campeonesbrg.vercel.app${url}`, {
+  return new Request(`https://burgermood.vercel.app${url}`, {
     method: options.method ?? "GET",
     headers,
     body: options.body === undefined ? undefined : JSON.stringify(options.body),

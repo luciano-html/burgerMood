@@ -4,7 +4,7 @@
  * (p. ej. al pasar a dominio propio).
  */
 export const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://campeonesbrg.vercel.app"
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://burgermood.vercel.app"
 ).replace(/\/+$/, "");
 
 /** El link deja de mostrar el pedido 4 horas después de entregado (o cancelado). */
@@ -19,7 +19,7 @@ export function shortTrackingKey(idOrKey: string): string {
   return idOrKey.replace(/-/g, "").slice(0, 12).toLowerCase();
 }
 
-/** Ruta relativa de seguimiento: `/p/CB-132/c59beae9f845`. */
+/** Ruta relativa de seguimiento: `/p/BM-132/c59beae9f845`. */
 export function buildTrackingPath(code: string, idOrKey: string): string {
   return `/p/${encodeURIComponent(code)}/${shortTrackingKey(idOrKey)}`;
 }

@@ -41,13 +41,38 @@ export interface ProductSupplyItem {
   quantity: number;
 }
 
+/** Tipos de medallón que el cierre de caja cuenta por separado (cada uno es un stock distinto). */
+export type PattyType = "carne" | "smash" | "blend" | "pollo" | "lentejas";
+
+/** Quesos que el cierre cuenta por separado. */
+export type CheeseType = "cheddar" | "dambo" | "azul";
+
 export interface ProductIngredientModule {
   id: string;
   name: string;
   quantity: number;
   scaleWithPatties?: boolean;
+  /** Legado: equivale a `cheese_type: "cheddar"`. */
   isCheddarSlices?: boolean;
+  /** Si el módulo es un queso que el cierre cuenta (fetas o porciones). */
+  cheese_type?: CheeseType | null;
   removableByCustomer?: boolean;
+}
+
+/**
+ * Agregado con precio que el cliente suma a un producto ("+ Bacon", "+ Medallón").
+ * La lista es única (en `settings.addons`) y cada producto puede ocultar los que no le van.
+ */
+export interface AddonConfig {
+  id: string;
+  name: string;
+  price: number;
+  /** Medallones extra por unidad. Heredan el `patty_type` del producto al que se agregan. */
+  patties?: number;
+  /** Queso extra por unidad (fetas o porciones), para el conteo del cierre. */
+  cheese_type?: CheeseType | null;
+  cheese_quantity?: number;
+  is_available: boolean;
 }
 
 export interface Product {
@@ -64,6 +89,10 @@ export interface Product {
   combo_items?: ComboComponentItem[] | null;
   trays_per_unit?: number | null;
   extra_supplies?: ProductSupplyItem[] | null;
+  /** Tipo de medallón (default `carne`). Lo usa el cierre para contar cada stock. */
+  patty_type?: PattyType | null;
+  /** Ids de `settings.addons` que este producto NO ofrece. */
+  hidden_addons?: string[] | null;
   is_available: boolean;
   sort_order: number;
 }
@@ -84,6 +113,8 @@ export interface StoreSettings {
   pickup_address: string;
   burgers_section_title: string;
   categories: CategoryConfig[];
+  /** Agregados con precio (lista única para los productos con tamaños). */
+  addons: AddonConfig[];
   schedule_label: string;
   closed_message: string;
   admin_pin?: string;
@@ -91,7 +122,8 @@ export interface StoreSettings {
 }
 
 export type FulfillmentType = "delivery" | "pickup";
-export type PaymentMethod = "transfer" | "cash";
+/** `card` (Tarjeta / QR) solo se acepta en mostrador y mesas: en un delivery no hay posnet. */
+export type PaymentMethod = "transfer" | "cash" | "card";
 export type OrderStatus =
   | "pending_wsp"
   | "preparing"
@@ -99,6 +131,19 @@ export type OrderStatus =
   | "delivering"
   | "completed"
   | "cancelled";
+
+/** Foto de un agregado dentro de una línea del pedido (precio congelado al pedir). */
+export interface OrderItemAddon {
+  id: string;
+  name: string;
+  /** Precio por unidad del agregado. */
+  unitPrice: number;
+  /** Cantidad del agregado por cada unidad del producto. */
+  quantity: number;
+  patties?: number;
+  cheese_type?: CheeseType | null;
+  cheese_quantity?: number;
+}
 
 export interface OrderItem {
   productId: string;
@@ -108,10 +153,15 @@ export interface OrderItem {
   variantId: string;
   variantLabel: string;
   patties: number;
+  /** Precio por unidad YA con los agregados: `basePrice + Σ(addon.unitPrice × addon.quantity)`. */
   unitPrice: number;
+  /** Precio de la variante sin agregados (congelado al pedir). */
+  basePrice?: number;
   quantity: number;
   comment: string;
   removed_ingredients?: string[] | null;
+  addons?: OrderItemAddon[] | null;
+  patty_type?: PattyType | null;
   combo_items?: ComboComponentItem[] | null;
 }
 
@@ -174,8 +224,12 @@ export interface CashClosureSupplyEntry {
 
 export interface CashClosureSuppliesSummary {
   total_patties: number;
+  /** Medallones por tipo (carne, smash, blend, pollo, lentejas). */
+  patties_by_type?: CashClosureSupplyEntry[];
   breads: CashClosureSupplyEntry[];
   total_cheddar_slices?: number;
+  /** Quesos por tipo (cheddar, dambo, azul). */
+  cheeses_by_type?: CashClosureSupplyEntry[];
   total_trays: number;
   extras: CashClosureSupplyEntry[];
 }
@@ -188,6 +242,8 @@ export interface CashClosure {
   total_amount: number;
   cash_amount: number;
   transfer_amount: number;
+  /** Tarjeta / QR (mostrador y mesas). `cash + transfer + card = total`. */
+  card_amount?: number;
   delivery_fees_total: number;
   items_summary: CashClosureItemSummary[];
   orders_detail: CashClosureOrderDetail[];
