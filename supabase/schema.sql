@@ -310,15 +310,45 @@ values (
   1,
   true,
   false,
-  '[{"enabled":true,"open":"18:00","close":"23:30"},{"enabled":true,"open":"18:00","close":"23:30"},{"enabled":true,"open":"18:00","close":"23:30"},{"enabled":true,"open":"18:00","close":"23:30"},{"enabled":true,"open":"18:00","close":"23:30"},{"enabled":true,"open":"18:00","close":"23:30"},{"enabled":true,"open":"18:00","close":"23:30"}]'::jsonb,
+  '[
+    {"enabled": true, "open": "18:00", "close": "23:30"},
+    {"enabled": true, "open": "18:00", "close": "23:30"},
+    {"enabled": true, "open": "18:00", "close": "23:30"},
+    {"enabled": true, "open": "18:00", "close": "23:30"},
+    {"enabled": true, "open": "18:00", "close": "23:30"},
+    {"enabled": true, "open": "18:00", "close": "23:30"},
+    {"enabled": true, "open": "18:00", "close": "23:30"}
+  ]'::jsonb,
   2000,
-  '[{"id":"zona-1","name":"Zona 1","price":2000},{"id":"zona-2","name":"Zona 2","price":2500},{"id":"zona-3","name":"Zona 3","price":3000},{"id":"zona-4","name":"Zona 4","price":3500},{"id":"zona-5","name":"Zona 5","price":4000},{"id":"zona-6","name":"Zona 6","price":5000},{"id":"zona-7","name":"Zona 7","price":6000},{"id":"zona-8","name":"Zona 8","price":6500}]'::jsonb,
+  '[
+    {"id": "zona-1", "name": "Zona 1", "price": 2000},
+    {"id": "zona-2", "name": "Zona 2", "price": 2500},
+    {"id": "zona-3", "name": "Zona 3", "price": 3000},
+    {"id": "zona-4", "name": "Zona 4", "price": 3500},
+    {"id": "zona-5", "name": "Zona 5", "price": 4000},
+    {"id": "zona-6", "name": "Zona 6", "price": 5000},
+    {"id": "zona-7", "name": "Zona 7", "price": 6000},
+    {"id": "zona-8", "name": "Zona 8", "price": 6500}
+  ]'::jsonb,
   '543424674766',
   'burgermood.alias',
   'Mateo Booz 1745, Santo Tomé',
   'Hamburguesas',
-  '[{"id":"titulares","name":"Hamburguesas","pricing_mode":"burgers","is_system":true,"sort_order":1},{"id":"papas","name":"Fritas & Aros","pricing_mode":"single","is_system":false,"sort_order":2},{"id":"dips","name":"Dips","pricing_mode":"single","is_system":false,"sort_order":3},{"id":"bebidas","name":"Bebidas","pricing_mode":"single","is_system":false,"sort_order":4},{"id":"postres","name":"Postres","pricing_mode":"single","is_system":false,"sort_order":5}]'::jsonb,
-  '[{"id":"medallon-extra","name":"Medallón extra con cheddar","price":4500,"patties":1,"cheese_type":"cheddar","cheese_quantity":2,"is_available":true},{"id":"cheddar-extra","name":"Extra cheddar en fetas","price":3000,"patties":0,"cheese_type":"cheddar","cheese_quantity":2,"is_available":true},{"id":"cebolla-caramelizada","name":"Cebolla caramelizada","price":2000,"patties":0,"cheese_type":null,"cheese_quantity":0,"is_available":true},{"id":"bacon","name":"Bacon en tiras","price":2000,"patties":0,"cheese_type":null,"cheese_quantity":0,"is_available":true},{"id":"huevo","name":"Huevo","price":2000,"patties":0,"cheese_type":null,"cheese_quantity":0,"is_available":true},{"id":"papas-extra","name":"Porción extra de papas","price":5000,"patties":0,"cheese_type":null,"cheese_quantity":0,"is_available":true}]'::jsonb,
+  '[
+    {"id": "titulares", "name": "Hamburguesas", "pricing_mode": "burgers", "is_system": true, "sort_order": 1},
+    {"id": "papas", "name": "Fritas & Aros", "pricing_mode": "single", "is_system": false, "sort_order": 2},
+    {"id": "dips", "name": "Dips", "pricing_mode": "single", "is_system": false, "sort_order": 3},
+    {"id": "bebidas", "name": "Bebidas", "pricing_mode": "single", "is_system": false, "sort_order": 4},
+    {"id": "postres", "name": "Postres", "pricing_mode": "single", "is_system": false, "sort_order": 5}
+  ]'::jsonb,
+  '[
+    {"id": "medallon-extra", "name": "Medallón extra con cheddar", "price": 4500, "patties": 1, "cheese_type": "cheddar", "cheese_quantity": 2, "is_available": true},
+    {"id": "cheddar-extra", "name": "Extra cheddar en fetas", "price": 3000, "patties": 0, "cheese_type": "cheddar", "cheese_quantity": 2, "is_available": true},
+    {"id": "cebolla-caramelizada", "name": "Cebolla caramelizada", "price": 2000, "patties": 0, "cheese_type": null, "cheese_quantity": 0, "is_available": true},
+    {"id": "bacon", "name": "Bacon en tiras", "price": 2000, "patties": 0, "cheese_type": null, "cheese_quantity": 0, "is_available": true},
+    {"id": "huevo", "name": "Huevo", "price": 2000, "patties": 0, "cheese_type": null, "cheese_quantity": 0, "is_available": true},
+    {"id": "papas-extra", "name": "Porción extra de papas", "price": 5000, "patties": 0, "cheese_type": null, "cheese_quantity": 0, "is_available": true}
+  ]'::jsonb,
   'Todos los días · 18:00 a 23:30 hs',
   'Abrimos todos los días de 18:00 a 23:30 hs. ¡Te esperamos!',
   '2022'
@@ -327,5 +357,12 @@ on conflict (id) do nothing;
 
 -- Si la fila ya existía (base creada antes de los agregados), se completan los agregados una sola vez.
 update public.store_settings
-set addons = '[{"id":"medallon-extra","name":"Medallón extra con cheddar","price":4500,"patties":1,"cheese_type":"cheddar","cheese_quantity":2,"is_available":true},{"id":"cheddar-extra","name":"Extra cheddar en fetas","price":3000,"patties":0,"cheese_type":"cheddar","cheese_quantity":2,"is_available":true},{"id":"cebolla-caramelizada","name":"Cebolla caramelizada","price":2000,"patties":0,"cheese_type":null,"cheese_quantity":0,"is_available":true},{"id":"bacon","name":"Bacon en tiras","price":2000,"patties":0,"cheese_type":null,"cheese_quantity":0,"is_available":true},{"id":"huevo","name":"Huevo","price":2000,"patties":0,"cheese_type":null,"cheese_quantity":0,"is_available":true},{"id":"papas-extra","name":"Porción extra de papas","price":5000,"patties":0,"cheese_type":null,"cheese_quantity":0,"is_available":true}]'::jsonb
+set addons = '[
+    {"id": "medallon-extra", "name": "Medallón extra con cheddar", "price": 4500, "patties": 1, "cheese_type": "cheddar", "cheese_quantity": 2, "is_available": true},
+    {"id": "cheddar-extra", "name": "Extra cheddar en fetas", "price": 3000, "patties": 0, "cheese_type": "cheddar", "cheese_quantity": 2, "is_available": true},
+    {"id": "cebolla-caramelizada", "name": "Cebolla caramelizada", "price": 2000, "patties": 0, "cheese_type": null, "cheese_quantity": 0, "is_available": true},
+    {"id": "bacon", "name": "Bacon en tiras", "price": 2000, "patties": 0, "cheese_type": null, "cheese_quantity": 0, "is_available": true},
+    {"id": "huevo", "name": "Huevo", "price": 2000, "patties": 0, "cheese_type": null, "cheese_quantity": 0, "is_available": true},
+    {"id": "papas-extra", "name": "Porción extra de papas", "price": 5000, "patties": 0, "cheese_type": null, "cheese_quantity": 0, "is_available": true}
+  ]'::jsonb
 where id = 1 and addons is null;
