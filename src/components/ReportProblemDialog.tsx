@@ -2,6 +2,7 @@
 
 import React, { useEffect, useId, useRef, useState } from "react";
 import { Camera, Check, MessageCircle, Send, X } from "lucide-react";
+import { ORDER_CODE_PREFIX } from "@/lib/brand";
 import { collectClientContext, compressScreenshot, installErrorCapture } from "@/lib/error-capture";
 import { DEVELOPER_WHATSAPP } from "@/lib/developer";
 import {
@@ -194,14 +195,49 @@ export function ReportProblemDialog({
     }
   };
 
-  const inputClass =
-    "w-full rounded-xl border border-navy-border bg-navy-deep px-3.5 py-3 text-sm text-[#F8FAFC] placeholder:text-celeste-soft/70 focus:border-celeste focus:outline-none";
-  const chipClass = (active: boolean) =>
-    `rounded-xl border px-3 py-2 text-xs font-bold transition ${
-      active
-        ? "border-celeste bg-celeste/15 text-[#F8FAFC]"
-        : "border-navy-border bg-navy-deep text-celeste-soft hover:border-celeste/60"
-    }`;
+  // Mismo formulario, con el aspecto de donde se abre (el panel cambia en la Etapa 3)
+  const t = isPanel
+    ? {
+        dialog:
+          "m-auto mb-0 w-full max-w-md rounded-t-3xl border border-navy-border bg-navy-surface p-0 text-[#F8FAFC] shadow-2xl sm:mb-auto sm:rounded-2xl",
+        head: "border-navy-border",
+        title: "text-lg font-extrabold",
+        close:
+          "flex h-11 w-11 items-center justify-center rounded-full border border-navy-border bg-navy-elevated text-[#F8FAFC] transition hover:border-celeste",
+        label: "text-xs font-bold text-celeste-soft",
+        muted: "text-celeste-soft",
+        input:
+          "w-full rounded-xl border border-navy-border bg-navy-deep px-3.5 py-3 text-sm text-[#F8FAFC] placeholder:text-celeste-soft/70 focus:border-celeste focus:outline-none",
+        chip: "min-h-11 rounded-xl border px-3 py-2 text-xs font-bold transition",
+        chipOn: "border-celeste bg-celeste/15 text-[#F8FAFC]",
+        chipOff: "border-navy-border bg-navy-deep text-celeste-soft hover:border-celeste/60",
+        success: "border-emerald-400/40 bg-emerald-500/10",
+        successTitle: "text-emerald-200",
+        whatsapp:
+          "flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-3 text-sm font-extrabold text-navy-deep transition hover:bg-emerald-400",
+        error: "rounded-lg border border-red-400/40 bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-200",
+        submit:
+          "flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gold px-4 py-3 text-sm font-extrabold text-navy-deep transition hover:bg-gold-hover disabled:opacity-60",
+      }
+    : {
+        dialog:
+          "m-auto mb-0 w-full max-w-full rounded-t-2xl border-0 bg-paper p-0 text-ink shadow-sheet sm:mb-auto sm:max-w-md sm:rounded-2xl",
+        head: "border-line",
+        title: "mood-name text-[1.375rem]",
+        close: "mood-icon-btn",
+        label: "text-sm font-bold",
+        muted: "text-ink-soft",
+        input: "mood-field",
+        chip: "min-h-11 rounded-full border-2 px-4 py-2 text-sm font-bold",
+        chipOn: "border-orange-deep bg-orange-tint",
+        chipOff: "border-line bg-surface hover:bg-sunken",
+        success: "border-done bg-done-tint",
+        successTitle: "text-done",
+        whatsapp: "mood-btn w-full",
+        error: "mood-error",
+        submit: "mood-btn w-full",
+      };
+  const chipClass = (active: boolean) => `${t.chip} ${active ? t.chipOn : t.chipOff}`;
 
   return (
     <dialog
@@ -209,18 +245,18 @@ export function ReportProblemDialog({
       {...({ closedby: "any" } as Record<string, string>)}
       aria-labelledby={titleId}
       onClose={onClose}
-      className="cb-dialog m-auto mb-0 w-full max-w-md rounded-t-3xl border border-navy-border bg-navy-surface p-0 text-[#F8FAFC] shadow-2xl sm:mb-auto sm:rounded-2xl"
+      className={`mood-sheet ${t.dialog}`}
     >
       <div className="flex max-h-[92dvh] flex-col">
-        <div className="flex items-center justify-between border-b border-navy-border px-5 py-4">
-          <h2 id={titleId} className="text-lg font-extrabold">
+        <div className={`flex items-center justify-between gap-3 border-b px-5 py-3 ${t.head}`}>
+          <h2 id={titleId} className={t.title}>
             {isPanel ? "Reportar un problema" : "Avisanos de un problema"}
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="flex h-11 w-11 items-center justify-center rounded-full border border-navy-border bg-navy-elevated text-[#F8FAFC] transition hover:border-celeste"
+            className={t.close}
           >
             <X className="h-4 w-4" />
           </button>
@@ -228,12 +264,12 @@ export function ReportProblemDialog({
 
         {done ? (
           <div className="space-y-4 overflow-y-auto px-5 py-5">
-            <div className="rounded-xl border border-emerald-400/40 bg-emerald-500/10 p-3 text-sm">
-              <p className="flex items-center gap-1.5 font-extrabold text-emerald-200">
+            <div className={`rounded-xl border p-3 text-sm ${t.success}`}>
+              <p className={`flex items-center gap-1.5 font-extrabold ${t.successTitle}`}>
                 <Check className="h-4 w-4" />
                 {done.saved ? `Reporte ${done.report?.code} guardado` : "No se pudo guardar el reporte"}
               </p>
-              <p className="mt-1 text-celeste-soft">
+              <p className={`mt-1 ${t.muted}`}>
                 {done.whatsappUrl
                   ? isPanel
                     ? "Último paso: mandá el aviso por WhatsApp al desarrollador."
@@ -247,7 +283,7 @@ export function ReportProblemDialog({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => window.setTimeout(onClose, 300)}
-                className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-3 text-sm font-extrabold text-navy-deep transition hover:bg-emerald-400"
+                className={t.whatsapp}
               >
                 <MessageCircle className="h-4 w-4" />
                 Enviar aviso por WhatsApp
@@ -257,7 +293,7 @@ export function ReportProblemDialog({
         ) : (
           <form onSubmit={handleSubmit} noValidate className="space-y-4 overflow-y-auto px-5 py-5">
             <fieldset>
-              <legend className="mb-1.5 text-xs font-bold text-celeste-soft">¿Qué tipo de problema?</legend>
+              <legend className={`mb-1.5 ${t.label}`}>¿Qué tipo de problema?</legend>
               <div className="flex flex-wrap gap-2">
                 {isPanel
                   ? PANEL_KINDS.map((k) => (
@@ -274,7 +310,7 @@ export function ReportProblemDialog({
             </fieldset>
 
             <div>
-              <label htmlFor={descId} className="mb-1 block text-xs font-bold text-celeste-soft">
+              <label htmlFor={descId} className={`mb-1 block ${t.label}`}>
                 ¿Qué pasó?
               </label>
               <textarea
@@ -288,28 +324,28 @@ export function ReportProblemDialog({
                     ? "Ej: toco Confirmar a cocina y no pasa nada"
                     : "Ej: no puedo terminar el pedido, el botón no responde"
                 }
-                className={inputClass}
+                className={t.input}
               />
             </div>
 
             <div>
-              <label htmlFor={orderId} className="mb-1 block text-xs font-bold text-celeste-soft">
+              <label htmlFor={orderId} className={`mb-1 block ${t.label}`}>
                 Número de pedido (opcional)
               </label>
               <input
                 id={orderId}
                 value={orderCode}
                 onChange={(e) => setOrderCode(e.target.value.slice(0, 16))}
-                placeholder="CB-135"
+                placeholder={`${ORDER_CODE_PREFIX}-135`}
                 autoCapitalize="characters"
                 autoComplete="off"
-                className={`${inputClass} font-mono uppercase`}
+                className={`${t.input} font-mono uppercase`}
               />
             </div>
 
             {isPanel && (
               <fieldset>
-                <legend className="mb-1.5 text-xs font-bold text-celeste-soft">Urgencia</legend>
+                <legend className={`mb-1.5 ${t.label}`}>Urgencia</legend>
                 <div className="flex flex-wrap gap-2">
                   {(["low", "high"] as ErrorReportUrgency[]).map((u) => (
                     <button key={u} type="button" onClick={() => setUrgency(u)} className={chipClass(urgency === u)} aria-pressed={urgency === u}>
@@ -352,14 +388,14 @@ export function ReportProblemDialog({
               </div>
             )}
 
-            <p className="text-[11px] text-celeste-soft">
+            <p className={`text-xs ${t.muted}`}>
               {isPanel
                 ? "Se adjuntan solos la sección, el dispositivo, la versión de la app y los últimos errores técnicos."
                 : "No incluyas datos de tarjetas ni contraseñas."}
             </p>
 
             {errorMsg && (
-              <p role="alert" className="rounded-lg border border-red-400/40 bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-200">
+              <p role="alert" className={t.error}>
                 {errorMsg}
               </p>
             )}
@@ -367,7 +403,7 @@ export function ReportProblemDialog({
             <button
               type="submit"
               disabled={submitting}
-              className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl bg-gold px-4 py-3 text-sm font-extrabold text-navy-deep transition hover:bg-gold-hover disabled:opacity-60"
+              className={t.submit}
             >
               <Send className="h-4 w-4" />
               {submitting ? "Enviando..." : "Enviar reporte"}

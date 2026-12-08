@@ -42,7 +42,7 @@ import {
   Wallet,
   X,
 } from "lucide-react";
-import { CampeonesEmblem } from "@/components/CampeonesEmblem";
+import { BurgerMoodEmblem } from "@/components/BurgerMoodEmblem";
 import { UndoBanner } from "@/components/UndoBanner";
 import { EarningsPanel } from "@/components/admin/EarningsPanel";
 import { EditOrderDialog } from "@/components/admin/EditOrderDialog";
@@ -874,10 +874,10 @@ export function AdminClient({ initialState }: AdminClientProps) {
           className="w-full max-w-sm rounded-2xl border border-navy-border bg-[#0E213B] p-6 shadow-2xl"
         >
           <div className="flex items-center gap-3">
-            <CampeonesEmblem className="h-11 w-11 shrink-0" />
+            <BurgerMoodEmblem className="h-11 w-11 shrink-0" />
             <div>
               <h1 className="text-lg font-extrabold text-[#F8FAFC]">Sistema de Gestión</h1>
-              <p className="text-xs text-celeste-soft">Campeones Burger · Santo Tomé</p>
+              <p className="text-xs text-celeste-soft">Burger Mood · Santo Tomé</p>
             </div>
           </div>
 
@@ -950,11 +950,11 @@ export function AdminClient({ initialState }: AdminClientProps) {
       <header className="sticky top-0 z-30 border-b border-navy-border bg-[#0A192F]/95 backdrop-blur-md">
         <div className="mx-auto flex max-w-[1520px] flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-3">
-            <CampeonesEmblem className="h-9 w-9 shrink-0" />
+            <BurgerMoodEmblem className="h-9 w-9 shrink-0" />
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-base font-extrabold tracking-tight text-[#F8FAFC] sm:text-lg">
-                  Campeones Burger · Gestión
+                  Burger Mood · Gestión
                 </h1>
                 <span className="rounded-md border border-navy-border bg-[#0E213B] px-2 py-0.5 text-[11px] font-semibold text-celeste-soft">
                   {mode === "supabase" ? "En línea" : "Local"}

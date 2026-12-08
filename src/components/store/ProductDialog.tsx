@@ -1,7 +1,14 @@
 "use client";
 
-import React, { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Check, Minus, Plus, X } from "lucide-react";
+import React, { useEffect, useId, useRef, useState } from "react";
+import { Check, X } from "lucide-react";
+import { AddonPicker } from "@/components/shared/AddonPicker";
+import { Sheet } from "@/components/shared/Sheet";
+import { Stepper } from "@/components/shared/Stepper";
+import { cartUnitPrice, type NewCartItem } from "@/components/store/cart";
+import { ProductBadges, ProductPhoto } from "@/components/store/ProductVisuals";
+import { SizePicker } from "@/components/store/SizePicker";
+import { getAvailableAddonsForProduct, resolveOrderItemAddons, type AddonRequest } from "@/lib/addons";
 import {
   doesProductIncludeFries,
   getCustomerChipLabel,
@@ -9,351 +16,176 @@ import {
 } from "@/lib/burger-modules";
 import { hasDistinctComboDescription, resolveComboComponents } from "@/lib/combos";
 import { formatARS } from "@/lib/format";
-import type { CategoryConfig, Product, ProductVariant } from "@/types/domain";
+import type { Product, StoreSettings } from "@/types/domain";
 
 interface ProductDialogProps {
   product: Product | null;
+  /** Tamaño ya elegido en el escenario. */
+  initialVariantId?: string;
   allProducts: Product[];
-  categories: CategoryConfig[];
+  settings: StoreSettings;
   onClose: () => void;
-  onAddToCart: (item: {
-    product: Product;
-    variant: ProductVariant;
-    quantity: number;
-    comment: string;
-    removedIngredients?: string[];
-  }) => void;
+  onAddToCart: (item: NewCartItem) => void;
 }
 
 export function ProductDialog({
   product,
+  initialVariantId,
   allProducts,
-  categories,
+  settings,
   onClose,
   onAddToCart,
 }: ProductDialogProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const initializedProductIdRef = useRef<string | null>(null);
-  const titleId = useId();
   const commentId = useId();
-
-  const [selectedVariantId, setSelectedVariantId] = useState<string>("");
+  const [variantId, setVariantId] = useState("");
   const [removedIds, setRemovedIds] = useState<string[]>([]);
+  const [addons, setAddons] = useState<AddonRequest[]>([]);
   const [quantity, setQuantity] = useState(1);
   const [comment, setComment] = useState("");
 
+  // Se reinicia solo al abrir otro producto: el sondeo no pisa lo que el cliente está armando
   useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-
     if (!product) {
       initializedProductIdRef.current = null;
-      if (dialog.open) dialog.close();
       return;
     }
+    if (initializedProductIdRef.current === product.id) return;
+    initializedProductIdRef.current = product.id;
+    setVariantId(initialVariantId || product.variants[0]?.id || "");
+    setRemovedIds([]);
+    setAddons([]);
+    setQuantity(1);
+    setComment("");
+  }, [product, initialVariantId]);
 
-    if (initializedProductIdRef.current !== product.id) {
-      initializedProductIdRef.current = product.id;
-      setSelectedVariantId(product.variants[0]?.id ?? "");
-      setRemovedIds([]);
-      setQuantity(1);
-      setComment("");
-    }
-
-    if (!dialog.open) {
-      dialog.showModal();
-    }
-  }, [product]);
-
-  // Fallback obligatorio (modern-web-guidance: light-dismiss-a-dialog) para navegadores sin `closedBy`
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if ("closedBy" in HTMLDialogElement.prototype) return;
-
-    const handleBackdropClick = (event: MouseEvent) => {
-      if (event.target !== dialog) return;
-      const rect = dialog.getBoundingClientRect();
-      const isDialogContent =
-        rect.top <= event.clientY &&
-        event.clientY <= rect.top + rect.height &&
-        rect.left <= event.clientX &&
-        event.clientX <= rect.left + rect.width;
-      if (isDialogContent) return;
-      dialog.close();
-    };
-
-    dialog.addEventListener("click", handleBackdropClick);
-    return () => dialog.removeEventListener("click", handleBackdropClick);
-  }, []);
-
-  const activeVariant =
-    product?.variants.find((v) => v.id === selectedVariantId) ?? product?.variants[0] ?? null;
-
-  const includesFries = useMemo(
-    () => doesProductIncludeFries(product, categories),
-    [product, categories]
+  const variant = product?.variants.find((v) => v.id === variantId) ?? product?.variants[0] ?? null;
+  const categories = settings.categories;
+  const removable = getEffectiveProductModules(product, categories).filter(
+    (m) => m.removableByCustomer !== false
   );
-
-  const removableModules = useMemo(
-    () =>
-      getEffectiveProductModules(product, categories).filter(
-        (m) => m.removableByCustomer !== false
-      ),
-    [product, categories]
-  );
-
   const comboComponents = product?.combo_items?.length
     ? resolveComboComponents(product.combo_items, allProducts)
     : [];
-  const showDistinctDesc = product
-    ? !comboComponents.length ||
-      hasDistinctComboDescription(product.description, product.combo_items, allProducts)
-    : false;
+  const available = product ? getAvailableAddonsForProduct(product, settings.addons, categories) : [];
+  // Un agregado que se agotó con el diálogo abierto deja de contar
+  const requested = addons.filter((a) => available.some((x) => x.id === a.id));
+  const resolvedAddons = product
+    ? resolveOrderItemAddons(product, requested, settings.addons, categories) ?? []
+    : [];
+  const lineTotal = variant ? cartUnitPrice({ variant, addons: resolvedAddons }) * quantity : 0;
+  const showDescription =
+    product &&
+    (!comboComponents.length ||
+      hasDistinctComboDescription(product.description, product.combo_items, allProducts));
+  const canOrder = Boolean(product?.is_available) && settings.is_open;
 
-  const lineTotal = activeVariant ? activeVariant.price * quantity : 0;
-
-  const toggleModuleRemoved = (modId: string) => {
-    setRemovedIds((prev) =>
-      prev.includes(modId) ? prev.filter((id) => id !== modId) : [...prev, modId]
-    );
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!product || !activeVariant) return;
-
-    const removedNames = removableModules
-      .filter((m) => removedIds.includes(m.id))
-      .map((m) => getCustomerChipLabel(m));
-
+  const handleSubmit = (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!product || !variant || !canOrder) return;
     onAddToCart({
       product,
-      variant: activeVariant,
+      variant,
       quantity,
       comment: comment.trim(),
-      removedIngredients: removedNames,
+      removedIngredients: removable.filter((m) => removedIds.includes(m.id)).map(getCustomerChipLabel),
+      addons: resolvedAddons,
     });
-
     onClose();
   };
 
   return (
-    <dialog
-      ref={dialogRef}
-      {...({ closedby: "any" } as Record<string, string>)}
-      aria-labelledby={titleId}
-      onClose={onClose}
-      className="cb-dialog m-auto mb-0 w-full max-w-lg rounded-t-3xl border border-navy-border bg-navy-surface p-0 text-[#F8FAFC] shadow-2xl sm:mb-auto sm:rounded-2xl"
-    >
-      {product && activeVariant && (
-        <form onSubmit={handleSubmit} className="flex max-h-[90dvh] flex-col">
-          <div className="relative h-52 w-full shrink-0 overflow-hidden bg-[#030914] sm:h-60">
-            <img
-              src={product.image_url}
-              alt={product.name}
-              className="h-full w-full object-cover object-center"
-            />
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-navy-surface to-transparent" />
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Cerrar detalle"
-              className="absolute right-3 top-3 flex h-10 w-10 items-center justify-center rounded-full border border-white/20 bg-navy-deep/85 text-[#F8FAFC] transition hover:bg-navy-elevated"
-            >
-              <X className="h-5 w-5" />
-            </button>
-          </div>
-
-          <div className="flex-1 space-y-5 overflow-y-auto px-5 pb-4 pt-3">
+    <Sheet open={Boolean(product)} onClose={onClose} title={product?.name ?? ""} closeLabel="Cerrar detalle">
+      {product && variant && (
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+          <div className="flex-1 space-y-5 overflow-y-auto px-4 pb-4 pt-3">
             <div>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2
-                  id={titleId}
-                  className="font-display text-3xl font-extrabold uppercase tracking-tight text-[#F8FAFC]"
-                >
-                  {product.name}
-                </h2>
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {product.bread && (
-                    <span className="rounded-md border border-celeste/35 bg-celeste/10 px-2.5 py-0.5 text-xs font-semibold text-celeste">
-                      {product.bread}
-                    </span>
-                  )}
-                  {includesFries && (
-                    <span className="rounded-md border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 text-xs font-bold text-emerald-200">
-                      Incluye porción de papas
-                    </span>
-                  )}
-                </div>
+              <ProductPhoto product={product} className="mx-auto h-48 max-w-full" />
+              <div className="mt-2 flex flex-wrap gap-1.5 empty:hidden">
+                <ProductBadges product={product} />
               </div>
-              {showDistinctDesc && (
-                <p className="mt-2 text-sm leading-relaxed text-celeste-soft">
-                  {product.description}
-                </p>
-              )}
+              {showDescription && <p className="mt-2 text-base text-ink-soft">{product.description}</p>}
+              <p className="mt-1 text-sm font-bold empty:hidden">
+                {[product.bread, doesProductIncludeFries(product, categories) && "Incluye porción de papas"]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </p>
             </div>
 
             {comboComponents.length > 0 && (
-              <div className="rounded-xl border border-celeste/35 bg-navy-deep/80 p-3.5">
-                <p className="text-xs font-bold text-celeste">
-                  Qué incluye esta promo{quantity > 1 ? ` (llevando ${quantity})` : ""}
-                </p>
-                <ul className="mt-2 space-y-2.5">
-                  {comboComponents.map((sub, idx) => {
-                    const totalUnits = sub.quantity * quantity;
-                    return (
-                      <li
-                        key={`${sub.productId}-${sub.variantId}-${idx}`}
-                        className="border-t border-navy-border/70 pt-2 first:border-t-0 first:pt-0"
-                      >
-                        <p className="text-xs font-bold text-[#F8FAFC] tabular-nums">
-                          <span className="font-extrabold text-gold">{totalUnits}x</span> {sub.name}
-                          {sub.patties > 0 && (
-                            <span className="font-semibold text-celeste">
-                              {" "}
-                              ({sub.variantLabel} ·{" "}
-                              {sub.patties === 1 ? "1 medallón" : `${sub.patties} medallones`}
-                              {totalUnits > 1 ? " c/u" : ""})
-                            </span>
-                          )}
-                          {sub.bread && (
-                            <span className="font-normal text-celeste-soft"> · {sub.bread}</span>
-                          )}
-                          {sub.patties > 0 && (
-                            <span className="ml-1.5 rounded border border-emerald-400/35 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold text-emerald-200">
-                              Incluye papas
-                            </span>
-                          )}
-                        </p>
-                        {sub.description && (
-                          <p className="mt-0.5 text-xs leading-relaxed text-celeste-soft">
-                            {sub.description}
-                          </p>
-                        )}
-                      </li>
-                    );
-                  })}
+              <section>
+                <h3 className="text-lg font-bold">
+                  Qué trae{quantity > 1 ? ` (llevando ${quantity})` : ""}
+                </h3>
+                <ul className="mt-1 divide-y divide-line">
+                  {comboComponents.map((sub, index) => (
+                    <li key={`${sub.productId}-${sub.variantId}-${index}`} className="py-2">
+                      <p className="text-sm font-bold tabular-nums">
+                        {sub.quantity * quantity}× {sub.name}
+                        {sub.patties > 0 &&
+                          ` (${sub.variantLabel}, ${sub.patties === 1 ? "1 medallón" : `${sub.patties} medallones`}, con papas)`}
+                      </p>
+                      {sub.description && <p className="text-sm text-ink-soft">{sub.description}</p>}
+                    </li>
+                  ))}
                 </ul>
-              </div>
+              </section>
             )}
 
             {product.variants.length > 1 ? (
-              <fieldset className="space-y-2.5">
-                <legend className="text-sm font-bold text-[#F8FAFC]">
-                  Elegí cuántos medallones
-                </legend>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  {product.variants.map((variant) => {
-                    const selected = variant.id === activeVariant.id;
+              <section>
+                <h3 className="mb-2 text-lg font-bold">Tamaño</h3>
+                <SizePicker variants={product.variants} value={variant.id} onChange={setVariantId} tone="onPaper" />
+              </section>
+            ) : (
+              <p className="flex items-baseline gap-2 text-lg font-extrabold tabular-nums">
+                {formatARS(variant.price)}
+                {variant.compareAtPrice && variant.compareAtPrice > variant.price && (
+                  <span className="text-sm font-medium text-ink-muted line-through">
+                    {formatARS(variant.compareAtPrice)}
+                  </span>
+                )}
+              </p>
+            )}
+
+            {removable.length > 0 && (
+              <fieldset>
+                <legend className="mb-2 text-lg font-bold">Sacale lo que no quieras</legend>
+                <div className="flex flex-wrap gap-2">
+                  {removable.map((mod) => {
+                    const removed = removedIds.includes(mod.id);
+                    const label = getCustomerChipLabel(mod);
                     return (
                       <button
-                        key={variant.id}
+                        key={mod.id}
                         type="button"
-                        onClick={() => setSelectedVariantId(variant.id)}
-                        className={`flex flex-col items-start rounded-xl border p-3 text-left transition ${
-                          selected
-                            ? "border-celeste bg-celeste/15 text-[#F8FAFC]"
-                            : "border-navy-border bg-navy-elevated/60 text-celeste-soft hover:border-celeste/45"
+                        aria-pressed={removed}
+                        aria-label={`Sacar ${label.toLowerCase()}`}
+                        onClick={() =>
+                          setRemovedIds((prev) =>
+                            removed ? prev.filter((id) => id !== mod.id) : [...prev, mod.id]
+                          )
+                        }
+                        className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-sm font-bold transition-colors duration-150 motion-reduce:transition-none ${
+                          removed
+                            ? "border-danger bg-danger-tint text-danger line-through"
+                            : "border-line-strong bg-surface hover:bg-sunken"
                         }`}
                       >
-                        <span className="font-display text-lg font-bold uppercase leading-none text-[#F8FAFC]">
-                          {variant.label}
-                        </span>
-                        <span className="mt-1 text-[11px] text-celeste-soft tabular-nums">
-                          {variant.patties === 1 ? "1 medallón" : `${variant.patties} medallones`}
-                        </span>
-                        <span className="mt-2 text-sm font-extrabold text-gold tabular-nums">
-                          {formatARS(variant.price)}
-                        </span>
-                        {variant.compareAtPrice && variant.compareAtPrice > variant.price && (
-                          <span className="text-[11px] text-celeste-soft/75 line-through tabular-nums">
-                            {formatARS(variant.compareAtPrice)}
-                          </span>
-                        )}
+                        {removed ? <X className="h-4 w-4" /> : <Check className="h-4 w-4" />}
+                        {label}
                       </button>
                     );
                   })}
                 </div>
               </fieldset>
-            ) : (
-              <div className="flex items-center justify-between rounded-xl border border-navy-border bg-navy-elevated/60 px-4 py-3">
-                <div>
-                  <span className="text-sm font-bold text-[#F8FAFC]">
-                    {comboComponents.length > 0
-                      ? activeVariant.label === "Promo"
-                        ? "Precio promocional"
-                        : `Precio promocional · ${activeVariant.label}`
-                      : activeVariant.label}
-                  </span>
-                  {activeVariant.patties > 0 && (
-                    <span className="ml-2 text-xs text-celeste-soft tabular-nums">
-                      ({activeVariant.patties === 1 ? "1 medallón" : `${activeVariant.patties} medallones`})
-                    </span>
-                  )}
-                </div>
-                <div className="flex items-baseline gap-2">
-                  {activeVariant.compareAtPrice && activeVariant.compareAtPrice > activeVariant.price && (
-                    <span className="text-xs text-celeste-soft/75 line-through tabular-nums">
-                      {formatARS(activeVariant.compareAtPrice)}
-                    </span>
-                  )}
-                  <span className="text-base font-extrabold text-gold tabular-nums">
-                    {formatARS(activeVariant.price)}
-                  </span>
-                </div>
-              </div>
             )}
 
-            {/* Ingredientes modulares de la burger (tocá para quitar en 1 clic) */}
-            {removableModules.length > 0 && (
-              <div className="space-y-2">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-sm font-bold text-[#F8FAFC]">
-                    Ingredientes de esta burger{" "}
-                    <span className="text-xs font-normal text-celeste-soft">
-                      (tocá para quitar)
-                    </span>
-                  </p>
-                </div>
+            <AddonPicker addons={available} value={requested} onChange={setAddons} />
 
-                <div className="flex flex-wrap gap-1.5">
-                  {removableModules.map((m) => {
-                    const isRemoved = removedIds.includes(m.id);
-                    const label = getCustomerChipLabel(m);
-                    return (
-                      <button
-                        key={m.id}
-                        type="button"
-                        aria-pressed={!isRemoved}
-                        onClick={() => toggleModuleRemoved(m.id)}
-                        className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-bold transition ${
-                          isRemoved
-                            ? "border-amber-400/55 bg-amber-500/15 text-amber-200"
-                            : "border-celeste/45 bg-celeste/15 text-[#F8FAFC] hover:border-celeste"
-                        }`}
-                      >
-                        {isRemoved ? (
-                          <>
-                            <X className="h-3.5 w-3.5 text-amber-300" />
-                            <span>Sin {label.toLowerCase()}</span>
-                          </>
-                        ) : (
-                          <>
-                            <Check className="h-3.5 w-3.5 text-celeste" />
-                            <span>{label}</span>
-                          </>
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-
-            <div className="space-y-1.5">
-              <label htmlFor={commentId} className="block text-sm font-bold text-[#F8FAFC]">
-                Comentarios adicionales (opcional)
+            <div>
+              <label htmlFor={commentId} className="mood-label">
+                Comentario (opcional)
               </label>
               <textarea
                 id={commentId}
@@ -361,46 +193,24 @@ export function ProductDialog({
                 maxLength={220}
                 value={comment}
                 onChange={(e) => setComment(e.target.value)}
-                placeholder={
-                  comboComponents.length > 0
-                    ? "Ej: Una sin cebolla, las dos bien cocidas, poco ketchup..."
-                    : "Ej: Bien cocida, poco ketchup, cortar al medio..."
-                }
-                className="w-full resize-none rounded-xl border border-navy-border bg-navy-deep/80 px-3.5 py-2.5 text-sm text-[#F8FAFC] placeholder:text-celeste-soft/60 focus:border-celeste focus:outline-none"
+                placeholder="Ej: bien cocida, cortada al medio"
+                className="mood-field resize-none"
               />
             </div>
           </div>
 
-          <div className="flex items-center gap-3 border-t border-navy-border bg-navy-deep/90 px-5 py-4">
-            <div className="flex items-center rounded-xl border border-navy-border bg-navy-surface">
-              <button
-                type="button"
-                onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                aria-label="Restar unidad"
-                className="flex h-11 w-10 items-center justify-center text-[#F8FAFC] transition hover:text-gold"
-              >
-                <Minus className="h-4 w-4" />
-              </button>
-              <span className="w-8 text-center text-sm font-bold tabular-nums">{quantity}</span>
-              <button
-                type="button"
-                onClick={() => setQuantity((q) => Math.min(20, q + 1))}
-                aria-label="Sumar unidad"
-                className="flex h-11 w-10 items-center justify-center text-[#F8FAFC] transition hover:text-gold"
-              >
-                <Plus className="h-4 w-4" />
-              </button>
-            </div>
-
-            <button
-              type="submit"
-              className="flex-1 rounded-xl bg-gold px-4 py-3 text-center text-sm font-extrabold text-navy-deep transition hover:bg-gold-hover active:scale-[0.99] tabular-nums"
-            >
-              Agregar al pedido · {formatARS(lineTotal)}
+          <div className="flex items-center gap-3 border-t border-line px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
+            <Stepper label={product.name} value={quantity} min={1} max={20} onChange={setQuantity} />
+            <button type="submit" disabled={!canOrder} className="mood-btn flex-1 tabular-nums">
+              {!settings.is_open
+                ? "Local cerrado"
+                : !product.is_available
+                  ? "Agotado hoy"
+                  : `Agregar · ${formatARS(lineTotal)}`}
             </button>
           </div>
         </form>
       )}
-    </dialog>
+    </Sheet>
   );
 }

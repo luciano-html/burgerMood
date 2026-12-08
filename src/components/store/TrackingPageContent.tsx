@@ -6,13 +6,10 @@ import { isTrackingExpired, shortTrackingKey } from "@/lib/site";
 
 function TrackingMessage({ title, body }: { title: string; body: string }) {
   return (
-    <main className="cb-page-in flex min-h-screen flex-col items-center justify-center bg-navy-deep px-4 text-center text-[#F8FAFC]">
-      <h1 className="font-display text-3xl font-extrabold uppercase">{title}</h1>
-      <p className="mt-2 max-w-sm text-sm text-celeste-soft">{body}</p>
-      <Link
-        href="/"
-        className="mt-5 rounded-xl bg-gold px-5 py-2.5 text-sm font-extrabold text-navy-deep transition hover:bg-gold-hover"
-      >
+    <main className="flex min-h-screen flex-col items-center justify-center px-4 text-center">
+      <h1 className="mood-name text-[1.875rem]">{title}</h1>
+      <p className="mt-2 max-w-sm text-ink-soft">{body}</p>
+      <Link href="/" className="mood-btn mt-5">
         Volver a la carta
       </Link>
     </main>

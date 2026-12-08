@@ -23,51 +23,78 @@
 
 html {
   scroll-behavior: smooth;
-  background-color: var(--cb-navy-deep);
-  color: var(--cb-cream);
+  background-color: #fbf4e9;
+  color: #1d1d1b;
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
   margin: 0;
-  background-color: var(--cb-navy-deep);
-  color: var(--cb-cream);
-  font-family: var(--font-manrope), system-ui, sans-serif;
+  background-color: #fbf4e9;
+  color: #1d1d1b;
+  font-family: var(--font-body), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 ::selection {
-  background-color: var(--cb-gold);
-  color: var(--cb-navy-deep);
+  background-color: #ff5426;
+  color: #1d1d1b;
 }
 
 input,
 textarea,
 select {
-  caret-color: var(--cb-celeste);
+  caret-color: #b83a12;
 }
 
 :focus-visible {
+  outline: 3px solid #1d1d1b;
+  outline-offset: 2px;
+}
+
+.on-ink :focus-visible {
+  outline-color: #ff5426;
+}
+
+/* ---------- Panel: aspecto anterior hasta la Etapa 3 ---------- */
+html:has(.admin-theme),
+body:has(.admin-theme) {
+  background-color: var(--cb-navy-deep);
+  color: var(--cb-cream);
+}
+
+.admin-theme ::selection {
+  background-color: var(--cb-gold);
+  color: var(--cb-navy-deep);
+}
+
+.admin-theme input,
+.admin-theme textarea,
+.admin-theme select {
+  caret-color: var(--cb-celeste);
+}
+
+.admin-theme :focus-visible {
   outline: 2px solid var(--cb-celeste);
   outline-offset: 2px;
 }
 
-/* Custom subtle palette-matched scrollbars */
-::-webkit-scrollbar {
+.admin-theme ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
-::-webkit-scrollbar-track {
+.admin-theme ::-webkit-scrollbar-track {
   background: #061325;
 }
 
-::-webkit-scrollbar-thumb {
+.admin-theme ::-webkit-scrollbar-thumb {
   background: #1c3a63;
   border-radius: 9999px;
 }
 
-::-webkit-scrollbar-thumb:hover {
+.admin-theme ::-webkit-scrollbar-thumb:hover {
   background: #2b548a;
 }
 
@@ -83,6 +110,10 @@ dialog:modal {
 dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
+  background-color: rgba(29, 29, 27, 0.55);
+}
+
+.admin-theme dialog::backdrop {
   background-color: rgba(3, 9, 20, 0.8);
   backdrop-filter: blur(4px);
 }
@@ -125,66 +156,100 @@ dialog::backdrop {
 }
 
 
-/* ---------- Animaciones de la tienda (solo clientes; el panel /admin no las usa) ----------
-   Solo opacity/transform, 200-450 ms. Se apagan con prefers-reduced-motion. */
-@keyframes cb-fade-up {
-  from { opacity: 0; transform: translate3d(0, 14px, 0); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes cb-slide-up {
-  from { transform: translate3d(0, 100%, 0); }
-  to { transform: none; }
-}
-@keyframes cb-pop {
-  0% { transform: scale(1); }
-  40% { transform: scale(1.3); }
-  100% { transform: scale(1); }
-}
-@keyframes cb-dialog-in {
-  from { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.97); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes cb-backdrop-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
-}
-@keyframes cb-page-in {
-  from { opacity: 0; }
-  to { opacity: 1; }
+/* ---------- Tienda (Burger Mood) ---------- */
+@layer components {
+  .mood-btn {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-orange px-5 text-base font-extrabold text-ink transition-[background-color,transform] duration-150 ease-mood hover:bg-orange-hover active:scale-[0.97] disabled:cursor-not-allowed disabled:border disabled:border-dashed disabled:border-line-strong disabled:bg-sunken disabled:text-ink-muted disabled:active:scale-100 motion-reduce:transition-none motion-reduce:active:scale-100;
+  }
+  .mood-btn-2 {
+    @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-full border border-line-strong bg-surface px-4 text-sm font-bold text-ink transition-colors duration-150 hover:bg-sunken disabled:cursor-not-allowed disabled:border-dashed disabled:text-ink-muted motion-reduce:transition-none;
+  }
+  .mood-icon-btn {
+    @apply inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-line-strong bg-surface text-ink transition-colors duration-150 hover:bg-sunken disabled:cursor-not-allowed disabled:border-dashed disabled:text-ink-muted motion-reduce:transition-none;
+  }
+  .mood-link {
+    @apply inline-flex min-h-11 items-center gap-1.5 font-bold text-orange-deep underline underline-offset-4;
+  }
+  .mood-label {
+    @apply mb-1 block text-sm font-bold text-ink;
+  }
+  .mood-field {
+    @apply min-h-12 w-full rounded-xl border border-line-strong bg-white px-3.5 py-2.5 text-base text-ink placeholder:text-ink-muted aria-[invalid=true]:border-danger;
+  }
+  .mood-badge {
+    @apply inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-ink px-2.5 py-1 font-body text-xs font-bold normal-case leading-tight text-surface;
+  }
+  .mood-badge-veggie {
+    @apply bg-veggie-tint text-veggie;
+  }
+  .mood-note {
+    @apply rounded-xl bg-warn-tint px-3 py-2 text-sm font-semibold text-warn;
+  }
+  .mood-error {
+    @apply flex items-start gap-2 rounded-xl border border-danger bg-danger-tint px-3 py-2.5 text-sm font-semibold text-danger;
+  }
+  /* Nombres y títulos de la carta */
+  .mood-name {
+    font-family: var(--font-name), Georgia, serif;
+    font-stretch: 75%;
+    font-weight: 900;
+    line-height: 1;
+    text-transform: uppercase;
+    text-wrap: balance;
+    overflow-wrap: anywhere;
+  }
 }
 
-/* Tarjetas de platos: entrada escalonada (máx. 8 pasos de 50 ms) */
-.cb-reveal {
-  animation: cb-fade-up 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
-  animation-delay: calc(min(var(--cb-i, 0), 8) * 50ms);
+/* Guarda de rombos de la carta (docs/design-referencias/diamantitos.png): dos hileras */
+.mood-diamonds {
+  height: 24px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12'%3E%3Cpath d='M6 0l6 6-6 6-6-6z' fill='%23ff5426'/%3E%3C/svg%3E")
+    center top / 12px 12px repeat;
 }
-/* Barra del carrito: sube desde abajo la primera vez que hay productos */
-.cb-cart-bar {
-  animation: cb-slide-up 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+
+/* Solo opacity/transform. Se apagan con prefers-reduced-motion. */
+@keyframes mood-swap {
+  from { opacity: 0; transform: scale(0.94); }
+  to { opacity: 1; transform: none; }
 }
-/* Contador del carrito: "pop" cada vez que cambia (se remonta con key) */
-.cb-pop {
-  animation: cb-pop 320ms ease-out;
+@keyframes mood-up {
+  from { transform: translate3d(0, 120%, 0); }
+  to { transform: none; }
 }
-/* Modales de la tienda */
+@keyframes mood-pop {
+  40% { transform: scale(1.35); }
+}
+@keyframes mood-sheet {
+  from { opacity: 0; transform: translate3d(0, 24px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Foto del escenario al cambiar de producto */
+.mood-swap {
+  animation: mood-swap 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* Barra del carrito: sube la primera vez que hay productos */
+.mood-cart-bar {
+  animation: mood-up 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+/* Contador del carrito: salto cada vez que cambia (se remonta con key) */
+.mood-pop {
+  animation: mood-pop 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+dialog.mood-sheet[open] {
+  animation: mood-sheet 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* Diálogos del panel */
 dialog.cb-dialog[open] {
-  animation: cb-dialog-in 220ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-dialog.cb-dialog[open]::backdrop {
-  animation: cb-backdrop-in 220ms ease-out;
-}
-/* Seguimiento del pedido: fundido de entrada */
-.cb-page-in {
-  animation: cb-page-in 350ms ease-out both;
+  animation: mood-sheet 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cb-reveal,
-  .cb-cart-bar,
-  .cb-pop,
-  .cb-page-in,
-  dialog.cb-dialog[open],
-  dialog.cb-dialog[open]::backdrop {
+  .mood-swap,
+  .mood-cart-bar,
+  .mood-pop,
+  dialog.mood-sheet[open],
+  dialog.cb-dialog[open] {
     animation: none !important;
   }
   html {

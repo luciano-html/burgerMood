@@ -126,8 +126,14 @@ export const KNOWN_BURGER_MODULES: Record<string, ProductIngredientModule[]> = {
   denver: [cheese("cheddar", 2)],
   oklahoma: [cheese("cheddar", 2), mod("cebolla-plancha", "Cebolla a la plancha")],
   california: [cheese("cheddar", 2)],
-  // Crispy y Glitch: receta pendiente (OlaClick no la publica). Sin módulos hasta confirmarla.
-  crispy: [],
+  // Crispy: receta de la carta impresa.
+  crispy: [
+    cheese("cheddar", 2),
+    mod("cebolla-crispy", "Cebolla crispy"),
+    mod("panceta", "Panceta"),
+    mod("salsa-crispy", "Salsa crispy"),
+  ],
+  // Glitch: receta pendiente (no está publicada). Sin módulos hasta confirmarla.
   glitch: [],
   tramposa: [
     cheese("cheddar", 2),

@@ -1,31 +1,15 @@
 "use client";
 
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
-import { Check, Copy, MapPin, Minus, Plus, Send, Store, Trash2, Truck, X } from "lucide-react";
-import {
-  doesProductIncludeFries,
-  mergeRemovedIntoComment,
-} from "@/lib/burger-modules";
+import { Check, Copy, MapPin, Send, Store, Trash2, Truck } from "lucide-react";
+import { Sheet } from "@/components/shared/Sheet";
+import { Stepper } from "@/components/shared/Stepper";
+import { cartSubtotal, cartUnitPrice, type CartItem } from "@/components/store/cart";
+import { doesProductIncludeFries, mergeRemovedIntoComment } from "@/lib/burger-modules";
 import { resolveComboComponents } from "@/lib/combos";
 import { getDeliveryFromPrice } from "@/lib/delivery";
 import { formatARS } from "@/lib/format";
-import type {
-  FulfillmentType,
-  Order,
-  PaymentMethod,
-  Product,
-  ProductVariant,
-  StoreSettings,
-} from "@/types/domain";
-
-export interface CartItem {
-  key: string;
-  product: Product;
-  variant: ProductVariant;
-  quantity: number;
-  comment: string;
-  removedIngredients?: string[];
-}
+import type { FulfillmentType, Order, PaymentMethod, StoreSettings } from "@/types/domain";
 
 interface CheckoutDialogProps {
   open: boolean;
@@ -48,9 +32,7 @@ export function CheckoutDialog({
   settings,
   onOrderCreated,
 }: CheckoutDialogProps) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const wasOpenRef = useRef(false);
-  const titleId = useId();
   const nameId = useId();
   const phoneId = useId();
   const addressId = useId();
@@ -86,46 +68,15 @@ export function CheckoutDialog({
     }
   }, []);
 
+  // El error anterior se limpia solo al volver a abrir, no con cada sondeo
   useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open) {
-      if (!wasOpenRef.current) {
-        wasOpenRef.current = true;
-        setErrorMsg(null);
-      }
-      if (!dialog.open) dialog.showModal();
-    } else {
-      wasOpenRef.current = false;
-      if (dialog.open) dialog.close();
-    }
+    if (open && !wasOpenRef.current) setErrorMsg(null);
+    wasOpenRef.current = open;
   }, [open]);
-
-  // Fallback obligatorio (modern-web-guidance: light-dismiss-a-dialog)
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if ("closedBy" in HTMLDialogElement.prototype) return;
-
-    const handleBackdropClick = (event: MouseEvent) => {
-      if (event.target !== dialog) return;
-      const rect = dialog.getBoundingClientRect();
-      const isDialogContent =
-        rect.top <= event.clientY &&
-        event.clientY <= rect.top + rect.height &&
-        rect.left <= event.clientX &&
-        event.clientX <= rect.left + rect.width;
-      if (isDialogContent) return;
-      dialog.close();
-    };
-
-    dialog.addEventListener("click", handleBackdropClick);
-    return () => dialog.removeEventListener("click", handleBackdropClick);
-  }, []);
 
   const deliveryFromPrice = useMemo(() => getDeliveryFromPrice(settings), [settings]);
 
-  const subtotal = cart.reduce((acc, item) => acc + item.variant.price * item.quantity, 0);
+  const subtotal = cartSubtotal(cart);
   // El costo del envío no se suma acá: el local lo confirma por WhatsApp.
   const total = subtotal;
 
@@ -133,18 +84,6 @@ export function CheckoutDialog({
   const parsedCash = Number(cashTendered.replace(/\D/g, "")) || 0;
   const changeAmount = hasCashInput && parsedCash > total ? parsedCash - total : 0;
   const isCashValid = paymentMethod !== "cash" || !hasCashInput || parsedCash >= total;
-
-  const handleDeleteItem = (item: CartItem) => {
-    onRemoveItem(item.key);
-  };
-
-  const handleDecreaseQty = (item: CartItem) => {
-    if (item.quantity <= 1) {
-      handleDeleteItem(item);
-    } else {
-      onUpdateQty(item.key, -1);
-    }
-  };
 
   const handleCopyAlias = async () => {
     try {
@@ -228,7 +167,9 @@ export function CheckoutDialog({
             variantId: item.variant.id,
             quantity: item.quantity,
             comment: item.comment,
-            removed_ingredients: item.removedIngredients ?? null,
+            removed_ingredients: item.removedIngredients,
+            // Solo id y cantidad: el precio lo pone el servidor
+            addons: item.addons.map((a) => ({ id: a.id, quantity: a.quantity })),
           })),
         }),
       });
@@ -246,406 +187,302 @@ export function CheckoutDialog({
     }
   };
 
+  const choice = (active: boolean) =>
+    `inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 px-3 text-sm font-bold transition-colors duration-200 motion-reduce:transition-none ${
+      active ? "border-orange-deep bg-orange-tint" : "border-line bg-surface hover:bg-sunken"
+    }`;
+
   return (
-    <dialog
-      ref={dialogRef}
-      {...({ closedby: "any" } as Record<string, string>)}
-      aria-labelledby={titleId}
-      onClose={onClose}
-      className="cb-dialog m-auto mb-0 w-full max-w-lg rounded-t-3xl border border-navy-border bg-navy-surface p-0 text-[#F8FAFC] shadow-2xl sm:mb-auto sm:rounded-2xl"
-    >
-      <div className="flex max-h-[92dvh] flex-col">
-        <div className="flex items-center justify-between border-b border-navy-border px-5 py-4">
-          <h2 id={titleId} className="font-display text-2xl font-extrabold uppercase tracking-tight">
-            Tu pedido
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar pedido"
-            className="flex h-9 w-9 items-center justify-center rounded-full border border-navy-border bg-navy-elevated text-[#F8FAFC] transition hover:border-celeste"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
+    <Sheet open={open} onClose={onClose} title="Tu pedido" closeLabel="Cerrar pedido">
+      <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+        <div className="flex-1 space-y-6 overflow-y-auto px-4 py-4">
+          {!settings.is_open && (
+            <p className="mood-error">
+              El local está cerrado en este momento: {settings.closed_message || settings.schedule_label}
+            </p>
+          )}
 
-        <form onSubmit={handleSubmit} className="flex flex-1 flex-col overflow-hidden">
-          <div className="flex-1 space-y-5 overflow-y-auto px-5 py-4">
-            {!settings.is_open && (
-              <div className="rounded-xl border border-red-400/50 bg-red-950/50 p-3 text-sm text-red-100">
-                El local está cerrado en este momento:{" "}
-                {settings.closed_message || settings.schedule_label}
-              </div>
-            )}
-
-            {/* Lista de ítems */}
-            <div className="space-y-2.5">
-              {cart.length === 0 ? (
-                <p className="rounded-xl border border-navy-border bg-navy-deep/60 p-4 text-center text-sm text-celeste-soft">
-                  Todavía no agregaste productos.
-                </p>
-              ) : (
-                cart.map((item) => {
-                  const fullNote = mergeRemovedIntoComment(
-                    item.removedIngredients,
-                    item.comment
-                  );
-                  const itemIncludesFries = doesProductIncludeFries(
-                    item.product,
-                    settings.categories
-                  );
-
-                  return (
-                    <div
-                      key={item.key}
-                      className="rounded-xl border border-navy-border bg-navy-deep/70 p-3"
-                    >
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0 flex-1">
-                          <p className="font-bold text-[#F8FAFC]">
-                            {item.product.name}{" "}
-                            <span className="text-xs font-semibold text-celeste">
-                              ({item.variant.label})
-                            </span>
-                          </p>
-                          {itemIncludesFries && (
-                            <p className="mt-0.5 text-[11px] font-semibold text-emerald-300">
-                              Incluye porción de papas
-                            </p>
-                          )}
-                          {item.product.combo_items?.length ? (
-                            <ul className="mt-1 space-y-0.5 text-xs text-celeste-soft tabular-nums">
-                              {resolveComboComponents(item.product.combo_items).map((sub, idx) => (
-                                <li key={`${sub.productId}-${sub.variantId}-${idx}`}>
-                                  · {sub.quantity * item.quantity}x {sub.name}
-                                  {sub.patties > 0 ? ` (${sub.variantLabel})` : ""}
-                                </li>
-                              ))}
-                            </ul>
-                          ) : null}
-                          {fullNote && (
-                            <p className="mt-1 rounded-lg border border-gold/30 bg-gold/10 px-2.5 py-1 text-xs text-gold">
-                              Nota: {fullNote}
-                            </p>
-                          )}
-                        </div>
-                        <p className="shrink-0 text-sm font-extrabold text-gold tabular-nums">
-                          {formatARS(item.variant.price * item.quantity)}
-                        </p>
-                      </div>
-
-                      <div className="mt-2.5 flex items-center justify-between">
-                        <div className="flex items-center rounded-lg border border-navy-border bg-navy-surface">
-                          <button
-                            type="button"
-                            onClick={() => handleDecreaseQty(item)}
-                            aria-label={`Quitar una unidad de ${item.product.name}`}
-                            className="flex h-8 w-8 items-center justify-center text-celeste-soft hover:text-[#F8FAFC]"
-                          >
-                            <Minus className="h-3.5 w-3.5" />
-                          </button>
-                          <span className="w-7 text-center text-xs font-bold tabular-nums">
-                            {item.quantity}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => onUpdateQty(item.key, 1)}
-                            aria-label={`Sumar una unidad de ${item.product.name}`}
-                            className="flex h-8 w-8 items-center justify-center text-celeste-soft hover:text-[#F8FAFC]"
-                          >
-                            <Plus className="h-3.5 w-3.5" />
-                          </button>
-                        </div>
-
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteItem(item)}
-                          aria-label={`Eliminar ${item.product.name}`}
-                          className="inline-flex items-center gap-1 text-xs font-medium text-celeste-soft transition hover:text-red-300"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                          Quitar
-                        </button>
-                      </div>
+          {cart.length === 0 ? (
+            <p className="py-4 text-center text-ink-soft">
+              Todavía no agregaste nada. Cerrá esta ventana y elegí de la carta.
+            </p>
+          ) : (
+            <ul className="divide-y divide-line">
+              {cart.map((item) => {
+                const note = mergeRemovedIntoComment(item.removedIngredients, item.comment);
+                return (
+                  <li key={item.key} className="py-3 first:pt-0">
+                    <div className="flex items-start justify-between gap-3">
+                      <p className="mood-name text-[1.125rem]">
+                        {item.product.name}
+                        {item.product.variants.length > 1 && (
+                          <span className="ml-2 font-body text-sm font-bold normal-case">{item.variant.label}</span>
+                        )}
+                      </p>
+                      <p className="shrink-0 font-extrabold tabular-nums">
+                        {formatARS(cartUnitPrice(item) * item.quantity)}
+                      </p>
                     </div>
-                  );
-                })
-              )}
+                    <div className="space-y-0.5 text-sm text-ink-soft tabular-nums">
+                      {doesProductIncludeFries(item.product, settings.categories) && <p>Incluye porción de papas</p>}
+                      {resolveComboComponents(item.product.combo_items).map((sub, index) => (
+                        <p key={`${sub.productId}-${sub.variantId}-${index}`}>
+                          {sub.quantity * item.quantity}× {sub.name}
+                          {sub.patties > 0 ? ` (${sub.variantLabel})` : ""}
+                        </p>
+                      ))}
+                      {item.addons.map((addon) => (
+                        <p key={addon.id}>
+                          + {addon.quantity > 1 ? `${addon.quantity}× ` : ""}
+                          {addon.name} ({formatARS(addon.unitPrice * addon.quantity)}
+                          {item.quantity > 1 ? " c/u" : ""})
+                        </p>
+                      ))}
+                    </div>
+                    {note && <p className="mood-note mt-1.5">{note}</p>}
+                    <div className="mt-2 flex items-center justify-between gap-3">
+                      <Stepper
+                        label={item.product.name}
+                        value={item.quantity}
+                        min={1}
+                        max={30}
+                        onChange={(value) => onUpdateQty(item.key, value - item.quantity)}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => onRemoveItem(item.key)}
+                        aria-label={`Quitar ${item.product.name} del pedido`}
+                        className="inline-flex min-h-11 items-center gap-1.5 px-2 text-sm font-bold text-danger"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                        Quitar
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          <fieldset>
+            <legend className="mb-2 text-lg font-bold">¿Cómo lo recibís?</legend>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                aria-pressed={fulfillmentType === "delivery"}
+                onClick={() => setFulfillmentType("delivery")}
+                className={choice(fulfillmentType === "delivery")}
+              >
+                <Truck className="h-4 w-4 shrink-0" />
+                Envío a domicilio
+              </button>
+              <button
+                type="button"
+                aria-pressed={fulfillmentType === "pickup"}
+                onClick={() => setFulfillmentType("pickup")}
+                className={choice(fulfillmentType === "pickup")}
+              >
+                <Store className="h-4 w-4 shrink-0" />
+                Retiro en el local
+              </button>
             </div>
-
-            {/* Modalidad y Zonas de Envío */}
-            <div className="space-y-2.5">
-              <span className="block text-sm font-bold text-[#F8FAFC]">¿Cómo lo recibís?</span>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setFulfillmentType("delivery")}
-                  className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-bold transition ${
-                    fulfillmentType === "delivery"
-                      ? "border-celeste bg-celeste/15 text-[#F8FAFC]"
-                      : "border-navy-border bg-navy-elevated/50 text-celeste-soft"
-                  }`}
-                >
-                  <Truck className="h-4 w-4 text-celeste" />
-                  <span>Envío a domicilio</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setFulfillmentType("pickup")}
-                  className={`flex items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm font-bold transition ${
-                    fulfillmentType === "pickup"
-                      ? "border-celeste bg-celeste/15 text-[#F8FAFC]"
-                      : "border-navy-border bg-navy-elevated/50 text-celeste-soft"
-                  }`}
-                >
-                  <Store className="h-4 w-4 text-celeste" />
-                  <span>Retiro en local</span>
-                </button>
-              </div>
-
+            <p className="mt-2 flex items-start gap-2 text-sm text-ink-soft">
               {fulfillmentType === "delivery" ? (
-                <p className="flex items-start gap-1.5 rounded-lg border border-navy-border bg-navy-deep/70 px-3 py-2 text-xs text-celeste-soft">
-                  <Truck className="mt-0.5 h-3.5 w-3.5 shrink-0 text-celeste" />
+                <>
+                  <Truck className="mt-0.5 h-4 w-4 shrink-0" />
                   <span>
                     El envío se suma al total (desde{" "}
-                    <strong className="text-gold tabular-nums">{formatARS(deliveryFromPrice)}</strong>
-                    ). Te confirmamos el monto exacto por WhatsApp antes de que pagues.
+                    <strong className="text-ink tabular-nums">{formatARS(deliveryFromPrice)}</strong>). Te
+                    confirmamos el monto exacto por WhatsApp antes de que pagues.
                   </span>
-                </p>
+                </>
               ) : (
-                <p className="flex items-center gap-1.5 rounded-lg border border-navy-border bg-navy-deep/70 px-3 py-2 text-xs text-celeste-soft">
-                  <MapPin className="h-3.5 w-3.5 shrink-0 text-celeste" />
-                  {settings.pickup_address}
-                </p>
-              )}
-            </div>
-
-            {/* Datos de contacto y entrega */}
-            <div className="space-y-3">
-              <div>
-                <label htmlFor={nameId} className="mb-1 block text-xs font-bold text-celeste-soft">
-                  Tu nombre y apellido
-                </label>
-                <input
-                  id={nameId}
-                  name="name"
-                  type="text"
-                  autoComplete="name"
-                  enterKeyHint="next"
-                  required
-                  value={customerName}
-                  onChange={(e) => setCustomerName(e.target.value)}
-                  onKeyDown={handleFieldKeyDown}
-                  placeholder="Ej: Lucas Gómez"
-                  className="w-full rounded-xl border border-navy-border bg-navy-deep px-3.5 py-2.5 text-sm text-[#F8FAFC] placeholder:text-celeste-soft/50 focus:border-celeste focus:outline-none"
-                />
-              </div>
-
-              <div>
-                <label htmlFor={phoneId} className="mb-1 block text-xs font-bold text-celeste-soft">
-                  WhatsApp de contacto
-                </label>
-                <input
-                  id={phoneId}
-                  name="tel"
-                  type="tel"
-                  inputMode="tel"
-                  autoComplete="tel"
-                  enterKeyHint="next"
-                  required
-                  value={customerPhone}
-                  onChange={(e) => setCustomerPhone(e.target.value)}
-                  onKeyDown={handleFieldKeyDown}
-                  placeholder="Ej: 342 512 3456"
-                  className="w-full rounded-xl border border-navy-border bg-navy-deep px-3.5 py-2.5 text-sm text-[#F8FAFC] placeholder:text-celeste-soft/50 focus:border-celeste focus:outline-none"
-                />
-              </div>
-
-              {fulfillmentType === "delivery" && (
                 <>
-                  <div>
-                    <label
-                      htmlFor={addressId}
-                      className="mb-1 block text-xs font-bold text-celeste-soft"
-                    >
-                      Dirección exacta
-                    </label>
-                    <textarea
-                      id={addressId}
-                      name="street-address"
-                      autoComplete="street-address"
-                      enterKeyHint="next"
-                      rows={2}
-                      required
-                      value={address}
-                      onChange={(e) => setAddress(e.target.value)}
-                      onKeyDown={handleFieldKeyDown}
-                      placeholder="Calle y altura (ej: Av. 7 de Marzo 1840)"
-                      className="w-full resize-none rounded-xl border border-navy-border bg-navy-deep px-3.5 py-2.5 text-sm text-[#F8FAFC] placeholder:text-celeste-soft/50 focus:border-celeste focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor={notesId}
-                      className="mb-1 block text-xs font-bold text-celeste-soft"
-                    >
-                      Referencias para el cadete (opcional)
-                    </label>
-                    <input
-                      id={notesId}
-                      type="text"
-                      enterKeyHint={paymentMethod === "cash" ? "next" : "done"}
-                      value={addressNotes}
-                      onChange={(e) => setAddressNotes(e.target.value)}
-                      onKeyDown={handleFieldKeyDown}
-                      placeholder="Casa de rejas negras, timbre 2..."
-                      className="w-full rounded-xl border border-navy-border bg-navy-deep px-3.5 py-2.5 text-sm text-[#F8FAFC] placeholder:text-celeste-soft/50 focus:border-celeste focus:outline-none"
-                    />
-                  </div>
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0" />
+                  {settings.pickup_address}
                 </>
               )}
+            </p>
+          </fieldset>
+
+          <div className="space-y-3">
+            <div>
+              <label htmlFor={nameId} className="mood-label">
+                Tu nombre y apellido
+              </label>
+              <input
+                id={nameId}
+                name="name"
+                type="text"
+                autoComplete="name"
+                enterKeyHint="next"
+                required
+                value={customerName}
+                onChange={(e) => setCustomerName(e.target.value)}
+                onKeyDown={handleFieldKeyDown}
+                placeholder="Ej: Lucas Gómez"
+                className="mood-field"
+              />
             </div>
-
-            {/* Medio de pago */}
-            <div className="space-y-2.5">
-              <span className="block text-sm font-bold text-[#F8FAFC]">Medio de pago</span>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod("transfer")}
-                  className={`rounded-xl border px-3 py-2.5 text-sm font-bold transition ${
-                    paymentMethod === "transfer"
-                      ? "border-celeste bg-celeste/15 text-[#F8FAFC]"
-                      : "border-navy-border bg-navy-elevated/50 text-celeste-soft"
-                  }`}
-                >
-                  Transferencia
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setPaymentMethod("cash")}
-                  className={`rounded-xl border px-3 py-2.5 text-sm font-bold transition ${
-                    paymentMethod === "cash"
-                      ? "border-celeste bg-celeste/15 text-[#F8FAFC]"
-                      : "border-navy-border bg-navy-elevated/50 text-celeste-soft"
-                  }`}
-                >
-                  Efectivo
-                </button>
-              </div>
-
-              {paymentMethod === "transfer" ? (
-                <div className="flex items-center justify-between gap-2 rounded-xl border border-celeste/35 bg-celeste/10 px-3.5 py-2.5">
-                  <div className="min-w-0">
-                    <p className="text-[11px] font-semibold text-celeste">
-                      Alias (enviás el comprobante por WSP)
-                    </p>
-                    <p className="truncate font-mono text-sm font-bold text-[#F8FAFC]">
-                      {settings.transfer_alias}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleCopyAlias}
-                    className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-celeste/40 bg-navy-deep px-2.5 py-1.5 text-xs font-bold text-[#F8FAFC] transition hover:border-celeste"
-                  >
-                    {copiedAlias ? (
-                      <>
-                        <Check className="h-3.5 w-3.5 text-emerald-400" />
-                        Copiado
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5 text-celeste" />
-                        Copiar
-                      </>
-                    )}
-                  </button>
-                </div>
-              ) : (
+            <div>
+              <label htmlFor={phoneId} className="mood-label">
+                WhatsApp de contacto
+              </label>
+              <input
+                id={phoneId}
+                name="tel"
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel"
+                enterKeyHint="next"
+                required
+                value={customerPhone}
+                onChange={(e) => setCustomerPhone(e.target.value)}
+                onKeyDown={handleFieldKeyDown}
+                placeholder="Ej: 342 512 3456"
+                className="mood-field"
+              />
+            </div>
+            {fulfillmentType === "delivery" && (
+              <>
                 <div>
-                  <label
-                    htmlFor={cashId}
-                    className="mb-1 block text-xs font-bold text-celeste-soft"
-                  >
-                    ¿Con cuánto pagás? (opcional — calcula tu vuelto)
+                  <label htmlFor={addressId} className="mood-label">
+                    Dirección exacta
+                  </label>
+                  <textarea
+                    id={addressId}
+                    name="street-address"
+                    autoComplete="street-address"
+                    enterKeyHint="next"
+                    rows={2}
+                    required
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    onKeyDown={handleFieldKeyDown}
+                    placeholder="Calle y altura (ej: Av. 7 de Marzo 1840)"
+                    className="mood-field resize-none"
+                  />
+                </div>
+                <div>
+                  <label htmlFor={notesId} className="mood-label">
+                    Referencias para el cadete (opcional)
                   </label>
                   <input
-                    id={cashId}
+                    id={notesId}
                     type="text"
-                    inputMode="numeric"
-                    enterKeyHint="done"
-                    value={cashTendered}
-                    onChange={(e) => setCashTendered(e.target.value)}
+                    enterKeyHint={paymentMethod === "cash" ? "next" : "done"}
+                    value={addressNotes}
+                    onChange={(e) => setAddressNotes(e.target.value)}
                     onKeyDown={handleFieldKeyDown}
-                    placeholder={`Opcional (ej: ${total})`}
-                    className="w-full rounded-xl border border-navy-border bg-navy-deep px-3.5 py-2.5 text-sm text-[#F8FAFC] placeholder:text-celeste-soft/50 focus:border-celeste focus:outline-none tabular-nums"
+                    placeholder="Casa de rejas negras, timbre 2"
+                    className="mood-field"
                   />
-                  {!hasCashInput ? (
-                    <p className="mt-1 text-xs text-celeste-soft">
-                      Opcional: dejalo vacío o ingresá el monto para ver tu vuelto.
-                    </p>
-                  ) : parsedCash < total ? (
-                    <p className="mt-1 text-xs font-semibold text-red-300 tabular-nums">
-                      Si ingresás un monto, debe ser mayor o igual al total ({formatARS(total)}).
-                    </p>
-                  ) : changeAmount > 0 ? (
-                    <p className="mt-1 text-xs font-semibold text-emerald-300 tabular-nums">
-                      Vuelto estimado: {formatARS(changeAmount)}
-                    </p>
-                  ) : (
-                    <p className="mt-1 text-xs font-semibold text-emerald-300 tabular-nums">
-                      Pago justo confirmado ({formatARS(total)}).
-                    </p>
-                  )}
                 </div>
-              )}
-            </div>
-
-            {errorMsg && (
-              <p className="rounded-xl border border-red-400/50 bg-red-950/60 p-3 text-xs font-semibold text-red-100">
-                {errorMsg}
-              </p>
+              </>
             )}
           </div>
 
-          <div className="space-y-3 border-t border-navy-border bg-navy-deep/95 px-5 py-4">
-            <div className="space-y-1 text-xs text-celeste-soft tabular-nums">
-              <div className="flex justify-between">
-                <span>Subtotal</span>
-                <span>{formatARS(subtotal)}</span>
-              </div>
-              {fulfillmentType === "delivery" && (
-                <div className="flex justify-between">
-                  <span>Envío</span>
-                  <span>Desde {formatARS(deliveryFromPrice)} · a confirmar</span>
-                </div>
-              )}
-              <div className="flex justify-between pt-1 text-base font-extrabold text-[#F8FAFC]">
-                <span>Total</span>
-                <span className="text-gold">{formatARS(total)}</span>
-              </div>
+          <fieldset>
+            <legend className="mb-2 text-lg font-bold">Medio de pago</legend>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                aria-pressed={paymentMethod === "transfer"}
+                onClick={() => setPaymentMethod("transfer")}
+                className={choice(paymentMethod === "transfer")}
+              >
+                Transferencia
+              </button>
+              <button
+                type="button"
+                aria-pressed={paymentMethod === "cash"}
+                onClick={() => setPaymentMethod("cash")}
+                className={choice(paymentMethod === "cash")}
+              >
+                Efectivo
+              </button>
             </div>
 
-            <button
-              type="submit"
-              disabled={submitting || cart.length === 0 || !settings.is_open || !isCashValid}
-              className="flex w-full items-center justify-center gap-2 rounded-xl bg-gold px-4 py-3.5 text-sm font-extrabold text-navy-deep transition hover:bg-gold-hover disabled:cursor-not-allowed disabled:opacity-50 tabular-nums"
-            >
-              <Send className="h-4 w-4" />
-              {submitting
-                ? "Generando pedido..."
-                : `Confirmar y enviar por WhatsApp · ${formatARS(total)}`}
-            </button>
-            <p className="text-center text-[11px] text-celeste-soft">
-              Usamos tu nombre, teléfono y dirección solo para tu pedido y los borramos a los 30 días.{" "}
-              <a href="/privacidad" target="_blank" rel="noreferrer" className="underline hover:text-gold">
-                Política de privacidad
-              </a>
+            {paymentMethod === "transfer" ? (
+              <div className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3.5 py-2">
+                <div className="min-w-0">
+                  <p className="text-xs font-bold text-ink-soft">Alias (mandás el comprobante por WhatsApp)</p>
+                  <p className="break-all font-mono text-sm font-bold">{settings.transfer_alias}</p>
+                </div>
+                <button type="button" onClick={handleCopyAlias} className="mood-btn-2 shrink-0">
+                  {copiedAlias ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
+                  {copiedAlias ? "Copiado" : "Copiar"}
+                </button>
+              </div>
+            ) : (
+              <div className="mt-2">
+                <label htmlFor={cashId} className="mood-label">
+                  ¿Con cuánto pagás? (opcional)
+                </label>
+                <input
+                  id={cashId}
+                  type="text"
+                  inputMode="numeric"
+                  enterKeyHint="done"
+                  value={cashTendered}
+                  onChange={(e) => setCashTendered(e.target.value)}
+                  onKeyDown={handleFieldKeyDown}
+                  placeholder={`Ej: ${total}`}
+                  aria-invalid={!isCashValid}
+                  className="mood-field tabular-nums"
+                />
+                <p
+                  className={`mt-1 text-sm tabular-nums ${isCashValid ? "text-ink-soft" : "font-bold text-danger"}`}
+                >
+                  {!hasCashInput
+                    ? "Si ponés el monto te mostramos el vuelto."
+                    : !isCashValid
+                      ? `El monto tiene que cubrir el total (${formatARS(total)}), o dejalo vacío.`
+                      : changeAmount > 0
+                        ? `Vuelto estimado: ${formatARS(changeAmount)}`
+                        : `Pago justo (${formatARS(total)}).`}
+                </p>
+              </div>
+            )}
+          </fieldset>
+
+          {errorMsg && (
+            <p role="alert" className="mood-error">
+              {errorMsg}
             </p>
-          </div>
-        </form>
-      </div>
-    </dialog>
+          )}
+
+          <p className="text-xs text-ink-soft">
+            Usamos tu nombre, teléfono y dirección solo para tu pedido y los borramos a los 30 días.{" "}
+            <a href="/privacidad" target="_blank" rel="noreferrer" className="font-bold text-orange-deep underline">
+              Política de privacidad
+            </a>
+          </p>
+        </div>
+
+        <div className="space-y-2 border-t border-line px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
+          <dl className="text-sm tabular-nums">
+            {fulfillmentType === "delivery" && (
+              <div className="flex justify-between gap-3 text-ink-soft">
+                <dt>Envío</dt>
+                <dd>Desde {formatARS(deliveryFromPrice)} · a confirmar</dd>
+              </div>
+            )}
+            <div className="flex justify-between gap-3 text-lg font-extrabold">
+              <dt>{fulfillmentType === "delivery" ? "Total sin envío" : "Total"}</dt>
+              <dd>{formatARS(total)}</dd>
+            </div>
+          </dl>
+          <button
+            type="submit"
+            disabled={submitting || cart.length === 0 || !settings.is_open || !isCashValid}
+            className="mood-btn w-full"
+          >
+            <Send className="h-4 w-4" />
+            {submitting ? "Enviando…" : "Confirmar y enviar por WhatsApp"}
+          </button>
+        </div>
+      </form>
+    </Sheet>
   );
 }

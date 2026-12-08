@@ -295,7 +295,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     name: "Crispy",
     category: "titulares",
     bread: "Pan de Papa",
-    description: "Incluye porción de papas.",
+    description: "Pan de papa, medallón de carne con cheddar, cebolla crispy, panceta y salsa crispy. Incluye porción de papas.",
     image_url: `${STORAGE_BASE}/productos/crispy.jpg`,
     variants: [
       { id: "simple", label: "Simple", patties: 1, price: 17000 },
@@ -304,7 +304,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     ],
     includes_fries: true,
     ingredients: KNOWN_BURGER_MODULES["crispy"],
-    patty_type: "pollo",
+    patty_type: "carne",
     is_available: true,
     sort_order: 12,
   },

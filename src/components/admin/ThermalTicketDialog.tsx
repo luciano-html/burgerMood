@@ -28,7 +28,7 @@ function TicketReceiptContent({
     <div className="mx-auto w-full max-w-[302px] border border-slate-300 bg-white p-4 font-mono text-xs text-black shadow-md print:max-w-none print:border-none print:p-0 print:shadow-none">
       {/* Cabecera */}
       <div className="border-b-2 border-dashed border-black pb-2.5 text-center">
-        <p className="text-sm font-bold uppercase tracking-wider">CAMPEONES BURGER</p>
+        <p className="text-sm font-bold uppercase tracking-wider">BURGER MOOD</p>
         <p className="text-[11px] font-bold uppercase">COMANDA DE COCINA</p>
         <p className="mt-1.5 text-2xl font-extrabold tracking-tight tabular-nums">#{order.code}</p>
         <p className="mt-0.5 text-[11px] font-bold uppercase tabular-nums">

@@ -1,18 +1,19 @@
 "use client";
 
-import { useEffectiveSettings } from "@/lib/use-store-open";
+import React, { useMemo, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Clock, PackageSearch, ShoppingBag } from "lucide-react";
+import { Wordmark } from "@/components/BurgerMoodEmblem";
 import { DeveloperCredit } from "@/components/DeveloperCredit";
 import { ReportProblemDialog } from "@/components/ReportProblemDialog";
-import Link from "next/link";
-import React, { useMemo, useState } from "react";
-import { useRouter } from "next/navigation";
-import { Clock, PackageSearch, Plus, ShoppingBag, Sparkles } from "lucide-react";
-import { CampeonesEmblem } from "@/components/CampeonesEmblem";
-import { CheckoutDialog, type CartItem } from "@/components/store/CheckoutDialog";
-import { ComboCarousel } from "@/components/store/ComboCarousel";
-import { ComboPromoCard } from "@/components/store/ComboPromoCard";
+import { cartKey, cartSubtotal, type CartItem, type NewCartItem } from "@/components/store/cart";
+import { CheckoutDialog } from "@/components/store/CheckoutDialog";
+import { BEST_SELLER_SLUGS, PREMIUM_LINE_SLUGS } from "@/components/store/highlights";
 import { OrderLookupDialog } from "@/components/store/OrderLookupDialog";
 import { ProductDialog } from "@/components/store/ProductDialog";
+import { ProductStage } from "@/components/store/ProductStage";
+import { ProductBadges } from "@/components/store/ProductVisuals";
 import { ScrollTopButton } from "@/components/store/ScrollTopButton";
 import { useAppState } from "@/hooks/useAppState";
 import { doesProductIncludeFries } from "@/lib/burger-modules";
@@ -20,100 +21,102 @@ import { getDeliveryFromPrice } from "@/lib/delivery";
 import { formatARS } from "@/lib/format";
 import { rememberRecentOrder } from "@/lib/recent-orders";
 import { buildTrackingPath } from "@/lib/site";
+import { useEffectiveSettings } from "@/lib/use-store-open";
 import { buildWhatsappUrl } from "@/lib/whatsapp";
-import type {
-  AppStateSnapshot,
-  CategoryConfig,
-  Order,
-  Product,
-  ProductVariant,
-} from "@/types/domain";
+import type { AppStateSnapshot, Order, Product } from "@/types/domain";
 
-interface StorefrontClientProps {
-  initialState: AppStateSnapshot;
+interface MenuGroup {
+  id: string;
+  title: string;
+  note?: string;
+  products: Product[];
 }
 
-export function StorefrontClient({ initialState }: StorefrontClientProps) {
+export function StorefrontClient({ initialState }: { initialState: AppStateSnapshot }) {
   const router = useRouter();
-  const [reportOpen, setReportOpen] = useState(false);
   const { state } = useAppState(initialState);
   const { products } = state;
   const settings = useEffectiveSettings(state.settings);
 
+  const stageRef = useRef<HTMLElement>(null);
   const [cart, setCart] = useState<CartItem[]>([]);
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  const [variantId, setVariantId] = useState("");
+  const [customizingId, setCustomizingId] = useState<string | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [lookupOpen, setLookupOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
+  const [announcement, setAnnouncement] = useState("");
 
-  const productsByCategory = useMemo(() => {
-    const map = new Map<string, Product[]>();
-    for (const p of products) {
-      const list = map.get(p.category) ?? [];
-      list.push(p);
-      map.set(p.category, list);
+  const groups = useMemo<MenuGroup[]>(() => {
+    const categories = settings.categories ?? [];
+    const inCategory = (id: string) => products.filter((p) => p.category === id);
+    const burgerIds = new Set(categories.filter((c) => c.pricing_mode === "burgers").map((c) => c.id));
+    const premium = PREMIUM_LINE_SLUGS.flatMap((slug) =>
+      products.filter((p) => p.slug === slug && burgerIds.has(p.category))
+    );
+    const list: MenuGroup[] = [
+      { id: "combos", title: "Promos", products: inCategory("combos") },
+      { id: "premium", title: "Línea Premium", products: premium },
+    ];
+    const rest = categories.filter((c) => c.id !== "combos");
+    // «refuerzos» es heredada y puede no estar entre las categorías configuradas
+    if (!rest.some((c) => c.id === "refuerzos")) {
+      list.push({ id: "refuerzos", title: "Refuerzo del mes", products: inCategory("refuerzos") });
     }
-    return map;
-  }, [products]);
+    for (const category of rest) {
+      const items = inCategory(category.id).filter((p) => !premium.includes(p));
+      list.push({
+        id: category.id,
+        title: category.id === "titulares" ? settings.burgers_section_title || category.name : category.name,
+        note:
+          burgerIds.has(category.id) && items.every((p) => doesProductIncludeFries(p, categories))
+            ? "Todas vienen con papas."
+            : undefined,
+        products: items,
+      });
+    }
+    return list.filter((g) => g.products.length > 0);
+  }, [products, settings.categories, settings.burgers_section_title]);
 
-  const combos = useMemo(() => productsByCategory.get("combos") ?? [], [productsByCategory]);
-  const refuerzos = useMemo(() => productsByCategory.get("refuerzos") ?? [], [productsByCategory]);
+  const menu = groups.flatMap((g) => g.products);
+  const featured =
+    menu.find((p) => p.is_available && BEST_SELLER_SLUGS.includes(p.slug)) ??
+    menu.find((p) => p.is_available) ??
+    menu[0];
+  const picked = menu.find((p) => p.id === pickedId) ?? featured;
+  const variant = picked?.variants.find((v) => v.id === variantId) ?? picked?.variants[0];
 
-  // WhatsApp del local sin el prefijo de país (549 / 54) para mostrarlo en el encabezado
+  const cartCount = cart.reduce((total, item) => total + item.quantity, 0);
+  // WhatsApp del local sin el prefijo de país (549 / 54)
   const displayPhone = settings.whatsapp_number.replace(/\D/g, "").replace(/^549?/, "");
-  const minDeliveryFee = useMemo(() => getDeliveryFromPrice(settings), [settings]);
 
-  const filterCategories = useMemo(
-    () =>
-      (settings.categories ?? []).filter(
-        (cat) => cat.id !== "refuerzos" && (productsByCategory.get(cat.id)?.length ?? 0) > 0
-      ),
-    [settings.categories, productsByCategory]
-  );
-
-  const getCategoryTitle = (cat: CategoryConfig) =>
-    cat.id === "titulares" ? settings.burgers_section_title || cat.name : cat.name;
-
-  const cartCount = cart.reduce((acc, item) => acc + item.quantity, 0);
-  const cartSubtotal = cart.reduce((acc, item) => acc + item.variant.price * item.quantity, 0);
-
-  const handleAddToCart = ({
-    product,
-    variant,
-    quantity,
-    comment,
-    removedIngredients,
-  }: {
-    product: Product;
-    variant: ProductVariant;
-    quantity: number;
-    comment: string;
-    removedIngredients?: string[];
-  }) => {
-    const cleanRemoved = removedIngredients?.length ? [...removedIngredients] : [];
-    const removedKey = cleanRemoved.slice().sort().join("|");
-    const key = `${product.id}__${variant.id}__${removedKey}__${comment}`;
-    setCart((prev) => {
-      const existing = prev.find((i) => i.key === key);
-      if (existing) {
-        return prev.map((i) => (i.key === key ? { ...i, quantity: i.quantity + quantity } : i));
-      }
-      return [
-        ...prev,
-        { key, product, variant, quantity, comment, removedIngredients: cleanRemoved },
-      ];
-    });
+  const pick = (product: Product) => {
+    setPickedId(product.id);
+    setVariantId("");
+    // En pantallas bajas el escenario no queda fijo: hay que llevar al cliente hasta él
+    const stage = stageRef.current;
+    if (stage && window.getComputedStyle(stage).position === "static") {
+      stage.scrollIntoView({ block: "start" });
+    }
   };
 
-  const handleUpdateQty = (key: string, delta: number) => {
+  const addToCart = (item: NewCartItem) => {
+    const key = cartKey(item);
+    setCart((prev) =>
+      prev.some((i) => i.key === key)
+        ? prev.map((i) => (i.key === key ? { ...i, quantity: i.quantity + item.quantity } : i))
+        : [...prev, { ...item, key }]
+    );
+    setAnnouncement(`${item.product.name} agregado al pedido.`);
+  };
+
+  const updateQty = (key: string, delta: number) => {
     setCart((prev) =>
       prev
         .map((item) => (item.key === key ? { ...item, quantity: item.quantity + delta } : item))
         .filter((item) => item.quantity > 0)
     );
-  };
-
-  const handleRemoveItem = (key: string) => {
-    setCart((prev) => prev.filter((item) => item.key !== key));
   };
 
   const handleOrderCreated = (order: Order) => {
@@ -125,479 +128,173 @@ export function StorefrontClient({ initialState }: StorefrontClientProps) {
     router.push(buildTrackingPath(order.code, order.id));
   };
 
-  const featuredRefuerzo = refuerzos[0] ?? null;
-
   return (
-    <div className="min-h-screen bg-navy-deep pb-28 text-[#F8FAFC]">
-
-      {/* Cabecera y filtros pegajosos */}
-      <div className="sticky top-0 z-30 bg-navy-deep/95 backdrop-blur-md">
-        <header className="border-b border-navy-border">
-          <div className="mx-auto flex max-w-4xl items-center justify-between gap-3 px-4 py-3">
-            <div className="flex min-w-0 items-center gap-3">
-              <CampeonesEmblem className="h-10 w-10 shrink-0" />
-              <div className="min-w-0">
-                <p className="font-display text-2xl font-extrabold uppercase leading-none tracking-tight text-[#F8FAFC]">
-                  Campeones Burger
-                </p>
-                <div className="mt-1 flex items-center text-xs text-celeste-soft">
-                  <span className="inline-flex shrink-0 items-center gap-1.5 font-semibold">
-                    <span
-                      className={`h-2 w-2 rounded-full ${
-                        settings.is_open ? "bg-emerald-400" : "bg-red-400"
-                      }`}
-                    />
-                    {settings.is_open ? "Abierto" : "Cerrado ahora"}
-                    {displayPhone ? `: ${displayPhone}` : ""}
-                  </span>
-                </div>
-              </div>
-            </div>
-            <button
-              type="button"
-              onClick={() => setLookupOpen(true)}
-              aria-haspopup="dialog"
-              className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border border-celeste/45 bg-navy-elevated px-3 text-xs font-bold text-[#F8FAFC] transition hover:border-celeste hover:bg-navy-border"
-            >
-              <PackageSearch className="h-4 w-4 text-celeste" />
-              Mi pedido
-            </button>
-          </div>
-        </header>
-  {(combos.length > 0 || filterCategories.length > 0) && (
-    <nav aria-label="Categorías del menú" className="border-b border-navy-border py-2.5">
-      <div className="mx-auto flex max-w-4xl items-center gap-2 px-4">
-        <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                        {combos.length > 0 && (
-                          <a
-                            href="#combos"
-                            className="shrink-0 rounded-full border border-gold/45 bg-gold/15 px-3 py-1.5 text-xs font-bold text-[#F8FAFC] transition hover:bg-gold/25"
-                          >
-                            Combos ({combos.length})
-                          </a>
-                        )}
-                        {filterCategories.map((cat) => {
-                          const count = productsByCategory.get(cat.id)?.length ?? 0;
-                          const isMainBurgers = cat.id === "titulares";
-                          return (
-                            <a
-                              key={cat.id}
-                              href={`#${cat.id}`}
-                              className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-bold text-[#F8FAFC] transition ${
-                                isMainBurgers
-                                  ? "border-celeste/45 bg-celeste/15 hover:bg-celeste/25"
-                                  : "border-navy-border bg-navy-surface hover:border-celeste"
-                              }`}
-                            >
-                              {getCategoryTitle(cat)} ({count})
-                            </a>
-                          );
-                        })}
-          <span className="ml-auto hidden shrink-0 pl-2 text-xs font-medium text-celeste-soft sm:inline tabular-nums">
-            Envío desde {formatARS(minDeliveryFee)} · Retiro gratis
-          </span>
+    <div className={`min-h-screen ${cartCount > 0 ? "pb-24" : ""}`}>
+      <header className="mx-auto flex max-w-[1040px] items-center justify-between gap-3 px-4 py-2.5">
+        <div className="min-w-0">
+          <h1>
+            <Wordmark className="text-2xl text-orange-deep" />
+          </h1>
+          <p className="mt-1 flex items-center gap-1.5 text-xs font-bold tabular-nums">
+            <span
+              aria-hidden="true"
+              className={`h-2 w-2 shrink-0 rounded-full ${settings.is_open ? "bg-ink" : "bg-danger"}`}
+            />
+            {settings.is_open ? "Abierto" : "Cerrado ahora"}
+            {displayPhone ? `: ${displayPhone}` : ""}
+          </p>
         </div>
-      </div>
-    </nav>
-  )}
-      </div>
+        <button type="button" onClick={() => setLookupOpen(true)} aria-haspopup="dialog" className="mood-btn-2 shrink-0">
+          <PackageSearch className="h-4 w-4" />
+          Mi pedido
+        </button>
+      </header>
+      <div className="mood-diamonds mb-1.5" aria-hidden="true" />
 
-      <main className="mx-auto max-w-4xl px-4 pt-4">
-        {!settings.is_open && (
-          <div className="mb-4 flex items-center gap-3 rounded-2xl border border-red-400/40 bg-red-950/40 px-4 py-3 text-sm text-red-100">
-            <Clock className="h-5 w-5 shrink-0 text-red-300" />
+      {!settings.is_open && (
+        <div role="status" className="mx-auto mb-1.5 max-w-[1040px] px-4">
+          <div className="flex items-start gap-3 rounded-xl bg-ink px-4 py-3 text-surface">
+            <Clock className="mt-0.5 h-5 w-5 shrink-0" />
             <div>
-              <p className="font-bold">Ahora estamos cerrados</p>
-              <p className="text-xs text-red-200/85">
-                {settings.closed_message || settings.schedule_label}
-              </p>
+              <p className="text-base font-bold">Ahora estamos cerrados</p>
+              <p className="text-sm">{settings.closed_message || settings.schedule_label}</p>
             </div>
-          </div>
-        )}
-
-        {/* PRIMERO EN LA TIENDA: Combos y Promos */}
-        {combos.length > 0 && (
-          <section id="combos" className="mb-6 scroll-mt-52">
-            <div className="mb-3 flex items-baseline justify-between gap-2">
-              <h2 className="font-display text-3xl font-extrabold uppercase tracking-tight text-[#F8FAFC]">
-                Combos y Promos
-              </h2>
-              <span className="inline-flex items-center gap-1 text-xs font-bold text-gold">
-                <Sparkles className="h-3.5 w-3.5" />
-                Precio promocional
-              </span>
-            </div>
-
-            <ComboCarousel>
-              {combos.map((combo, position) => (
-                <ComboPromoCard
-                  key={combo.id}
-                  combo={combo}
-                  products={products}
-                  isStoreOpen={settings.is_open}
-                  onSelect={setSelectedProduct}
-                  priority={position === 0}
-                />
-              ))}
-            </ComboCarousel>
-          </section>
-        )}
-
-        {/* Destacado Refuerzo del Mes */}
-        {featuredRefuerzo && (
-          <section id="refuerzos" className="scroll-mt-24 space-y-3">
-            {refuerzos.map((refuerzo, index) => {
-              const refuerzoIncludesFries = doesProductIncludeFries(
-                refuerzo,
-                settings.categories
-              );
-              return (
-                <div
-                  key={refuerzo.id}
-                  className="overflow-hidden rounded-2xl border border-celeste/35 bg-navy-surface shadow-xl"
-                >
-                  <div className="grid sm:grid-cols-[240px,1fr]">
-                    <div className="relative h-52 w-full bg-[#030914] sm:h-full">
-                      <img
-                        src={refuerzo.image_url}
-                        alt={refuerzo.name}
-                        className="h-full w-full object-cover object-center"
-                      />
-                      <span className="absolute left-3 top-3 rounded-lg bg-gold px-2.5 py-1 text-xs font-extrabold uppercase tracking-wide text-navy-deep">
-                        Refuerzo del Mes
-                      </span>
-                    </div>
-
-                    <div className="flex flex-col justify-between p-4 sm:p-5">
-                      <div>
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          {index === 0 ? (
-                            <h1 className="font-display text-4xl font-extrabold uppercase leading-none tracking-tight text-[#F8FAFC]">
-                              {refuerzo.name}
-                            </h1>
-                          ) : (
-                            <h2 className="font-display text-3xl font-extrabold uppercase leading-none tracking-tight text-[#F8FAFC]">
-                              {refuerzo.name}
-                            </h2>
-                          )}
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            {refuerzo.bread && (
-                              <span className="rounded-md border border-celeste/35 bg-celeste/10 px-2.5 py-0.5 text-xs font-semibold text-celeste">
-                                {refuerzo.bread}
-                              </span>
-                            )}
-                            {refuerzoIncludesFries && (
-                              <span className="rounded-md border border-emerald-400/35 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-200">
-                                Incluye papas
-                              </span>
-                            )}
-                          </div>
-                        </div>
-                        <p className="mt-2.5 text-sm leading-relaxed text-celeste-soft">
-                          {refuerzo.description}
-                        </p>
-                      </div>
-
-                      <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-navy-border/80 pt-3">
-                        <div className="flex items-baseline gap-2 tabular-nums">
-                          <span className="text-2xl font-extrabold text-gold">
-                            {formatARS(refuerzo.variants[0]?.price ?? 0)}
-                          </span>
-                          {refuerzo.variants[0]?.compareAtPrice && (
-                            <span className="text-sm text-celeste-soft/75 line-through">
-                              {formatARS(refuerzo.variants[0].compareAtPrice)}
-                            </span>
-                          )}
-                        </div>
-
-                        <button
-                          type="button"
-                          disabled={!refuerzo.is_available || !settings.is_open}
-                          onClick={() => setSelectedProduct(refuerzo)}
-                          className="inline-flex items-center gap-1.5 rounded-xl bg-gold px-4 py-2.5 text-sm font-extrabold text-navy-deep transition hover:bg-gold-hover disabled:cursor-not-allowed disabled:bg-navy-elevated disabled:text-celeste-soft"
-                        >
-                          {!settings.is_open ? (
-                            "Local cerrado"
-                          ) : refuerzo.is_available ? (
-                            <>
-                              <Plus className="h-4 w-4" />
-                              Pedir Refuerzo
-                            </>
-                          ) : (
-                            "Agotado hoy"
-                          )}
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </section>
-        )}
-
-        {/* Secciones dinámicas del menú */}
-        {filterCategories.map((cat) => {
-          const items = productsByCategory.get(cat.id) ?? [];
-          const isBurgersMode = cat.pricing_mode === "burgers";
-
-          return (
-            <section key={cat.id} id={cat.id} className="mt-7 scroll-mt-52">
-              <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-                <h2 className="font-display text-3xl font-extrabold uppercase tracking-tight text-[#F8FAFC]">
-                  {getCategoryTitle(cat)}
-                </h2>
-                {isBurgersMode && (
-                  <span className="text-xs font-semibold text-celeste">
-                    Simple a Cuádruple · Todas vienen con papas
-                  </span>
-                )}
-              </div>
-
-              {isBurgersMode ? (
-                <div className="grid gap-3 md:grid-cols-2">
-                  {items.map((burger, index) => {
-                    const lowestPrice = Math.min(...burger.variants.map((v) => v.price));
-                    const lowestCompare = burger.variants[0]?.compareAtPrice;
-                    const burgerIncludesFries = doesProductIncludeFries(
-                      burger,
-                      settings.categories
-                    );
-
-                    return (
-                      <article
-                        key={burger.id}
-                        style={{ "--cb-i": index } as React.CSSProperties}
-                        className={`cb-reveal flex gap-3.5 rounded-2xl border p-3 transition ${
-                          burger.is_available
-                            ? "border-navy-border bg-navy-surface hover:border-celeste/45"
-                            : "border-navy-border/50 bg-navy-surface/50 opacity-60"
-                        }`}
-                      >
-                        <div className="h-28 w-28 shrink-0 overflow-hidden rounded-xl bg-[#030914] sm:h-32 sm:w-32">
-                          <img
-                            src={burger.image_url}
-                            alt={burger.name}
-                            loading="lazy"
-                            className="h-full w-full object-cover object-center"
-                          />
-                        </div>
-
-                        <div className="flex min-w-0 flex-1 flex-col justify-between">
-                          <div>
-                            <div className="flex items-start justify-between gap-2">
-                              <h3 className="font-display text-2xl font-extrabold uppercase leading-none text-[#F8FAFC]">
-                                {burger.name}
-                              </h3>
-                            </div>
-                            <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px] font-semibold">
-                              {burger.bread && (
-                                <span className="text-celeste">{burger.bread}</span>
-                              )}
-                              {burgerIncludesFries && (
-                                <span className="rounded border border-emerald-400/35 bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-bold text-emerald-200">
-                                  Incluye papas
-                                </span>
-                              )}
-                            </div>
-                            <p className="mt-1.5 line-clamp-2 text-xs leading-relaxed text-celeste-soft">
-                              {burger.description}
-                            </p>
-                          </div>
-
-                          <div className="mt-3 flex items-center justify-between gap-2">
-                            <div className="tabular-nums">
-                              {burger.variants.length > 1 && (
-                                <span className="block text-[10px] font-semibold uppercase tracking-wide text-celeste-soft">
-                                  Desde
-                                </span>
-                              )}
-                              <div className="flex items-baseline gap-1.5">
-                                <span className="text-base font-extrabold text-gold">
-                                  {formatARS(lowestPrice)}
-                                </span>
-                                {lowestCompare && lowestCompare > lowestPrice && (
-                                  <span className="text-xs text-celeste-soft/70 line-through">
-                                    {formatARS(lowestCompare)}
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-
-                            <button
-                              type="button"
-                              disabled={!burger.is_available || !settings.is_open}
-                              onClick={() => setSelectedProduct(burger)}
-                              className="inline-flex items-center gap-1 rounded-xl bg-navy-elevated px-3.5 py-2 text-xs font-extrabold text-[#F8FAFC] ring-1 ring-celeste/35 transition hover:bg-gold hover:text-navy-deep hover:ring-gold disabled:cursor-not-allowed disabled:opacity-60"
-                            >
-                              {!settings.is_open ? (
-                                "Cerrado"
-                              ) : burger.is_available ? (
-                                <>
-                                  <Plus className="h-3.5 w-3.5" />
-                                  Elegir
-                                </>
-                              ) : (
-                                "Agotado"
-                              )}
-                            </button>
-                          </div>
-                        </div>
-                      </article>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="grid gap-3 md:grid-cols-3">
-                  {items.map((item, index) => {
-                    const v = item.variants[0];
-                    return (
-                      <article
-                        key={item.id}
-                        style={{ "--cb-i": index } as React.CSSProperties}
-                        className={`cb-reveal flex gap-3.5 rounded-2xl border p-3 md:flex-col ${
-                          item.is_available
-                            ? "border-navy-border bg-navy-surface hover:border-celeste/45"
-                            : "border-navy-border/50 bg-navy-surface/50 opacity-60"
-                        }`}
-                      >
-                        <div className="h-24 w-24 shrink-0 overflow-hidden rounded-xl bg-[#030914] md:h-44 md:w-full">
-                          <img
-                            src={item.image_url}
-                            alt={item.name}
-                            loading="lazy"
-                            className="h-full w-full object-cover object-center"
-                          />
-                        </div>
-
-                        <div className="flex min-w-0 flex-1 flex-col justify-between">
-                          <div>
-                            <h3 className="font-display text-2xl font-extrabold uppercase leading-none text-[#F8FAFC]">
-                              {item.name}
-                            </h3>
-                            <p className="mt-1.5 text-xs leading-relaxed text-celeste-soft">
-                              {item.description}
-                            </p>
-                          </div>
-
-                          <div className="mt-3 flex items-center justify-between gap-2">
-                            <div className="flex items-baseline gap-1.5 tabular-nums">
-                              <span className="text-base font-extrabold text-gold">
-                                {formatARS(v?.price ?? 0)}
-                              </span>
-                              {v?.compareAtPrice && v.compareAtPrice > v.price && (
-                                <span className="text-xs text-celeste-soft/70 line-through">
-                                  {formatARS(v.compareAtPrice)}
-                                </span>
-                              )}
-                            </div>
-
-                            <button
-                              type="button"
-                              disabled={!item.is_available || !settings.is_open}
-                              onClick={() => setSelectedProduct(item)}
-                              className="inline-flex items-center gap-1 rounded-xl bg-navy-elevated px-3.5 py-2 text-xs font-extrabold text-[#F8FAFC] ring-1 ring-celeste/35 transition hover:bg-gold hover:text-navy-deep hover:ring-gold disabled:cursor-not-allowed disabled:opacity-60"
-                            >
-                              {!settings.is_open ? (
-                                "Cerrado"
-                              ) : item.is_available ? (
-                                <>
-                                  <Plus className="h-3.5 w-3.5" />
-                                  Agregar
-                                </>
-                              ) : (
-                                "Agotado"
-                              )}
-                            </button>
-                          </div>
-                        </div>
-                      </article>
-                    );
-                  })}
-                </div>
-              )}
-            </section>
-          );
-        })}
-
-        <footer className="mt-12 border-t border-navy-border pt-6 text-center text-xs text-celeste-soft tabular-nums">
-          <p className="font-bold text-[#F8FAFC]">Campeones Burger · Santo Tomé, Santa Fe</p>
-          <p className="mt-1">
-            {settings.schedule_label} · Envío desde {formatARS(minDeliveryFee)}
-          </p>
-          <p className="mt-2">
-            <Link href="/privacidad" className="underline hover:text-gold">
-              Política de privacidad
-            </Link>
-            {" · "}
-            <button
-              type="button"
-              onClick={() => setReportOpen(true)}
-              className="underline hover:text-gold"
-            >
-              ¿Algo no funciona? Avisanos
-            </button>
-          </p>
-          <DeveloperCredit className="mt-3" />
-        </footer>
-
-        <ReportProblemDialog
-          open={reportOpen}
-          onClose={() => setReportOpen(false)}
-          surface="tienda"
-          section="Tienda"
-          storeWhatsapp={settings.whatsapp_number}
-        />
-      </main>
-
-      {/* Barra fija inferior de carrito */}
-      {cartCount > 0 && (
-        <div className="cb-cart-bar fixed inset-x-0 bottom-0 z-30 border-t border-navy-border bg-navy-deep/95 px-4 py-3 backdrop-blur-md">
-          <div className="mx-auto max-w-4xl">
-            <button
-              type="button"
-              disabled={!settings.is_open}
-              onClick={() => setCheckoutOpen(true)}
-              className="flex w-full items-center justify-between rounded-2xl bg-gold px-4 py-3.5 text-navy-deep shadow-lg transition hover:bg-gold-hover active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-navy-elevated disabled:text-celeste-soft"
-            >
-              <span className="inline-flex items-center gap-2.5 text-sm font-extrabold">
-                <span
-                  key={cartCount}
-                  className="cb-pop flex h-6 min-w-6 items-center justify-center rounded-full bg-navy-deep px-1.5 text-xs font-extrabold text-gold tabular-nums"
-                >
-                  {cartCount}
-                </span>
-                <ShoppingBag className="h-4 w-4" />
-                {settings.is_open ? "Ver pedido y enviar" : "Local cerrado · No se reciben pedidos"}
-              </span>
-              <span className="text-base font-extrabold tabular-nums">
-                {formatARS(cartSubtotal)}
-              </span>
-            </button>
           </div>
         </div>
       )}
 
+      <main className="mx-auto max-w-[1040px] min-[900px]:grid min-[900px]:grid-cols-[420px,1fr] min-[900px]:items-start min-[900px]:gap-6 min-[900px]:px-4">
+        {picked && variant ? (
+          <ProductStage
+            ref={stageRef}
+            product={picked}
+            variant={variant}
+            settings={settings}
+            onVariantChange={setVariantId}
+            onQuickAdd={() =>
+              addToCart({ product: picked, variant, quantity: 1, comment: "", removedIngredients: [], addons: [] })
+            }
+            onCustomize={() => setCustomizingId(picked.id)}
+          />
+        ) : (
+          <p className="px-4 py-12 text-center text-ink-soft">Todavía no hay productos en la carta.</p>
+        )}
+
+        <div className="min-w-0 px-4 min-[900px]:px-0">
+          {groups.map((group) => (
+            <section key={group.id} aria-labelledby={`grupo-${group.id}`}>
+              <h2 id={`grupo-${group.id}`} className="mood-name mb-2 mt-6 text-[1.375rem] text-orange-deep">
+                {group.title}
+              </h2>
+              {group.note && <p className="-mt-1 mb-2 text-sm text-ink-soft">{group.note}</p>}
+              <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 min-[900px]:grid-cols-2 min-[1040px]:grid-cols-3">
+                {group.products.map((product) => {
+                  const selected = product.id === picked?.id;
+                  const lowest = Math.min(...product.variants.map((v) => v.price));
+                  return (
+                    <li key={product.id} className="flex">
+                      <button
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => pick(product)}
+                        className={`flex min-h-16 w-full scroll-mt-[360px] flex-col items-start justify-center gap-1 rounded-xl border-2 px-3 py-2 text-left transition-colors duration-200 motion-reduce:transition-none min-[900px]:scroll-mt-4 ${
+                          selected ? "border-orange-deep bg-orange-tint" : "border-line bg-surface hover:bg-sunken"
+                        }`}
+                      >
+                        <span className="mood-name text-[1.125rem]">{product.name}</span>
+                        <span className="flex flex-wrap items-center gap-1.5 text-xs text-ink-soft tabular-nums">
+                          {product.is_available ? (
+                            `${product.variants.length > 1 ? "desde " : ""}${formatARS(lowest)}`
+                          ) : (
+                            <strong className="text-danger">Agotado hoy</strong>
+                          )}
+                          <ProductBadges product={product} />
+                        </span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
+          ))}
+          <p className="mt-4 text-sm text-ink-soft tabular-nums">
+            Envío desde {formatARS(getDeliveryFromPrice(settings))} · Retiro en el local sin cargo
+          </p>
+        </div>
+      </main>
+
+      <footer className="mt-10 pb-6 text-center text-sm text-ink-soft">
+        <div className="mood-diamonds mb-5" aria-hidden="true" />
+        <div className="px-4">
+          <p>
+            <Wordmark className="text-2xl text-ink" />
+          </p>
+          <p className="mt-2">{settings.pickup_address}</p>
+          <p className="tabular-nums">{settings.schedule_label}</p>
+          <p className="mt-2 flex flex-wrap items-center justify-center gap-x-5">
+            <Link href="/privacidad" className="mood-link">
+              Política de privacidad
+            </Link>
+            <button type="button" onClick={() => setReportOpen(true)} className="mood-link">
+              ¿Algo no funciona? Avisanos
+            </button>
+          </p>
+          <DeveloperCredit tone="store" className="mt-2" />
+        </div>
+      </footer>
+
+      <p role="status" aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
+
+      {cartCount > 0 && (
+        <div className="mood-cart-bar fixed inset-x-0 bottom-0 z-30 px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+          <button
+            type="button"
+            onClick={() => setCheckoutOpen(true)}
+            aria-haspopup="dialog"
+            className="mood-btn mx-auto flex min-h-14 w-full max-w-[864px] justify-between shadow-float"
+          >
+            <span className="inline-flex items-center gap-2.5">
+              <span
+                key={cartCount}
+                className="mood-pop inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-ink px-1.5 text-sm text-surface tabular-nums"
+              >
+                {cartCount}
+              </span>
+              <ShoppingBag className="h-5 w-5" />
+              Ver mi pedido
+            </span>
+            <span className="tabular-nums">{formatARS(cartSubtotal(cart))}</span>
+          </button>
+        </div>
+      )}
+
       <ScrollTopButton raised={cartCount > 0} />
-
       <OrderLookupDialog open={lookupOpen} onClose={() => setLookupOpen(false)} />
-
       <ProductDialog
-        product={selectedProduct}
+        product={products.find((p) => p.id === customizingId) ?? null}
+        initialVariantId={variant?.id}
         allProducts={products}
-        categories={settings.categories}
-        onClose={() => setSelectedProduct(null)}
-        onAddToCart={handleAddToCart}
+        settings={settings}
+        onClose={() => setCustomizingId(null)}
+        onAddToCart={addToCart}
       />
-
       <CheckoutDialog
         open={checkoutOpen}
         onClose={() => setCheckoutOpen(false)}
         cart={cart}
-        onUpdateQty={handleUpdateQty}
-        onRemoveItem={handleRemoveItem}
+        onUpdateQty={updateQty}
+        onRemoveItem={(key) => setCart((prev) => prev.filter((item) => item.key !== key))}
         settings={settings}
         onOrderCreated={handleOrderCreated}
+      />
+      <ReportProblemDialog
+        open={reportOpen}
+        onClose={() => setReportOpen(false)}
+        surface="tienda"
+        section="Tienda"
+        storeWhatsapp={settings.whatsapp_number}
       />
     </div>
   );

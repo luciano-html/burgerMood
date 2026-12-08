@@ -5,8 +5,8 @@ import { AdminClient } from "@/components/admin/AdminClient";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Gestión · Campeones Burger",
-  description: "Consola operativa de pedidos, mostrador, carta y caja de Campeones Burger.",
+  title: "Gestión · Burger Mood",
+  description: "Consola operativa de pedidos, mostrador, carta y caja de Burger Mood.",
   icons: {
     icon: "/icon-gestor.svg",
     shortcut: "/icon-gestor.svg",

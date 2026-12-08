@@ -8,8 +8,10 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
   const isPanel = typeof window !== "undefined" && window.location.pathname.startsWith("/admin");
   return (
     <html lang="es-AR">
-      <body className="min-h-screen bg-navy-deep text-[#F8FAFC] antialiased">
-        <ErrorScreen error={error} reset={reset} surface={isPanel ? "panel" : "tienda"} />
+      <body className="min-h-screen antialiased">
+        <div className={isPanel ? "admin-theme" : undefined}>
+          <ErrorScreen error={error} reset={reset} surface={isPanel ? "panel" : "tienda"} />
+        </div>
       </body>
     </html>
   );
