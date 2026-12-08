@@ -73,6 +73,7 @@ function getStatusMeta(order: Order) {
         tone: "border-sky-400/50 bg-sky-500/15 text-sky-200",
         icon: Truck,
       };
+    case "served":
     case "completed":
       return {
         label: "Entregado",
@@ -97,6 +98,7 @@ const STEP_INDEX: Record<OrderStatus, number> = {
   delivering: 2,
   completed: 3,
   cancelled: -1,
+  served: 3,
 };
 
 export function OrderTrackingClient({

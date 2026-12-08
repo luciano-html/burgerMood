@@ -1,7 +1,7 @@
 # Adaptación — Burger Mood (MVP)
 
 > Plan surgido de la entrevista (skill `adaptar-logica-de-negocio`) sobre la plantilla **campeonesBurger**.
-> Mapa de referencia: `docs/LOGICA_DE_NEGOCIO.md`. Estado: **Fase 0 y Fase 1 hechas (ver §9). Sigue Fase 2 (mesas, backend).**
+> Mapa de referencia: `docs/LOGICA_DE_NEGOCIO.md`. Estado: **Fases 0, 1 y 2 hechas (ver §9). Sigue Fase 3 (UI con impeccable, cuando se indique).**
 > Regla del usuario: **no generar interfaz (UI) hasta que él lo indique.** Los push a GitHub los hace él.
 
 ---
@@ -240,7 +240,19 @@ Zona 1 $2.000 · Zona 2 $2.500 · Zona 3 $3.000 · Zona 4 $3.500 · Zona 5 $4.00
 - **Schema:** `addons`, `patty_type`, `hidden_addons`, `card_amount`, constraint de `payment_method`; seed de settings de Burger Mood.
 - **Tests:** `tests/burgermood.test.ts` (agregados, insumos por tipo, tarjeta) + los de la plantilla adaptados. 92 en verde.
 
+### Fase 2 — hecha (2026-12-08), mesas: solo backend y API (sin UI)
+- **Modelo:** mesas en `settings.tables` (`src/lib/tables-config.ts`; el orden del array es el orden). Cuentas en la tabla `table_sessions` (`TableSession`): `open` → `bill_requested` → `closed` (o `cancelled` si se libera sin rondas), con `status_history`, `token` para el QR futuro y `payments` mixtos. Índice único parcial: **una sola cuenta activa por mesa**.
+- **Rondas:** cada ronda es un `Order` con `source: "table"`, `fulfillment_type: "dine_in"`, `table_session_id`, `round_number` y `table_source: "mozo"`. Nace en `preparing` (va directo a cocina y al kanban) y pasa a `served`. Se anulan (`cancelled`), no se borran ni se editan como pedidos sueltos.
+- **Historial de estados** (`status_history`) en todos los pedidos desde ahora.
+- **Lógica:** `src/lib/tables.ts`. Cobrar exige que no quede ninguna ronda en cocina y que los pagos sumen **exactamente** el total; si dos celulares cobran a la vez, gana uno.
+- **API:** `POST /api/tables` (abrir) y `GET|POST /api/tables/[id]` con `action`: `add_round`, `serve_round`, `cancel_round`, `request_bill`, `close`, `move`, `cancel`.
+- **Cierre de caja:** suma los pedidos sueltos por su medio de pago y las mesas cobradas por sus pagos. Cada mesa es **un** detalle (todas sus rondas) con `table_session_code` y `payments`. Las mesas abiertas no entran. `table_sessions_count` nuevo.
+- **Dos PIN:** `settings.waiter_pin` (hash, nunca sale del servidor). La cookie lleva el rol firmado (`<vence>.<rol>.<firma>`); cambiar cualquiera de los dos PIN cierra todas las sesiones. Todas las rutas existentes quedan **solo para el dueño** (403 al mozo); el mozo usa `/api/tables*` y ve `/api/state` sin cierres de caja.
+- **Tests:** `tests/mesas.test.ts` (103 en verde en total).
+- **Nota:** al pasar a cookies con rol, las sesiones abiertas antes de este cambio se cierran una vez.
+
 ### Pendiente de UI (para hacer con impeccable cuando se indique)
+- **Mesas:** sección Mesas (grilla con estado y tiempo abierta), abrir mesa, cargar ronda (reusar el diálogo del POS), marcar servida / anular, pedir cuenta, **precuenta 80 mm con precios**, cobro con pagos mixtos, mover y liberar. Comanda con encabezado "MESA 4 · RONDA 2". Login que lleve al mozo directo a Mesas y oculte lo que no puede usar. Editor de mesas y PIN del mozo en Configuración. Kanban: las rondas `served` salen de cocina.
 - Marca: `layout.tsx`, `admin/page.tsx`, `privacidad/page.tsx`, `CampeonesEmblem.tsx`, colores (`tailwind.config.ts`, `globals.css`, `DESIGN.md`, `.impeccable/`).
 - Agregados: chips en `ProductDialog`, `PosOrderDialog`, `EditOrderDialog`; editor de agregados en Configuración; `patty_type` y `hidden_addons` en el editor de platos.
 - Tarjeta / QR: opción en `PosOrderDialog` y `EditOrderDialog`; etiqueta en tarjetas del panel y seguimiento (hoy cae como "Efectivo"); `card_amount` en `EarningsPanel` y en el diálogo de cierre.

@@ -63,6 +63,16 @@ export const INITIAL_SETTINGS: StoreSettings = {
   burgers_section_title: "Hamburguesas",
   categories: DEFAULT_CATEGORIES,
   addons: DEFAULT_ADDONS,
+  // 10 mesas en un solo sector para la demo; se ajustan desde Configuración.
+  tables: Array.from({ length: 10 }, (_, i) => ({
+    id: `mesa-${i + 1}`,
+    name: `Mesa ${i + 1}`,
+    code: String(i + 1),
+    area: "Salón",
+    capacity: 4,
+    is_active: true,
+  })),
+  waiter_pin: null,
   schedule_label: "Todos los días · 18:00 a 23:30 hs",
   closed_message: "Abrimos todos los días de 18:00 a 23:30 hs. ¡Te esperamos!",
   admin_pin: "2022",

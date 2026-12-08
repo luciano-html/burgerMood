@@ -215,7 +215,7 @@ export function buildCustomerWhatsappUrl(order: {
   status: OrderStatus;
   fulfillment_type?: FulfillmentType;
   payment_method?: PaymentMethod;
-  source?: "web" | "pos";
+  source?: "web" | "pos" | "table";
   wsp_confirmed?: boolean;
   subtotal?: number;
   delivery_fee?: number;

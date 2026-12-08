@@ -118,10 +118,66 @@ export interface StoreSettings {
   schedule_label: string;
   closed_message: string;
   admin_pin?: string;
+  /** PIN del mozo (hash scrypt). Entra solo a Mesas y ve Pedidos. `null` = sin acceso de mozo. Nunca sale al público. */
+  waiter_pin?: string | null;
+  /** Mesas del local. El orden del array es el orden en el panel. */
+  tables: TableConfig[];
   updated_at: string;
 }
 
-export type FulfillmentType = "delivery" | "pickup";
+/** Mesa del salón. Si está libre u ocupada NO se guarda acá: sale de la sesión activa. */
+export interface TableConfig {
+  id: string;
+  name: string;
+  /** Número o código corto para la cuenta: `M4-012`. */
+  code: string;
+  /** Sector: "Salón", "Vereda"... */
+  area: string;
+  capacity: number;
+  is_active: boolean;
+}
+
+export type TableSessionStatus = "open" | "bill_requested" | "closed" | "cancelled";
+
+export interface TablePayment {
+  method: PaymentMethod;
+  amount: number;
+}
+
+export interface StatusHistoryEntry {
+  status: string;
+  at: string;
+}
+
+/** Cuenta de una mesa: se abre al sentarse, junta rondas y se cierra al cobrar. */
+export interface TableSession {
+  id: string;
+  /** `M4-012`: código de la mesa + correlativo global. */
+  code: string;
+  table_id: string;
+  /** Foto del nombre de la mesa (si después se renombra, el histórico no cambia). */
+  table_name: string;
+  status: TableSessionStatus;
+  guests: number;
+  /** Secreto para el futuro QR de autopedido. Cambia en cada sesión. */
+  token: string;
+  /** Pagos al cerrar: la suma tiene que ser exactamente `total`. */
+  payments: TablePayment[];
+  /** Fotos al cerrar (mientras está abierta se calculan de las rondas). */
+  subtotal: number;
+  total: number;
+  status_history: StatusHistoryEntry[];
+  opened_at: string;
+  closed_at: string | null;
+  closure_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export type StaffRole = "owner" | "waiter";
+
+/** `dine_in`: ronda de una mesa (no lleva envío ni dirección). */
+export type FulfillmentType = "delivery" | "pickup" | "dine_in";
 /** `card` (Tarjeta / QR) solo se acepta en mostrador y mesas: en un delivery no hay posnet. */
 export type PaymentMethod = "transfer" | "cash" | "card";
 export type OrderStatus =
@@ -130,7 +186,9 @@ export type OrderStatus =
   | "ready_pickup"
   | "delivering"
   | "completed"
-  | "cancelled";
+  | "cancelled"
+  /** Solo rondas de mesa: salió de cocina y está en la mesa. */
+  | "served";
 
 /** Foto de un agregado dentro de una línea del pedido (precio congelado al pedir). */
 export interface OrderItemAddon {
@@ -168,7 +226,15 @@ export interface OrderItem {
 export interface Order {
   id: string;
   code: string;
-  source?: "web" | "pos";
+  /** `table`: ronda de una mesa (cargada por el mozo; a futuro también por QR). */
+  source?: "web" | "pos" | "table";
+  /** Cuenta de mesa a la que pertenece la ronda. */
+  table_session_id?: string | null;
+  /** Quién cargó la ronda. En el MVP siempre `mozo`. */
+  table_source?: "mozo" | "qr" | null;
+  round_number?: number | null;
+  /** `[{ status, at }]` de cada transición. */
+  status_history?: StatusHistoryEntry[] | null;
   customer_name: string;
   customer_phone: string;
   fulfillment_type: FulfillmentType;
@@ -215,6 +281,9 @@ export interface CashClosureOrderDetail {
   total: number;
   created_at: string;
   items: OrderItem[];
+  /** Solo cuentas de mesa: la cuenta entera es UN detalle (todas sus rondas) con sus pagos. */
+  table_session_code?: string | null;
+  payments?: TablePayment[] | null;
 }
 
 export interface CashClosureSupplyEntry {
@@ -239,6 +308,8 @@ export interface CashClosure {
   closed_at: string;
   date_key: string;
   orders_count: number;
+  /** Cuentas de mesa incluidas en el cierre. */
+  table_sessions_count?: number;
   total_amount: number;
   cash_amount: number;
   transfer_amount: number;
@@ -258,6 +329,10 @@ export interface AppStateSnapshot {
   products: Product[];
   orders: Order[];
   cash_closures: CashClosure[];
+  /** Cuentas de mesa abiertas y las cerradas que todavía no entraron en un cierre de caja. */
+  table_sessions?: TableSession[];
+  /** Rol de la sesión del panel que pidió el snapshot. */
+  role?: StaffRole;
   updatedAt: string;
 }
 

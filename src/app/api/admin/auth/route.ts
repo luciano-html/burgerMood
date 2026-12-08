@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import {
   adminDeniedResponse,
   applySessionCookie,
-  checkAdminPin,
   clearSessionCookie,
+  getStaffSession,
   loginWithPin,
 } from "@/lib/admin-auth";
 import { sanitizeText } from "@/lib/security";
@@ -15,14 +15,14 @@ export async function POST(request: Request) {
   try {
     const body = (await request.json()) as { pin?: string };
     const candidate = sanitizeText(body.pin, 32);
-    const { check, pinVersion } = await loginWithPin(candidate, request);
+    const { check, pinVersion, role } = await loginWithPin(candidate, request);
     if (check !== "ok" || !pinVersion) {
       if (check === "invalid" || check === "missing") {
         return NextResponse.json({ error: "PIN incorrecto." }, { status: 401 });
       }
       return adminDeniedResponse(check === "ok" ? "invalid" : check);
     }
-    return applySessionCookie(NextResponse.json({ ok: true }), pinVersion);
+    return applySessionCookie(NextResponse.json({ ok: true, role }), pinVersion, role);
   } catch {
     return NextResponse.json({ error: "Solicitud inválida." }, { status: 400 });
   }
@@ -30,9 +30,9 @@ export async function POST(request: Request) {
 
 /** Indica si la cookie de sesión actual sigue siendo válida (para restaurar la sesión al recargar). */
 export async function GET(request: Request) {
-  const check = await checkAdminPin(request);
+  const { check, role } = await getStaffSession(request);
   return check === "ok"
-    ? NextResponse.json({ ok: true })
+    ? NextResponse.json({ ok: true, role })
     : NextResponse.json({ ok: false }, { status: 401 });
 }
 

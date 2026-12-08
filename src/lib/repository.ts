@@ -34,6 +34,7 @@ import {
   type AddonRequest,
 } from "@/lib/addons";
 import { ORDER_CODE_PREFIX, ORDER_CODE_RE, orderCodeDigits, orderCodeFromDigits } from "@/lib/brand";
+import { isSessionActive, maxSessionNumber, normalizeTables } from "@/lib/tables-config";
 import { createSupabaseServerClient, isSupabaseConfigured } from "@/lib/supabase-client";
 import {
   ANONYMIZED_MESSAGE,
@@ -71,6 +72,8 @@ import type {
   ProductSupplyItem,
   ProductVariant,
   StoreSettings,
+  TablePayment,
+  TableSession,
 } from "@/types/domain";
 
 interface LocalDbSchema {
@@ -78,6 +81,7 @@ interface LocalDbSchema {
   products: Product[];
   orders: Order[];
   cash_closures: CashClosure[];
+  table_sessions?: TableSession[];
   lastOrderNumber: number;
   error_reports?: ErrorReport[];
   lastReportNumber?: number;
@@ -192,10 +196,13 @@ export function sanitizePublicSettings(settings: StoreSettings): StoreSettings {
     burgers_section_title: sanitizeText(settings.burgers_section_title, 60) || "Hamburguesas",
     categories: normalizeCategories(settings.categories),
     addons: normalizeAddons(settings.addons),
+    tables: Array.isArray(settings.tables) ? normalizeTables(settings.tables) : INITIAL_SETTINGS.tables,
     auto_schedule: Boolean(settings.auto_schedule),
     weekly_schedule: normalizeWeeklySchedule(settings.weekly_schedule),
     manual_override_until: settings.manual_override_until ?? null,
     admin_pin: "",
+    // El PIN del mozo nunca sale del servidor (ni siquiera el hash).
+    waiter_pin: null,
   };
 }
 
@@ -234,6 +241,9 @@ async function readLocalDb(): Promise<LocalDbSchema> {
         INITIAL_SETTINGS.burgers_section_title,
       categories: normalizeCategories(parsed.settings?.categories),
       addons: normalizeAddons(parsed.settings?.addons ?? INITIAL_SETTINGS.addons),
+      tables: Array.isArray(parsed.settings?.tables)
+        ? normalizeTables(parsed.settings.tables)
+        : INITIAL_SETTINGS.tables,
       weekly_schedule: normalizeWeeklySchedule(parsed.settings?.weekly_schedule),
     };
     const db: LocalDbSchema = {
@@ -241,6 +251,7 @@ async function readLocalDb(): Promise<LocalDbSchema> {
       products,
       orders: Array.isArray(parsed.orders) ? parsed.orders : [],
       cash_closures: Array.isArray(parsed.cash_closures) ? parsed.cash_closures : [],
+      table_sessions: Array.isArray(parsed.table_sessions) ? parsed.table_sessions : [],
       lastOrderNumber: parsed.lastOrderNumber ?? 0,
       error_reports: Array.isArray(parsed.error_reports) ? parsed.error_reports : [],
       lastReportNumber: parsed.lastReportNumber || 0,
@@ -343,6 +354,28 @@ export async function getRawAdminPin(): Promise<string> {
   return db.settings.admin_pin?.trim() || INITIAL_SETTINGS.admin_pin || "2022";
 }
 
+/** Hash del PIN del mozo (o "" si no hay acceso de mozo configurado). */
+export async function getRawWaiterPin(): Promise<string> {
+  if (isSupabaseConfigured()) {
+    const supabase = createSupabaseServerClient();
+    if (supabase) {
+      try {
+        const { data, error } = await supabase
+          .from("store_settings")
+          .select("waiter_pin")
+          .eq("id", 1)
+          .maybeSingle();
+        if (!error && data && typeof data.waiter_pin === "string") return data.waiter_pin.trim();
+      } catch {
+        // Falla cerrado: sin PIN de mozo
+      }
+      return "";
+    }
+  }
+  const db = await readLocalDb();
+  return typeof db.settings.waiter_pin === "string" ? db.settings.waiter_pin.trim() : "";
+}
+
 export async function getAppState(
   options: { includePrivate?: boolean } = {}
 ): Promise<AppStateSnapshot> {
@@ -353,7 +386,7 @@ export async function getAppState(
     if (supabase) {
       try {
         await ensureSupabaseSeeded();
-        const [settingsRes, productsRes, ordersRes, closuresRes] = await Promise.all([
+        const [settingsRes, productsRes, ordersRes, closuresRes, sessionsRes] = await Promise.all([
           supabase.from("store_settings").select("*").eq("id", 1).single(),
           supabase.from("products").select("*").order("sort_order", { ascending: true }),
           includePrivate
@@ -370,6 +403,14 @@ export async function getAppState(
                 .order("closed_at", { ascending: false })
                 .limit(60)
             : Promise.resolve(emptyRows),
+          includePrivate
+            ? supabase
+                .from("table_sessions")
+                .select("*")
+                .is("closure_id", null)
+                .neq("status", "cancelled")
+                .order("opened_at", { ascending: true })
+            : Promise.resolve(emptyRows),
         ]);
 
         if (!settingsRes.error && !productsRes.error && !ordersRes.error) {
@@ -382,6 +423,10 @@ export async function getAppState(
             orders: (ordersRes.data as Order[]) || [],
             cash_closures: !closuresRes.error && closuresRes.data
               ? (closuresRes.data as CashClosure[])
+              : [],
+            // Sin la tabla (schema sin migrar) simplemente no hay mesas.
+            table_sessions: !sessionsRes.error && sessionsRes.data
+              ? (sessionsRes.data as TableSession[])
               : [],
             updatedAt: new Date().toISOString(),
           };
@@ -407,12 +452,20 @@ export async function getAppState(
           (a, b) => new Date(b.closed_at).getTime() - new Date(a.closed_at).getTime()
         )
       : [],
+    table_sessions: includePrivate
+      ? (db.table_sessions ?? [])
+          .filter((t) => !t.closure_id && t.status !== "cancelled")
+          .sort((a, b) => new Date(a.opened_at).getTime() - new Date(b.opened_at).getTime())
+      : [],
     updatedAt: db.updatedAt,
   };
 }
 
 export interface CreateOrderInput {
-  source?: "web" | "pos";
+  source?: "web" | "pos" | "table";
+  /** Solo rondas de mesa (`source: "table"`): la cuenta a la que pertenecen. Se valida en `tables.ts`. */
+  table_session_id?: string | null;
+  round_number?: number | null;
   customer_name: string;
   customer_phone: string;
   fulfillment_type: FulfillmentType;
@@ -463,7 +516,15 @@ function sanitizeRemovedIngredients(raw?: string[] | null): string[] | null {
 export async function createOrder(input: CreateOrderInput): Promise<Order> {
   const state = await getAppState();
   const settings = state.settings;
-  const isPos = input.source === "pos";
+  const isTable = input.source === "table";
+  // Mostrador y mesas: los carga el personal, funcionan con la tienda web cerrada y sin teléfono.
+  const isPos = input.source === "pos" || isTable;
+  if (isTable) {
+    if (!input.table_session_id) throw new Error("La ronda tiene que pertenecer a una mesa abierta.");
+    input = { ...input, fulfillment_type: "dine_in", payment_method: "cash", cash_tendered: null };
+  } else if (input.fulfillment_type === "dine_in") {
+    throw new Error("Los pedidos de mesa se cargan desde la sección Mesas.");
+  }
 
   if (!isPos && !resolveStoreOpen(settings).open) {
     throw new Error("El local está cerrado en este momento. No se reciben pedidos.");
@@ -615,7 +676,17 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
     }
   }
 
-  const orderSource: "web" | "pos" = isPos ? "pos" : "web";
+  const orderSource: "web" | "pos" | "table" = isTable ? "table" : isPos ? "pos" : "web";
+  // Las rondas de mesa van directo a cocina (el mozo ya confirmó con la mesa).
+  const initialStatus: OrderStatus = isTable ? "preparing" : "pending_wsp";
+  const statusHistory = [{ status: initialStatus, at: new Date().toISOString() }];
+  const tableFields: Partial<Pick<Order, "table_session_id" | "table_source" | "round_number">> = isTable
+    ? {
+        table_session_id: input.table_session_id ?? null,
+        table_source: "mozo" as const,
+        round_number: input.round_number ?? null,
+      }
+    : {};
 
   if (state.mode === "supabase") {
     const supabase = createSupabaseServerClient();
@@ -645,7 +716,7 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
           settings,
         });
 
-        const payload = {
+        const payload: Record<string, unknown> = {
           id: crypto.randomUUID(),
           code,
           source: orderSource,
@@ -662,10 +733,12 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
           subtotal,
           delivery_fee: deliveryFee,
           total,
-          status: "pending_wsp" as OrderStatus,
+          status: initialStatus,
           whatsapp_message: whatsappMessage,
           wsp_confirmed: isPos,
           closure_id: null,
+          status_history: statusHistory,
+          ...tableFields,
           created_at: now,
           updated_at: now,
         };
@@ -677,13 +750,19 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
 
         let finalError = error;
         const lowerErr = error?.message?.toLowerCase() ?? "";
+        if (isTable && error && (lowerErr.includes("table_") || lowerErr.includes("round_number") || lowerErr.includes("fulfillment_type") || lowerErr.includes("status"))) {
+          throw new Error("Falta ejecutar el archivo schema.sql actualizado en Supabase para usar las mesas.");
+        }
         if (
           error &&
           (lowerErr.includes("source") ||
             lowerErr.includes("wsp_confirmed") ||
-            lowerErr.includes("delivery_zone"))
+            lowerErr.includes("delivery_zone") ||
+            lowerErr.includes("status_history"))
         ) {
           const fallbackPayload: Record<string, unknown> = { ...payload };
+          // Base sin migrar: sin historial de estados (no se pierde el pedido por eso).
+          if (lowerErr.includes("status_history")) delete fallbackPayload.status_history;
           if (lowerErr.includes("source")) delete fallbackPayload.source;
           if (lowerErr.includes("wsp_confirmed")) delete fallbackPayload.wsp_confirmed;
           if (lowerErr.includes("delivery_zone")) {
@@ -764,10 +843,12 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
       subtotal,
       delivery_fee: deliveryFee,
       total,
-      status: "pending_wsp",
+      status: initialStatus,
       whatsapp_message: whatsappMessage,
       wsp_confirmed: isPos,
       closure_id: null,
+      status_history: statusHistory,
+      ...tableFields,
       created_at: now,
       updated_at: now,
     };
@@ -815,15 +896,44 @@ export async function updateOrderFields(
   const cleanCode = code.toUpperCase().replace(/^#/, "");
   const now = new Date().toISOString();
 
+  // Historial de transiciones + reglas de estado según el tipo de pedido.
+  let historyPatch: Pick<Order, "status_history"> | Record<string, never> = {};
+  if (patch.status) {
+    const current = await getOrderByCode(cleanCode);
+    if (current) {
+      const isRound = current.source === "table";
+      if (isRound && !["preparing", "served", "cancelled"].includes(patch.status)) {
+        throw new Error("Una ronda de mesa solo puede estar en preparación, servida o anulada.");
+      }
+      if (!isRound && patch.status === "served") {
+        throw new Error("El estado «servido» es solo para rondas de mesa.");
+      }
+      if (current.status !== patch.status) {
+        historyPatch = {
+          status_history: [...(current.status_history ?? []), { status: patch.status, at: now }],
+        };
+      }
+    }
+  }
+
   if (isSupabaseConfigured()) {
     const supabase = createSupabaseServerClient();
     if (supabase) {
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from("orders")
-        .update({ ...patch, updated_at: now })
+        .update({ ...patch, ...historyPatch, updated_at: now })
         .eq("code", cleanCode)
         .select("*")
         .maybeSingle();
+      if (error?.message?.toLowerCase().includes("status_history")) {
+        // Base sin migrar: se guarda el cambio de estado sin historial.
+        ({ data, error } = await supabase
+          .from("orders")
+          .update({ ...patch, updated_at: now })
+          .eq("code", cleanCode)
+          .select("*")
+          .maybeSingle());
+      }
       if (!error && data) return data as Order;
       if (
         error &&
@@ -856,6 +966,7 @@ export async function updateOrderFields(
     const order = db.orders.find((o) => o.code.toUpperCase() === cleanCode);
     if (!order) return null;
     if (patch.status) order.status = patch.status;
+    if ("status_history" in historyPatch) order.status_history = historyPatch.status_history;
     if (typeof patch.wsp_confirmed === "boolean") {
       order.wsp_confirmed = patch.wsp_confirmed;
     }
@@ -923,6 +1034,9 @@ export async function updateOrderFull(
   const state = await getAppState();
   const settings = state.settings;
   const existingOrder = state.orders.find((o) => o.code.toUpperCase() === cleanCode) ?? null;
+  if (existingOrder?.source === "table") {
+    throw new Error("Las rondas de mesa se corrigen desde la mesa: anulá la ronda y cargá una nueva.");
+  }
 
   const customerName = sanitizeText(input.customer_name, 80);
   if (!customerName) {
@@ -1167,6 +1281,11 @@ export async function updateOrderFull(
 
 export async function deleteOrder(code: string): Promise<boolean> {
   const cleanCode = code.toUpperCase().replace(/^#/, "");
+  const target = await getOrderByCode(cleanCode);
+  if (target?.source === "table") {
+    // Borrar una ronda descuadraría la cuenta de la mesa (o un cierre ya hecho).
+    throw new Error("Las rondas de mesa se anulan desde la mesa, no se borran.");
+  }
 
   if (isSupabaseConfigured()) {
     const supabase = createSupabaseServerClient();
@@ -1487,6 +1606,8 @@ export async function updateStoreSettings(
   if (patch.schedule_label !== undefined) cleanPatch.schedule_label = patch.schedule_label;
   if (patch.closed_message !== undefined) cleanPatch.closed_message = patch.closed_message;
   if (patch.admin_pin !== undefined) cleanPatch.admin_pin = patch.admin_pin;
+  if (patch.waiter_pin !== undefined) cleanPatch.waiter_pin = patch.waiter_pin || null;
+  if (patch.tables !== undefined) cleanPatch.tables = normalizeTables(patch.tables);
 
   if (isSupabaseConfigured()) {
     const supabase = createSupabaseServerClient();
@@ -1505,6 +1626,8 @@ export async function updateStoreSettings(
         if (
           msg.includes("categories") ||
           msg.includes("addons") ||
+          msg.includes("tables") ||
+          msg.includes("waiter_pin") ||
           msg.includes("delivery_zones") ||
           msg.includes("burgers_section_title") ||
           msg.includes("auto_schedule") ||
@@ -1543,6 +1666,8 @@ export async function updateStoreSettings(
         "Hamburguesas",
       categories: normalizeCategories(patch.categories ?? db.settings.categories),
       addons: normalizeAddons(patch.addons ?? db.settings.addons),
+      tables: normalizeTables(patch.tables ?? db.settings.tables),
+      waiter_pin: patch.waiter_pin !== undefined ? patch.waiter_pin || null : db.settings.waiter_pin ?? null,
       weekly_schedule: normalizeWeeklySchedule(patch.weekly_schedule ?? db.settings.weekly_schedule),
       updated_at: now,
     };
@@ -2173,7 +2298,36 @@ function getArgentinaDateKey(iso: string): string {
   }
 }
 
-function buildClosureFromOrders(openOrders: Order[], products: Product[]): CashClosure {
+/** Medio con más plata en una cuenta de mesa (para mostrar una sola etiqueta en el detalle). */
+function mainPaymentMethod(payments: TablePayment[]): PaymentMethod {
+  const totals = new Map<PaymentMethod, number>();
+  for (const p of payments) totals.set(p.method, (totals.get(p.method) ?? 0) + p.amount);
+  let best: PaymentMethod = "cash";
+  let bestAmount = -1;
+  for (const [method, amount] of totals) {
+    if (amount > bestAmount) {
+      best = method;
+      bestAmount = amount;
+    }
+  }
+  return best;
+}
+
+export interface ClosedTableForClosure {
+  session: TableSession;
+  /** Rondas de la cuenta (las anuladas se descartan acá). */
+  rounds: Order[];
+}
+
+/**
+ * Arma el cierre de caja. Los pedidos web y de mostrador suman por su medio de pago; las mesas
+ * suman por sus pagos (pueden ser mixtos). Siempre: efectivo + transferencia + tarjeta = total.
+ */
+export function buildClosureFromOrders(
+  openOrders: Order[],
+  products: Product[],
+  tables: ClosedTableForClosure[] = []
+): CashClosure {
   const now = new Date().toISOString();
 
   let totalAmount = 0;
@@ -2181,53 +2335,80 @@ function buildClosureFromOrders(openOrders: Order[], products: Product[]): CashC
   let transferAmount = 0;
   let cardAmount = 0;
   let deliveryFeesTotal = 0;
+  const add = (method: PaymentMethod, amount: number) => {
+    if (method === "cash") cashAmount += amount;
+    else if (method === "card") cardAmount += amount;
+    else transferAmount += amount;
+  };
 
   for (const order of openOrders) {
     totalAmount += order.total;
-    if (order.payment_method === "cash") {
-      cashAmount += order.total;
-    } else if (order.payment_method === "card") {
-      cardAmount += order.total;
-    } else {
-      transferAmount += order.total;
-    }
+    add(order.payment_method, order.total);
     deliveryFeesTotal += order.delivery_fee || 0;
   }
+
+  const tableRounds: Order[] = [];
+  for (const { session, rounds } of tables) {
+    totalAmount += session.total;
+    for (const payment of session.payments ?? []) add(payment.method, payment.amount);
+    tableRounds.push(...rounds.filter((r) => r.status !== "cancelled"));
+  }
+
+  const soldOrders = [...openOrders, ...tableRounds];
 
   return {
     id: `CAJA-${Date.now().toString().slice(-6)}`,
     closed_at: now,
     date_key: getArgentinaDateKey(now),
-    orders_count: openOrders.length,
+    orders_count: openOrders.length + tables.length,
+    table_sessions_count: tables.length,
     total_amount: totalAmount,
     cash_amount: cashAmount,
     transfer_amount: transferAmount,
     card_amount: cardAmount,
     delivery_fees_total: deliveryFeesTotal,
-    items_summary: buildItemsSummaryFromOrders(openOrders),
-    orders_detail: openOrders.map((o) => ({
-      code: o.code,
-      customer_name: o.customer_name,
-      customer_phone: o.customer_phone,
-      payment_method: o.payment_method,
-      fulfillment_type: o.fulfillment_type,
-      delivery_zone_id: o.delivery_zone_id ?? null,
-      delivery_zone_name: o.delivery_zone_name ?? null,
-      address: o.address,
-      address_notes: o.address_notes,
-      subtotal: o.subtotal,
-      delivery_fee: o.delivery_fee,
-      cash_tendered: o.cash_tendered,
-      total: o.total,
-      created_at: o.created_at,
-      items: o.items,
-    })),
-    supplies_summary: calculateSuppliesSummary(openOrders, products),
+    items_summary: buildItemsSummaryFromOrders(soldOrders),
+    orders_detail: [
+      ...openOrders.map((o) => ({
+        code: o.code,
+        customer_name: o.customer_name,
+        customer_phone: o.customer_phone,
+        payment_method: o.payment_method,
+        fulfillment_type: o.fulfillment_type,
+        delivery_zone_id: o.delivery_zone_id ?? null,
+        delivery_zone_name: o.delivery_zone_name ?? null,
+        address: o.address,
+        address_notes: o.address_notes,
+        subtotal: o.subtotal,
+        delivery_fee: o.delivery_fee,
+        cash_tendered: o.cash_tendered,
+        total: o.total,
+        created_at: o.created_at,
+        items: o.items,
+      })),
+      ...tables.map(({ session, rounds }) => ({
+        code: session.code,
+        customer_name: session.table_name,
+        customer_phone: "",
+        payment_method: mainPaymentMethod(session.payments ?? []),
+        fulfillment_type: "dine_in" as FulfillmentType,
+        subtotal: session.subtotal,
+        delivery_fee: 0,
+        cash_tendered: null,
+        total: session.total,
+        created_at: session.opened_at,
+        items: rounds.filter((r) => r.status !== "cancelled").flatMap((r) => r.items),
+        table_session_code: session.code,
+        payments: session.payments ?? [],
+      })),
+    ],
+    supplies_summary: calculateSuppliesSummary(soldOrders, products),
   };
 }
 
 export async function createCashClosure(): Promise<CashClosure> {
   const state = await getAppState();
+  const emptyMessage = "No hay pedidos entregados ni mesas cobradas pendientes de cierre de caja.";
 
   if (isSupabaseConfigured()) {
     const supabase = createSupabaseServerClient();
@@ -2239,51 +2420,83 @@ export async function createCashClosure(): Promise<CashClosure> {
         .is("closure_id", null);
 
       if (!fetchErr && openRows) {
-        const openOrders = openRows as Order[];
-        if (openOrders.length === 0) {
-          throw new Error("No hay pedidos entregados pendientes de cierre de caja.");
+        // Las rondas de mesa no entran sueltas: entran con su cuenta cobrada.
+        const openOrders = (openRows as Order[]).filter((o) => o.source !== "table");
+
+        // Cuentas de mesa cobradas (sin la tabla, todavía no hay mesas: se cierra igual).
+        const { data: sessionRows } = await supabase
+          .from("table_sessions")
+          .select("*")
+          .eq("status", "closed")
+          .is("closure_id", null);
+        const sessions = (sessionRows as TableSession[] | null) ?? [];
+        let tables: ClosedTableForClosure[] = [];
+        if (sessions.length > 0) {
+          const { data: roundRows, error: roundsErr } = await supabase
+            .from("orders")
+            .select("*")
+            .in("table_session_id", sessions.map((t) => t.id));
+          if (roundsErr) throw dbError(roundsErr);
+          const rounds = (roundRows as Order[]) ?? [];
+          tables = sessions.map((session) => ({
+            session,
+            rounds: rounds.filter((r) => r.table_session_id === session.id),
+          }));
         }
-        const closure = buildClosureFromOrders(openOrders, state.products);
+
+        if (openOrders.length === 0 && tables.length === 0) {
+          throw new Error(emptyMessage);
+        }
+        const closure = buildClosureFromOrders(openOrders, state.products, tables);
         let { error: insertErr } = await supabase.from("cash_closures").insert(closure);
         if (insertErr) {
           const msg = insertErr.message?.toLowerCase() ?? "";
-          if (msg.includes("card_amount") && !msg.includes("supplies_summary")) {
-            // Base sin migrar: sin la columna de tarjeta. Solo se puede guardar si no hubo cobros con tarjeta
-            // (si no, el arqueo quedaría con plata sin medio de pago).
-            if ((closure.card_amount ?? 0) > 0) {
-              throw new Error(
-                "Falta ejecutar el archivo schema.sql actualizado en Supabase para cerrar caja con cobros por tarjeta / QR."
-              );
-            }
-            const { card_amount: _card, ...legacyClosure } = closure;
-            void _card;
-            const retry = await supabase.from("cash_closures").insert(legacyClosure);
-            insertErr = retry.error;
-          } else if (
+          const needsMigration =
+            msg.includes("card_amount") ||
+            msg.includes("table_sessions_count") ||
             msg.includes("supplies_summary") ||
             insertErr.code === "42703" ||
-            insertErr.code === "PGRST204"
-          ) {
-            if ((closure.card_amount ?? 0) > 0) {
+            insertErr.code === "PGRST204";
+          if (needsMigration) {
+            // Base sin migrar: solo se puede guardar el cierre si no hay plata que la base vieja no sepa
+            // registrar (tarjeta o mesas). Si no, el arqueo quedaría con plata sin medio de pago.
+            if ((closure.card_amount ?? 0) > 0 || tables.length > 0) {
               throw new Error(
-                "Falta ejecutar el archivo schema.sql actualizado en Supabase para cerrar caja con cobros por tarjeta / QR."
+                "Falta ejecutar el archivo schema.sql actualizado en Supabase para cerrar caja con tarjeta / QR o mesas."
               );
             }
-            const { supplies_summary: _omit, card_amount: _card, ...legacyClosure } = closure;
-            void _omit;
+            const {
+              supplies_summary: _omit,
+              card_amount: _card,
+              table_sessions_count: _tables,
+              ...legacyClosure
+            } = closure;
             void _card;
-            const retry = await supabase.from("cash_closures").insert(legacyClosure);
+            void _tables;
+            const withSupplies = msg.includes("supplies_summary")
+              ? legacyClosure
+              : { ...legacyClosure, supplies_summary: _omit };
+            const retry = await supabase.from("cash_closures").insert(withSupplies);
             insertErr = retry.error;
           }
         }
         if (!insertErr) {
-          const codes = openOrders.map((o) => o.code);
-          await supabase
-            .from("orders")
-            .update({ closure_id: closure.id })
-            .in("code", codes);
+          const codes = [
+            ...openOrders.map((o) => o.code),
+            ...tables.flatMap((t) => t.rounds.map((r) => r.code)),
+          ];
+          if (codes.length > 0) {
+            await supabase.from("orders").update({ closure_id: closure.id }).in("code", codes);
+          }
+          if (tables.length > 0) {
+            await supabase
+              .from("table_sessions")
+              .update({ closure_id: closure.id, updated_at: closure.closed_at })
+              .in("id", tables.map((t) => t.session.id));
+          }
           return closure;
         }
+        throw dbError(insertErr);
       }
     }
   }
@@ -2291,15 +2504,22 @@ export async function createCashClosure(): Promise<CashClosure> {
   return enqueueWrite(async () => {
     const db = await readLocalDb();
     const openOrders = db.orders.filter(
-      (o) => o.status === "completed" && !o.closure_id
+      (o) => o.status === "completed" && !o.closure_id && o.source !== "table"
     );
-    if (openOrders.length === 0) {
-      throw new Error("No hay pedidos entregados pendientes de cierre de caja.");
+    const sessions = (db.table_sessions ?? []).filter((t) => t.status === "closed" && !t.closure_id);
+    const tables: ClosedTableForClosure[] = sessions.map((session) => ({
+      session,
+      rounds: db.orders.filter((o) => o.table_session_id === session.id),
+    }));
+    if (openOrders.length === 0 && tables.length === 0) {
+      throw new Error(emptyMessage);
     }
 
-    const closure = buildClosureFromOrders(openOrders, db.products);
-    for (const order of openOrders) {
-      order.closure_id = closure.id;
+    const closure = buildClosureFromOrders(openOrders, db.products, tables);
+    for (const order of openOrders) order.closure_id = closure.id;
+    for (const t of tables) {
+      t.session.closure_id = closure.id;
+      for (const r of t.rounds) r.closure_id = closure.id;
     }
     db.cash_closures.unshift(closure);
     await writeLocalDb(db);
@@ -2716,4 +2936,175 @@ export async function purgeOldErrorReports(
     if (removed > 0) await writeLocalDb(db);
     return removed;
   });
+}
+
+
+/* ─────────────────────────── Cuentas de mesa (persistencia) ───────────────────────────
+ * La lógica (abrir, rondas, cobrar) vive en `src/lib/tables.ts`. Acá solo se lee y escribe.
+ */
+
+function tablesSchemaError(error: { message?: string; code?: string } | null): Error {
+  const msg = error?.message?.toLowerCase() ?? "";
+  if (msg.includes("table_sessions") || error?.code === "42P01" || error?.code === "PGRST205") {
+    return new Error("Falta ejecutar el archivo schema.sql actualizado en Supabase para usar las mesas.");
+  }
+  return dbError(error);
+}
+
+/** Todas las cuentas que no entraron todavía en un cierre de caja (abiertas, pidiendo cuenta o cerradas). */
+export async function listUnclosedTableSessions(): Promise<TableSession[]> {
+  if (isSupabaseConfigured()) {
+    const supabase = createSupabaseServerClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from("table_sessions")
+        .select("*")
+        .is("closure_id", null)
+        .order("opened_at", { ascending: true });
+      if (error) throw tablesSchemaError(error);
+      return (data as TableSession[]) ?? [];
+    }
+  }
+  const db = await readLocalDb();
+  return (db.table_sessions ?? []).filter((t) => !t.closure_id);
+}
+
+export async function getTableSession(id: string): Promise<TableSession | null> {
+  const cleanId = sanitizeText(id, 64);
+  if (!cleanId) return null;
+  if (isSupabaseConfigured()) {
+    const supabase = createSupabaseServerClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from("table_sessions")
+        .select("*")
+        .eq("id", cleanId)
+        .maybeSingle();
+      if (error) throw tablesSchemaError(error);
+      return (data as TableSession | null) ?? null;
+    }
+  }
+  const db = await readLocalDb();
+  return (db.table_sessions ?? []).find((t) => t.id === cleanId) ?? null;
+}
+
+/** Máximo correlativo de cuentas guardado (incluye las ya cerradas en caja). */
+async function getMaxTableSessionNumber(): Promise<number> {
+  if (isSupabaseConfigured()) {
+    const supabase = createSupabaseServerClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from("table_sessions")
+        .select("code")
+        .order("created_at", { ascending: false })
+        .limit(200);
+      if (error) throw tablesSchemaError(error);
+      return maxSessionNumber((data as Array<{ code: string }>) ?? []);
+    }
+  }
+  const db = await readLocalDb();
+  return maxSessionNumber(db.table_sessions ?? []);
+}
+
+/**
+ * Crea la cuenta de una mesa. La base garantiza UNA sola cuenta activa por mesa (índice único
+ * parcial); si otra persona la abrió al mismo tiempo, se devuelve un error claro.
+ */
+export async function insertTableSession(
+  build: (sessionNumber: number) => TableSession
+): Promise<TableSession> {
+  if (isSupabaseConfigured()) {
+    const supabase = createSupabaseServerClient();
+    if (supabase) {
+      const base = (await getMaxTableSessionNumber()) + 1;
+      for (let attempt = 0; attempt < 6; attempt++) {
+        const session = build(base + attempt);
+        const { data, error } = await supabase.from("table_sessions").insert(session).select("*").single();
+        if (!error && data) return data as TableSession;
+        const msg = error?.message?.toLowerCase() ?? "";
+        if (msg.includes("table_sessions_one_active")) {
+          throw new Error("Esa mesa ya tiene una cuenta abierta.");
+        }
+        if (error?.code === "23505") continue; // código repetido: prueba el siguiente número
+        throw tablesSchemaError(error);
+      }
+      throw new Error("No se pudo generar el código de la cuenta. Probá de nuevo.");
+    }
+  }
+  return enqueueWrite(async () => {
+    const db = await readLocalDb();
+    const sessions = db.table_sessions ?? [];
+    const session = build(maxSessionNumber(sessions) + 1);
+    if (sessions.some((t) => t.table_id === session.table_id && isSessionActive(t))) {
+      throw new Error("Esa mesa ya tiene una cuenta abierta.");
+    }
+    db.table_sessions = [...sessions, session];
+    await writeLocalDb(db);
+    return session;
+  });
+}
+
+/**
+ * Actualiza una cuenta solo si sigue en uno de los estados esperados (evita, por ejemplo, cobrar
+ * dos veces la misma mesa desde dos celulares). Devuelve `null` si el estado ya cambió.
+ */
+export async function updateTableSession(
+  id: string,
+  expectedStatuses: TableSession["status"][],
+  patch: Partial<Omit<TableSession, "id" | "created_at">>
+): Promise<TableSession | null> {
+  const now = new Date().toISOString();
+  if (isSupabaseConfigured()) {
+    const supabase = createSupabaseServerClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from("table_sessions")
+        .update({ ...patch, updated_at: now })
+        .eq("id", id)
+        .in("status", expectedStatuses)
+        .select("*")
+        .maybeSingle();
+      if (error) {
+        if (error.message?.toLowerCase().includes("table_sessions_one_active")) {
+          throw new Error("La mesa de destino ya tiene una cuenta abierta.");
+        }
+        throw tablesSchemaError(error);
+      }
+      return (data as TableSession | null) ?? null;
+    }
+  }
+  return enqueueWrite(async () => {
+    const db = await readLocalDb();
+    const sessions = db.table_sessions ?? [];
+    const session = sessions.find((t) => t.id === id);
+    if (!session || !expectedStatuses.includes(session.status)) return null;
+    if (patch.table_id && patch.table_id !== session.table_id) {
+      if (sessions.some((t) => t.id !== id && t.table_id === patch.table_id && isSessionActive(t))) {
+        throw new Error("La mesa de destino ya tiene una cuenta abierta.");
+      }
+    }
+    Object.assign(session, patch, { updated_at: now });
+    await writeLocalDb(db);
+    return session;
+  });
+}
+
+/** Rondas (pedidos) de una cuenta de mesa, de la más vieja a la más nueva. */
+export async function listTableSessionRounds(sessionId: string): Promise<Order[]> {
+  if (isSupabaseConfigured()) {
+    const supabase = createSupabaseServerClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from("orders")
+        .select("*")
+        .eq("table_session_id", sessionId)
+        .order("created_at", { ascending: true });
+      if (error) throw tablesSchemaError(error);
+      return (data as Order[]) ?? [];
+    }
+  }
+  const db = await readLocalDb();
+  return db.orders
+    .filter((o) => o.table_session_id === sessionId)
+    .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
 }

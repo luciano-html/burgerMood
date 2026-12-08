@@ -36,6 +36,9 @@ alter table public.store_settings add column if not exists burgers_section_title
 alter table public.store_settings add column if not exists categories jsonb;
 -- Agregados con precio (lista única: "+ Bacon", "+ Medallón"...)
 alter table public.store_settings add column if not exists addons jsonb;
+-- Mesas del salón (el orden del array es el orden en el panel) y PIN del mozo (hash scrypt)
+alter table public.store_settings add column if not exists tables jsonb;
+alter table public.store_settings add column if not exists waiter_pin text;
 alter table public.store_settings add column if not exists auto_schedule boolean not null default false;
 alter table public.store_settings add column if not exists weekly_schedule jsonb;
 alter table public.store_settings add column if not exists manual_override_until timestamptz;
@@ -79,7 +82,7 @@ create table if not exists public.orders (
   source text not null default 'web',
   customer_name text not null,
   customer_phone text not null,
-  fulfillment_type text not null check (fulfillment_type in ('delivery', 'pickup')),
+  fulfillment_type text not null,
   delivery_zone_id text,
   delivery_zone_name text,
   address text,
@@ -90,7 +93,7 @@ create table if not exists public.orders (
   subtotal integer not null,
   delivery_fee integer not null default 0,
   total integer not null,
-  status text not null default 'pending_wsp' check (status in ('pending_wsp', 'preparing', 'ready_pickup', 'delivering', 'completed', 'cancelled')),
+  status text not null default 'pending_wsp',
   whatsapp_message text not null,
   wsp_confirmed boolean not null default false,
   wsp_requested boolean not null default false,
@@ -106,9 +109,18 @@ alter table public.orders add column if not exists delivery_zone_name text;
 alter table public.orders add column if not exists wsp_confirmed boolean not null default false;
 alter table public.orders add column if not exists wsp_requested boolean not null default false;
 alter table public.orders add column if not exists closure_id text;
+-- Historial de estados [{ status, at }] y rondas de mesa
+alter table public.orders add column if not exists status_history jsonb;
+alter table public.orders add column if not exists table_session_id uuid;
+alter table public.orders add column if not exists table_source text;
+alter table public.orders add column if not exists round_number integer;
+create index if not exists orders_table_session_idx on public.orders (table_session_id);
 alter table public.orders drop constraint if exists orders_status_check;
 alter table public.orders add constraint orders_status_check
-  check (status in ('pending_wsp', 'preparing', 'ready_pickup', 'delivering', 'completed', 'cancelled'));
+  check (status in ('pending_wsp', 'preparing', 'ready_pickup', 'delivering', 'completed', 'cancelled', 'served'));
+alter table public.orders drop constraint if exists orders_fulfillment_type_check;
+alter table public.orders add constraint orders_fulfillment_type_check
+  check (fulfillment_type in ('delivery', 'pickup', 'dine_in'));
 -- Tarjeta / QR (solo mostrador y mesas; la app rechaza 'card' en pedidos web)
 alter table public.orders drop constraint if exists orders_payment_method_check;
 alter table public.orders add constraint orders_payment_method_check
@@ -132,6 +144,33 @@ create table if not exists public.cash_closures (
 -- Migraciones idempotentes sobre cash_closures
 alter table public.cash_closures add column if not exists supplies_summary jsonb;
 alter table public.cash_closures add column if not exists card_amount integer not null default 0;
+alter table public.cash_closures add column if not exists table_sessions_count integer not null default 0;
+
+-- Cuentas de mesa: se abren al sentarse, juntan rondas (orders con table_session_id) y se cierran al cobrar.
+create table if not exists public.table_sessions (
+  id uuid primary key default gen_random_uuid(),
+  code text unique not null,
+  table_id text not null,
+  table_name text not null,
+  status text not null default 'open'
+    check (status in ('open', 'bill_requested', 'closed', 'cancelled')),
+  guests integer not null default 1,
+  token text not null,
+  payments jsonb not null default '[]'::jsonb,
+  subtotal integer not null default 0,
+  total integer not null default 0,
+  status_history jsonb not null default '[]'::jsonb,
+  opened_at timestamptz not null default now(),
+  closed_at timestamptz,
+  closure_id text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+-- Una sola cuenta activa por mesa (dos celulares abriendo la misma mesa a la vez: gana uno).
+create unique index if not exists table_sessions_one_active
+  on public.table_sessions (table_id)
+  where status in ('open', 'bill_requested');
+create index if not exists table_sessions_closure_idx on public.table_sessions (closure_id);
 
 -- Reportes de problemas (panel, pantalla de PIN, tienda y errores automáticos del servidor).
 -- La captura se guarda acá (no en el bucket público) para que solo la vea el panel.
@@ -239,6 +278,7 @@ alter table public.orders enable row level security;
 alter table public.cash_closures enable row level security;
 alter table public.rate_limits enable row level security;
 alter table public.error_reports enable row level security;
+alter table public.table_sessions enable row level security;
 
 -- Se eliminan TODAS las políticas anteriores (eran de lectura/escritura pública) y se retiran los permisos a anon/authenticated.
 -- Sin políticas, anon y authenticated no pueden leer ni escribir nada; service_role (servidor de la app) sí.
@@ -250,7 +290,7 @@ begin
     select policyname, tablename
     from pg_policies
     where schemaname = 'public'
-      and tablename in ('store_settings', 'products', 'orders', 'cash_closures', 'rate_limits', 'error_reports')
+      and tablename in ('store_settings', 'products', 'orders', 'cash_closures', 'rate_limits', 'error_reports', 'table_sessions')
   loop
     execute format('drop policy if exists %I on public.%I', pol.policyname, pol.tablename);
   end loop;
@@ -262,7 +302,8 @@ revoke all on public.orders from anon, authenticated;
 revoke all on public.cash_closures from anon, authenticated;
 revoke all on public.rate_limits from anon, authenticated;
 revoke all on public.error_reports from anon, authenticated;
-grant all on public.store_settings, public.products, public.orders, public.cash_closures, public.rate_limits, public.error_reports to service_role;
+revoke all on public.table_sessions from anon, authenticated;
+grant all on public.store_settings, public.products, public.orders, public.cash_closures, public.rate_limits, public.error_reports, public.table_sessions to service_role;
 
 -- Storage: el bucket sigue siendo público para LEER las fotos por URL, pero ya nadie puede subir o borrar con la key pública
 -- (las fotos las sube el servidor con service_role). Se limita tamaño y tipo de archivo.
@@ -366,3 +407,19 @@ set addons = '[
     {"id": "papas-extra", "name": "Porción extra de papas", "price": 5000, "patties": 0, "cheese_type": null, "cheese_quantity": 0, "is_available": true}
   ]'::jsonb
 where id = 1 and addons is null;
+
+-- Mesas de la demo (10 en el salón) si todavía no hay ninguna cargada.
+update public.store_settings
+set tables = '[
+    {"id": "mesa-1", "name": "Mesa 1", "code": "1", "area": "Salón", "capacity": 4, "is_active": true},
+    {"id": "mesa-2", "name": "Mesa 2", "code": "2", "area": "Salón", "capacity": 4, "is_active": true},
+    {"id": "mesa-3", "name": "Mesa 3", "code": "3", "area": "Salón", "capacity": 4, "is_active": true},
+    {"id": "mesa-4", "name": "Mesa 4", "code": "4", "area": "Salón", "capacity": 4, "is_active": true},
+    {"id": "mesa-5", "name": "Mesa 5", "code": "5", "area": "Salón", "capacity": 4, "is_active": true},
+    {"id": "mesa-6", "name": "Mesa 6", "code": "6", "area": "Salón", "capacity": 4, "is_active": true},
+    {"id": "mesa-7", "name": "Mesa 7", "code": "7", "area": "Salón", "capacity": 4, "is_active": true},
+    {"id": "mesa-8", "name": "Mesa 8", "code": "8", "area": "Salón", "capacity": 4, "is_active": true},
+    {"id": "mesa-9", "name": "Mesa 9", "code": "9", "area": "Salón", "capacity": 4, "is_active": true},
+    {"id": "mesa-10", "name": "Mesa 10", "code": "10", "area": "Salón", "capacity": 4, "is_active": true}
+  ]'::jsonb
+where id = 1 and tables is null;

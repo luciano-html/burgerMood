@@ -1,8 +1,8 @@
 import { NextResponse } from "next/server";
 import {
   applySessionCookie,
+  currentPinVersion,
   invalidateAdminPinCache,
-  pinVersionOf,
   requireAdminPin,
 } from "@/lib/admin-auth";
 import { updateStoreSettings } from "@/lib/repository";
@@ -105,12 +105,29 @@ export async function PATCH(request: Request) {
       // El PIN se guarda hasheado (scrypt), nunca en texto plano
       patch.admin_pin = await hashPin(cleanPin);
     }
+    if (body.waiter_pin === null || body.waiter_pin === "") {
+      // Quita el acceso de mozo.
+      patch.waiter_pin = null;
+    } else if (typeof body.waiter_pin === "string") {
+      const cleanPin = sanitizeText(body.waiter_pin, 32);
+      if (cleanPin.length < MIN_PIN_LENGTH) {
+        return NextResponse.json(
+          { error: `El PIN del mozo debe tener al menos ${MIN_PIN_LENGTH} caracteres.` },
+          { status: 400 }
+        );
+      }
+      patch.waiter_pin = await hashPin(cleanPin);
+    }
+    if (Array.isArray(body.tables)) {
+      // Se sanea en el repositorio (`normalizeTables`): ids y códigos únicos, nombre obligatorio.
+      patch.tables = body.tables.slice(0, 120);
+    }
 
     const settings = await updateStoreSettings(patch);
-    if (patch.admin_pin) {
+    if (patch.admin_pin || patch.waiter_pin !== undefined) {
       invalidateAdminPinCache();
-      // Al cambiar el PIN se cierran las demás sesiones; esta se renueva con la nueva huella.
-      return applySessionCookie(NextResponse.json({ settings }), pinVersionOf(patch.admin_pin));
+      // Al cambiar un PIN se cierran las demás sesiones; la del dueño se renueva con la nueva huella.
+      return applySessionCookie(NextResponse.json({ settings }), await currentPinVersion(), "owner");
     }
     return NextResponse.json({ settings });
   } catch (error) {

@@ -1,8 +1,9 @@
 import crypto from "node:crypto";
 import { NextResponse } from "next/server";
 import { rateLimit } from "@/lib/rate-limit";
-import { getRawAdminPin, updateStoreSettings } from "@/lib/repository";
+import { getRawAdminPin, getRawWaiterPin, updateStoreSettings } from "@/lib/repository";
 import { getClientIp, hashPin, verifyPin } from "@/lib/security";
+import type { StaffRole } from "@/types/domain";
 
 /** Intentos fallidos de PIN permitidos por IP dentro de la ventana. */
 export const PIN_MAX_FAILS = 8;
@@ -26,7 +27,10 @@ export function invalidateAdminPinCache(): void {
   cachedPinVersion = null;
 }
 
-export type AdminCheck = "ok" | "missing" | "invalid" | "blocked";
+/** `forbidden`: la sesión es válida pero es de mozo y la acción es solo del dueño. */
+export type AdminCheck = "ok" | "missing" | "invalid" | "blocked" | "forbidden";
+
+const ROLES: StaffRole[] = ["owner", "waiter"];
 
 function sessionSecret(): string {
   const configured = process.env.ADMIN_SESSION_SECRET?.trim();
@@ -42,35 +46,54 @@ export function pinVersionOf(storedPin: string): string {
   return crypto.createHash("sha256").update(storedPin, "utf8").digest("hex").slice(0, 16);
 }
 
-async function currentPinVersion(): Promise<string> {
+/**
+ * Huella de los dos PIN guardados (dueño y mozo): cambiar cualquiera de los dos invalida todas
+ * las sesiones abiertas.
+ */
+export function combinedPinVersion(ownerPin: string, waiterPin: string): string {
+  return pinVersionOf(waiterPin ? `${ownerPin}\n${waiterPin}` : ownerPin);
+}
+
+export async function currentPinVersion(): Promise<string> {
   const now = Date.now();
   if (cachedPinVersion && cachedPinVersion.until > now) return cachedPinVersion.value;
-  const value = pinVersionOf(await getRawAdminPin());
+  const [owner, waiter] = await Promise.all([getRawAdminPin(), getRawWaiterPin()]);
+  const value = combinedPinVersion(owner, waiter);
   cachedPinVersion = { value, until: now + PIN_VERSION_TTL_MS };
   return value;
 }
 
-function sign(expiresAtMs: number, pinVersion: string): string {
+function sign(expiresAtMs: number, role: StaffRole, pinVersion: string): string {
   return crypto
     .createHmac("sha256", sessionSecret())
-    .update(`${expiresAtMs}.${pinVersion}`)
+    .update(`${expiresAtMs}.${role}.${pinVersion}`)
     .digest("hex");
 }
 
-/** Token de sesión firmado: `<vence en ms>.<firma>`. No contiene el PIN. */
-export function createSessionToken(pinVersion: string, now = Date.now()): string {
+/** Token de sesión firmado: `<vence en ms>.<rol>.<firma>`. No contiene el PIN. */
+export function createSessionToken(
+  pinVersion: string,
+  now = Date.now(),
+  role: StaffRole = "owner"
+): string {
   const expiresAt = now + SESSION_TTL_SECONDS * 1000;
-  return `${expiresAt}.${sign(expiresAt, pinVersion)}`;
+  return `${expiresAt}.${role}.${sign(expiresAt, role, pinVersion)}`;
+}
+
+/** Rol de un token válido, o `null` si está vencido, adulterado o firmado con otros PIN. */
+export function verifySessionRole(token: string, pinVersion: string, now = Date.now()): StaffRole | null {
+  const [expRaw, roleRaw, mac] = token.split(".");
+  const expiresAt = Number(expRaw);
+  const role = ROLES.find((r) => r === roleRaw);
+  if (!role || !mac || !Number.isFinite(expiresAt) || expiresAt <= now) return null;
+  const expected = sign(expiresAt, role, pinVersion);
+  const a = Buffer.from(mac, "utf8");
+  const b = Buffer.from(expected, "utf8");
+  return a.length === b.length && crypto.timingSafeEqual(a, b) ? role : null;
 }
 
 export function verifySessionToken(token: string, pinVersion: string, now = Date.now()): boolean {
-  const [expRaw, mac] = token.split(".");
-  const expiresAt = Number(expRaw);
-  if (!mac || !Number.isFinite(expiresAt) || expiresAt <= now) return false;
-  const expected = sign(expiresAt, pinVersion);
-  const a = Buffer.from(mac, "utf8");
-  const b = Buffer.from(expected, "utf8");
-  return a.length === b.length && crypto.timingSafeEqual(a, b);
+  return verifySessionRole(token, pinVersion, now) !== null;
 }
 
 function readCookie(request: Request, name: string): string {
@@ -84,8 +107,12 @@ function readCookie(request: Request, name: string): string {
 }
 
 /** Cookie con la sesión del panel. */
-export function applySessionCookie(response: NextResponse, pinVersion: string): NextResponse {
-  response.cookies.set(SESSION_COOKIE, createSessionToken(pinVersion), {
+export function applySessionCookie(
+  response: NextResponse,
+  pinVersion: string,
+  role: StaffRole = "owner"
+): NextResponse {
+  response.cookies.set(SESSION_COOKIE, createSessionToken(pinVersion, Date.now(), role), {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "strict",
@@ -120,9 +147,11 @@ export function isSameOrigin(request: Request): boolean {
   }
 }
 
-async function verifyAdminPin(candidate: string): Promise<{ ok: boolean; pinVersion: string }> {
+async function verifyStaffPin(
+  candidate: string
+): Promise<{ ok: boolean; pinVersion: string; role: StaffRole }> {
   try {
-    const stored = await getRawAdminPin();
+    const [stored, waiterStored] = await Promise.all([getRawAdminPin(), getRawWaiterPin()]);
     const result = await verifyPin(candidate, stored);
     if (result.ok && result.legacy) {
       // Migra el PIN guardado en texto plano a hash (scrypt) en el primer ingreso válido.
@@ -130,14 +159,24 @@ async function verifyAdminPin(candidate: string): Promise<{ ok: boolean; pinVers
         const hashed = await hashPin(candidate);
         await updateStoreSettings({ admin_pin: hashed });
         invalidateAdminPinCache();
-        return { ok: true, pinVersion: pinVersionOf(hashed) };
+        return { ok: true, pinVersion: combinedPinVersion(hashed, waiterStored), role: "owner" };
       } catch {
         // Si falla queda en texto plano hasta el próximo ingreso
       }
     }
-    return { ok: result.ok, pinVersion: pinVersionOf(stored) };
+    if (result.ok) {
+      return { ok: true, pinVersion: combinedPinVersion(stored, waiterStored), role: "owner" };
+    }
+    // El PIN del mozo siempre se guarda hasheado (nunca hay uno por defecto).
+    if (waiterStored) {
+      const waiter = await verifyPin(candidate, waiterStored);
+      if (waiter.ok && !waiter.legacy) {
+        return { ok: true, pinVersion: combinedPinVersion(stored, waiterStored), role: "waiter" };
+      }
+    }
+    return { ok: false, pinVersion: "", role: "owner" };
   } catch {
-    return { ok: false, pinVersion: "" };
+    return { ok: false, pinVersion: "", role: "owner" };
   }
 }
 
@@ -148,7 +187,7 @@ async function verifyAdminPin(candidate: string): Promise<{ ok: boolean; pinVers
 export async function loginWithPin(
   candidateRaw: string,
   request: Request
-): Promise<{ check: AdminCheck; pinVersion?: string }> {
+): Promise<{ check: AdminCheck; pinVersion?: string; role?: StaffRole }> {
   const candidate = candidateRaw.trim().slice(0, 64);
   if (!candidate) return { check: "missing" };
 
@@ -164,7 +203,7 @@ export async function loginWithPin(
   ]);
   if (!ipAllowed || !globalAllowed) return { check: "blocked" };
 
-  const result = await verifyAdminPin(candidate);
+  const result = await verifyStaffPin(candidate);
   if (!result.ok) {
     await Promise.all([
       rateLimit(ipKey, { limit: PIN_MAX_FAILS, windowSeconds: PIN_WINDOW_SECONDS }),
@@ -173,22 +212,41 @@ export async function loginWithPin(
     await new Promise((resolve) => setTimeout(resolve, FAIL_DELAY_MS));
     return { check: "invalid" };
   }
-  return { check: "ok", pinVersion: result.pinVersion };
+  return { check: "ok", pinVersion: result.pinVersion, role: result.role };
 }
 
-/** Resultado de validar la cookie de sesión del panel de la request. */
-export async function checkAdminPin(request: Request): Promise<AdminCheck> {
+/** Valida la cookie de sesión del panel y devuelve el rol (dueño o mozo). */
+export async function getStaffSession(
+  request: Request
+): Promise<{ check: Exclude<AdminCheck, "forbidden">; role: StaffRole | null }> {
   const token = readCookie(request, SESSION_COOKIE);
-  if (!token) return "missing";
-  if (!isSameOrigin(request)) return "invalid";
+  if (!token) return { check: "missing", role: null };
+  if (!isSameOrigin(request)) return { check: "invalid", role: null };
   try {
-    return verifySessionToken(token, await currentPinVersion()) ? "ok" : "invalid";
+    const role = verifySessionRole(token, await currentPinVersion());
+    return role ? { check: "ok", role } : { check: "invalid", role: null };
   } catch {
-    return "invalid";
+    return { check: "invalid", role: null };
   }
 }
 
+/**
+ * Sesión de DUEÑO. Todas las rutas que ya existían usan esta: el mozo no entra a Ganancias,
+ * Configuración, Carta ni puede borrar o editar pedidos.
+ */
+export async function checkAdminPin(request: Request): Promise<AdminCheck> {
+  const { check, role } = await getStaffSession(request);
+  if (check !== "ok") return check;
+  return role === "owner" ? "ok" : "forbidden";
+}
+
 export function adminDeniedResponse(check: Exclude<AdminCheck, "ok">): NextResponse {
+  if (check === "forbidden") {
+    return NextResponse.json(
+      { error: "Esta acción es solo para el encargado del local." },
+      { status: 403 }
+    );
+  }
   if (check === "blocked") {
     return NextResponse.json(
       { error: "Demasiados intentos fallidos. Esperá unos minutos y volvé a probar." },
@@ -211,4 +269,13 @@ export async function requireAdminPin(request: Request): Promise<NextResponse | 
   const check = await checkAdminPin(request);
   if (check === "ok") return null;
   return adminDeniedResponse(check);
+}
+
+/** Sesión de dueño o mozo (sección Mesas y lectura de pedidos). */
+export async function requireStaff(
+  request: Request
+): Promise<{ denied: NextResponse | null; role: StaffRole | null }> {
+  const { check, role } = await getStaffSession(request);
+  if (check === "ok") return { denied: null, role };
+  return { denied: adminDeniedResponse(check), role: null };
 }
