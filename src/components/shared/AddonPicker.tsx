@@ -12,10 +12,12 @@ interface AddonPickerProps {
   addons: AddonConfig[];
   value: AddonRequest[];
   onChange: (value: AddonRequest[]) => void;
+  /** Título del grupo. En la tienda «Sumale»; en el panel, «Agregados». */
+  legend?: string;
 }
 
 /** Chips de agregados con precio. Al elegir uno aparece la cantidad (1 a 5) por unidad del producto. */
-export function AddonPicker({ addons, value, onChange }: AddonPickerProps) {
+export function AddonPicker({ addons, value, onChange, legend = "Sumale" }: AddonPickerProps) {
   if (addons.length === 0) return null;
 
   const setQuantity = (id: string, quantity: number) => {
@@ -30,7 +32,7 @@ export function AddonPicker({ addons, value, onChange }: AddonPickerProps) {
 
   return (
     <fieldset>
-      <legend className="mb-2 text-lg font-bold">Sumale</legend>
+      <legend className={legend === "Sumale" ? "mb-2 text-lg font-bold" : "mb-2 text-sm font-bold"}>{legend}</legend>
       <ul className="flex flex-wrap gap-2">
         {addons.map((addon) => {
           const quantity = value.find((a) => a.id === addon.id)?.quantity ?? 0;

@@ -11,6 +11,8 @@ function getSnapshotFingerprint(data: AppStateSnapshot): string {
     products: data.products,
     orders: data.orders,
     cash_closures: data.cash_closures,
+    table_sessions: data.table_sessions,
+    role: data.role,
   });
 }
 
