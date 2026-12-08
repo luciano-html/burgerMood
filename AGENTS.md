@@ -1,6 +1,6 @@
 # Contexto de Desarrollo y Reglas del Proyecto — Burger Mood (`AGENTS.md`)
 
-> **Este repo es Burger Mood**, adaptado desde la plantilla Campeones Burger. Las decisiones, el estado y lo que falta están en `docs/ADAPTACION_burgerMood.md` (manda sobre lo que diga este archivo de Campeones). Identidad en `src/lib/brand.ts`. La interfaz se rediseña con impeccable en la **Fase 3, por etapas y con aprobación del usuario** (`docs/prompts/PROMPT_FASE3_IMPECCABLE.md`): `PRODUCT.md` y `DESIGN.md` ya son de Burger Mood; la **tienda ya está rediseñada** (Etapa 2); el panel sigue con el aspecto viejo hasta la Etapa 3.
+> **Este repo es Burger Mood**, adaptado desde la plantilla Campeones Burger. Las decisiones, el estado y lo que falta están en `docs/ADAPTACION_burgerMood.md` (manda sobre lo que diga este archivo de Campeones). Identidad en `src/lib/brand.ts`. La interfaz se rediseña con impeccable en la **Fase 3, por etapas y con aprobación del usuario** (`docs/prompts/PROMPT_FASE3_IMPECCABLE.md`): `PRODUCT.md` y `DESIGN.md` ya son de Burger Mood; la tienda (Etapa 2) y el **panel (Etapa 3) ya están rediseñados**; el tema azul/dorado de Campeones se borró.
 
 Este documento concentra **todo el contexto funcional, arquitectónico, de diseño, base de datos y reglas de trabajo** necesario para continuar el desarrollo de **Campeones Burger** desde cualquier *agent harness* (Claude Code, Codex, Cursor, Windsurf, Gemini CLI, OpenCode, Antigravity, etc.) sin pérdida de contexto ni regresiones.
 
@@ -28,7 +28,7 @@ Este documento concentra **todo el contexto funcional, arquitectónico, de dise�
 ## 2. Stack técnico, entorno y comandos
 
 - **Framework y runtime:** Next.js 15 (App Router) + React 19 + TypeScript 5.7.
-- **Estilos y tipografías:** Tailwind CSS 3.4 + `@fontsource/barlow-condensed`, `@fontsource/manrope`, `@fontsource/jetbrains-mono` + íconos `lucide-react`.
+- **Estilos y tipografías:** Tailwind CSS 3.4 (tokens de `DESIGN.md` en `tailwind.config.ts`, clases `mood-*` en `globals.css`) + `@fontsource/jetbrains-mono` para tickets e íconos `lucide-react`.
 - **Persistencia dual (`src/lib/repository.ts`):**
   - **Modo `"supabase"`:** activo cuando existen `NEXT_PUBLIC_SUPABASE_URL` y alguna key pública (`NEXT_PUBLIC_SUPABASE_ANON_KEY`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` o `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_DEFAULT_KEY` — ver `src/lib/supabase-client.ts`). El navegador **no** se conecta a Supabase: todo pasa por `/api` y la sincronización es por polling cada `2.5s` (`src/hooks/useAppState.ts`). El servidor usa `SUPABASE_SERVICE_ROLE_KEY` (o `SUPABASE_SECRET_KEY`) y sube fotos al bucket público `imagenesBurguers`.
   - **Modo `"local"`:** fallback automático sin variables cloud hacia `data/demo-db.json` con cola serializada en memoria (`enqueueWrite`) y subida de imágenes a `public/images/uploads/`.
@@ -118,7 +118,14 @@ src/
       CheckoutDialog.tsx                  # Modal de checkout: zonas de envío, pago y redirección a WSP
       OrderTrackingClient.tsx             # Pantalla /p/[code] con barra de progreso en 4 pasos
     admin/
-      AdminClient.tsx                     # Shell /admin, Kanban 4 columnas, Editor de Carta, Configuración, Cierre
+      AdminClient.tsx                     # Shell /admin, roles, Kanban 4 columnas, Editor de Carta, Configuración
+      TablesPanel.tsx, TableSessionSheet.tsx # Mesas: grilla, cuenta, rondas, precuenta, cobro mixto, mover
+      RoundOrderCard.tsx                  # Ronda de mesa en la columna «En preparación»
+      order-cart.tsx                      # Carga de productos con agregados (POS, edición y rondas)
+      CloseCashDialog.tsx, cash-summary.ts # Cierre de caja: vista previa de pedidos y mesas cobradas
+      ConfigEditors.tsx                   # Agregados, mesas y PIN del mozo
+      ProductStockFields.tsx              # Tipo de medallón, agregados ofrecidos y tipo de queso
+      status.tsx, panel-api.ts            # Chips de estado/pago y fetch del panel (401/403)
       PosOrderDialog.tsx                  # Carga rápida de mostrador / WhatsApp directo (botonera sin fotos)
       EditOrderDialog.tsx                 # Edición completa de comanda existente
       ThermalTicketDialog.tsx             # Vista previa e impresión de comanda térmica 80mm para plancha
@@ -131,6 +138,8 @@ src/
 ---
 
 ## 5. Reglas de negocio vigentes (NO alterar sin pedido explícito)
+
+> **Burger Mood (panel):** además de lo de abajo, hay **Mesas** (rondas `source: "table"`, se sirven o anulan, no se editan ni borran desde Pedidos), **dos roles** (el mozo ve Mesas y Pedidos en lectura; sobre las mesas puede todo), **Tarjeta / QR** solo en mostrador y mesas, e insumos del cierre **por tipo** de medallón, queso y pan (reemplaza el «solo estos tres» de 5.7). Los links de WhatsApp de las tarjetas ya no son verdes: el verde es solo veggie.
 
 ### 5.1. Papas incluidas en hamburguesas (sin papas extra con descuento)
 - **Todas las hamburguesas vienen con su porción de papas incluida** (`includes_fries: true` por defecto para categorías en modo `burgers`). Esto debe verse explícitamente tanto en mobile como en desktop (`Todas vienen con papas` / `Incluye papas` en `StorefrontClient.tsx`, e `Incluye porción de papas` en `ProductDialog.tsx`).

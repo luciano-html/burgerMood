@@ -1,7 +1,7 @@
 # Adaptación — Burger Mood (MVP)
 
 > Plan surgido de la entrevista (skill `adaptar-logica-de-negocio`) sobre la plantilla **campeonesBurger**.
-> Mapa de referencia: `docs/LOGICA_DE_NEGOCIO.md`. Estado: **Fases 0, 1 y 2 hechas (ver §9). Sigue Fase 3 (UI con impeccable, cuando se indique).**
+> Mapa de referencia: `docs/LOGICA_DE_NEGOCIO.md`. Estado: **Fases 0 a 3 hechas (ver §9). La Etapa 3 (panel) espera la aprobación del usuario.**
 > Regla del usuario: **no generar interfaz (UI) hasta que él lo indique.** Los push a GitHub los hace él.
 
 ---
@@ -251,25 +251,27 @@ Zona 1 $2.000 · Zona 2 $2.500 · Zona 3 $3.000 · Zona 4 $3.500 · Zona 5 $4.00
 - **Tests:** `tests/mesas.test.ts` (103 en verde en total).
 - **Nota:** al pasar a cookies con rol, las sesiones abiertas antes de este cambio se cierran una vez.
 
-### Pendiente de UI (para hacer con impeccable cuando se indique)
-- **Mesas:** sección Mesas (grilla con estado y tiempo abierta), abrir mesa, cargar ronda (reusar el diálogo del POS), marcar servida / anular, pedir cuenta, **precuenta 80 mm con precios**, cobro con pagos mixtos, mover y liberar. Comanda con encabezado "MESA 4 · RONDA 2". Login que lleve al mozo directo a Mesas y oculte lo que no puede usar. Editor de mesas y PIN del mozo en Configuración. Kanban: las rondas `served` salen de cocina.
-- Marca del panel: colores y tipografías (la tienda ya está).
-- Agregados: chips en `PosOrderDialog`, `EditOrderDialog`; editor de agregados en Configuración; `patty_type` y `hidden_addons` en el editor de platos.
-- Tarjeta / QR: opción en `PosOrderDialog` y `EditOrderDialog`; etiqueta en tarjetas del panel (hoy cae como "Efectivo"); `card_amount` en `EarningsPanel` y en el diálogo de cierre.
-- Cierre: mostrar `patties_by_type` y `cheeses_by_type` en `EarningsPanel` y comanda.
-
 ### Fase 3 — Etapa 1 hecha (2026-12-08): documentos de diseño
 - `PRODUCT.md`, `DESIGN.md` y `.impeccable/` (superficies tienda y panel) regenerados para Burger Mood. Las pantallas todavía no cambiaron.
 - **Línea Premium y Best Seller:** lista fija en `src/components/store/highlights.ts` (decisión del usuario: sin edición del dueño). Veggie sale de `patty_type`.
 - **Crispy:** corregida a carne con la receta de la carta impresa (2 fetas de cheddar por medallón, asumido). Falta actualizar la fila en Supabase.
-- **Siguen:** Etapa 3 (panel), con aprobación.
 
 ### Fase 3 — Etapa 2 hecha (2026-12-08): tienda
 - Diseño «Mostrador» (propuesta 4) con guarda de rombos. Escenario fijo + nombres en grilla; reemplaza al carrusel de promos, a las cards y a la barra de categorías.
 - `AddonPicker`, `Sheet` y `Stepper` en `src/components/shared/` (para reusar en el panel).
 - Agregados en detalle, carrito, checkout y seguimiento; el navegador manda solo `{ id, quantity }`.
-- El panel sigue con el aspecto anterior (aislado en `src/app/admin/layout.tsx`); solo cambió nombre y emblema.
+- En esta etapa el panel quedó con el aspecto anterior (se retiró en la Etapa 3).
 - Probado en local de punta a punta: pedido con agregados, espera, seguimiento, buscador, local cerrado, 320/375/1280 px.
+
+### Fase 3 — Etapa 3 hecha (2026-12-08): panel (a aprobar)
+- Panel completo con `DESIGN.md`; se borraron el tema azul/dorado, Barlow/Manrope y `src/app/admin/layout.tsx`.
+- **Acceso por rol:** el mozo entra a Mesas y solo ve Mesas y Pedidos (lectura). En las mesas puede hacer todo, incluido cobrar, porque así lo permite el servidor.
+- **Mesas:** grilla por sector, abrir, rondas, servir / anular, comanda "MESA 4 · RONDA 2", precuenta 80 mm, cobro mixto, mover y liberar.
+- Rondas en cocina, agregados y Tarjeta / QR en mostrador y edición, cierre con tarjeta, mesas e insumos por tipo, editores de agregados, mesas y PIN del mozo, y `patty_type` / `hidden_addons` / `cheese_type` en el editor de platos.
+- La cabecera del panel es fija solo en pantallas anchas (en celular tapaba media pantalla).
+- Probado en local (1280 y 375 px): pedido web con agregados → cocina → cierre; mesa con 2 rondas → servir → precuenta → cobro mixto → cierre; login de mozo y su 403.
+- **Límites conocidos:** el servidor no informa si ya hay PIN de mozo (el campo arranca vacío); al editar, dos líneas del mismo producto y tamaño toman el precio anterior de la primera; en Supabase el panel recibe los últimos 120 pedidos, así que la vista previa del cierre podría no ver rondas muy viejas (el cierre lo calcula el servidor).
+- **Falta probar en el local:** impresión en la térmica de 80 mm (comanda de mesa y precuenta).
 
 ### Notas
 - El PIN inicial sigue siendo `2022`: cambiarlo desde Configuración apenas se use en producción (mínimo 6 caracteres).
@@ -290,36 +292,36 @@ Qué hace falta en pantalla para usar lo que ya está en el backend. **Nuevo** =
 - [x] **Marca**: `layout`, header, `CampeonesEmblem` → `BurgerMoodEmblem`, `/privacidad`.
 
 ### Gestor — acceso
-- [ ] **Modificar login por PIN (`AdminClient`)**: leer `role` de `/api/admin/auth`; el mozo entra directo a Mesas.
-- [ ] **Modificar navegación (`SectionIndex`)**: al mozo se le ocultan Ganancias, Carta, Configuración y borrar/editar pedidos; manejar el 403.
+- [x] **Modificar login por PIN (`AdminClient`)**: leer `role` de `/api/admin/auth`; el mozo entra directo a Mesas.
+- [x] **Modificar navegación (`SectionIndex`)**: al mozo se le ocultan Ganancias, Carta, Configuración y borrar/editar pedidos; manejar el 403.
 
 ### Gestor — Mesas (sección nueva)
-- [ ] **Nuevo `TablesPanel`**: `settings.tables` + `state.table_sessions`, con el polling del panel.
-- [ ] **Nuevo `TableGrid` / `TableCard`**: estado (libre / abierta / pidió cuenta), tiempo abierta, total, rondas en cocina; agrupadas por sector.
-- [ ] **Nuevo `OpenTableDialog`**: personas → `POST /api/tables`.
-- [ ] **Nuevo `TableSessionSheet`**: detalle (`GET /api/tables/[id]`), rondas y acciones.
-- [ ] **Nuevo `RoundComposer`** (o `PosOrderDialog` adaptado): arma la ronda con agregados → `add_round`.
-- [ ] **Nuevo `RoundRow`**: Servida (`serve_round`) / Anular (`cancel_round`).
-- [ ] **Nuevo `PreBillTicketDialog`**: precuenta 80 mm **con precios** (sin rondas anuladas) + `request_bill`.
-- [ ] **Nuevo `TablePaymentDialog`**: pagos mixtos, falta/sobra en vivo, "Cobrar" solo si suma exacto → `close`; aviso si hay rondas en cocina.
-- [ ] **Nuevo `MoveTableDialog`**: mesa libre → `move`.
-- [ ] **Nuevo botón Liberar mesa**: `cancel`, solo sin rondas vigentes.
+- [x] **Nuevo `TablesPanel`**: `settings.tables` + `state.table_sessions`, con el polling del panel.
+- [x] **Nuevo `TableGrid` / `TableCard`**: estado (libre / abierta / pidió cuenta), tiempo abierta, total, rondas en cocina; agrupadas por sector.
+- [x] **Nuevo `OpenTableDialog`**: personas → `POST /api/tables`.
+- [x] **Nuevo `TableSessionSheet`**: detalle (`GET /api/tables/[id]`), rondas y acciones.
+- [x] **Nuevo `RoundComposer`** (o `PosOrderDialog` adaptado): arma la ronda con agregados → `add_round`.
+- [x] **Nuevo `RoundRow`**: Servida (`serve_round`) / Anular (`cancel_round`).
+- [x] **Nuevo `PreBillTicketDialog`**: precuenta 80 mm **con precios** (sin rondas anuladas) + `request_bill`.
+- [x] **Nuevo `TablePaymentDialog`**: pagos mixtos, falta/sobra en vivo, "Cobrar" solo si suma exacto → `close`; aviso si hay rondas en cocina.
+- [x] **Nuevo `MoveTableDialog`**: mesa libre → `move`.
+- [x] **Nuevo botón Liberar mesa**: `cancel`, solo sin rondas vigentes.
 
 ### Gestor — pedidos y cocina
-- [ ] **Modificar kanban (`AdminClient`)**: rondas en "En preparación" con "Mesa 4 · Ronda 2"; al pasar a `served` salen; no se editan ni borran como pedido.
-- [ ] **Modificar `ThermalTicketDialog`**: encabezado "MESA 4 · RONDA 2" en rondas.
-- [ ] **Modificar `PosOrderDialog`**: `AddonPicker` + Tarjeta/QR.
-- [ ] **Modificar `EditOrderDialog`**: `AddonPicker` + Tarjeta/QR solo en mostrador.
-- [ ] **Modificar tarjetas de pedido**: etiqueta "Tarjeta / QR" (hoy cae como Efectivo).
+- [x] **Modificar kanban (`AdminClient`)**: rondas en "En preparación" con "Mesa 4 · Ronda 2"; al pasar a `served` salen; no se editan ni borran como pedido.
+- [x] **Modificar `ThermalTicketDialog`**: encabezado "MESA 4 · RONDA 2" en rondas.
+- [x] **Modificar `PosOrderDialog`**: `AddonPicker` + Tarjeta/QR.
+- [x] **Modificar `EditOrderDialog`**: `AddonPicker` + Tarjeta/QR solo en mostrador.
+- [x] **Modificar tarjetas de pedido**: etiqueta "Tarjeta / QR" (hoy cae como Efectivo).
 
 ### Gestor — Ganancias
-- [ ] **Modificar `EarningsPanel` y diálogo de cierre**: `card_amount`, `table_sessions_count`, mesas como un detalle con sus pagos, aviso de mesas abiertas.
-- [ ] **Modificar insumos del cierre**: `patties_by_type`, `cheeses_by_type` y panes.
+- [x] **Modificar `EarningsPanel` y diálogo de cierre**: `card_amount`, `table_sessions_count`, mesas como un detalle con sus pagos, aviso de mesas abiertas.
+- [x] **Modificar insumos del cierre**: `patties_by_type`, `cheeses_by_type` y panes.
 
 ### Gestor — Carta y Configuración
-- [ ] **Nuevo `AddonsEditor`**: `settings.addons` (precio, medallones extra, queso extra, disponible).
-- [ ] **Nuevo `TablesEditor`**: `settings.tables` (nombre, código, sector, capacidad, activa, orden).
-- [ ] **Nuevo `WaiterPinField`**: poner/quitar PIN del mozo (mín. 6); avisa que cierra sesiones.
-- [ ] **Modificar `NewDishDialog` / `EditProductDialog`**: `patty_type`, `hidden_addons` y `cheese_type` por ingrediente.
+- [x] **Nuevo `AddonsEditor`**: `settings.addons` (precio, medallones extra, queso extra, disponible).
+- [x] **Nuevo `TablesEditor`**: `settings.tables` (nombre, código, sector, capacidad, activa, orden).
+- [x] **Nuevo `WaiterPinField`**: poner/quitar PIN del mozo (mín. 6); avisa que cierra sesiones.
+- [x] **Modificar `NewDishDialog` / `EditProductDialog`**: `patty_type`, `hidden_addons` y `cheese_type` por ingrediente.
 
 **Reusar:** `AddonPicker` (tienda, POS, edición, rondas), ticket 80 mm (comanda y precuenta, cambia solo si muestra precios), `UndoBanner` para anular rondas.
