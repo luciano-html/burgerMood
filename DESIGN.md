@@ -1,204 +1,405 @@
 ---
-name: "Campeones Burger"
-description: "Mobile-first ordering storefront and night-shift kitchen management console for Campeones Burger (Santo Tomé, Santa Fe)."
+name: "Burger Mood"
+description: "La carta impresa del local hecha app: tienda para pedir desde el celular y panel operativo para caja y mozos."
 colors:
-  navy-deep: "#05101f"
-  navy-surface: "#0b1d36"
-  navy-elevated: "#112849"
-  navy-border: "#1e3a63"
-  scrollbar-hover: "#2b548a"
-  admin-ground: "#071426"
-  admin-panel: "#0e213b"
-  celeste: "#6cc4ee"
-  ice-muted: "#a6c3e0"
-  gold: "#f5c518"
-  gold-hover: "#eab308"
-  cream: "#f8fafc"
-  paper-white: "#ffffff"
-  ink-black: "#000000"
+  paper: "#fbf4e9"
+  surface: "#fffcf6"
+  sunken: "#f3e9da"
+  line: "#e2d4c0"
+  line-strong: "#8c7b68"
+  ink: "#1d1d1b"
+  ink-soft: "#4f433a"
+  ink-muted: "#6b5d50"
+  orange: "#ff5426"
+  orange-hover: "#ff6e45"
+  orange-deep: "#b83a12"
+  orange-deep-hover: "#9a2f0c"
+  orange-tint: "#ffe6dc"
+  white: "#ffffff"
+  veggie: "#2f6b3c"
+  veggie-tint: "#e3f1df"
+  danger: "#a3141f"
+  danger-tint: "#fce4e4"
+  warn: "#6e4b00"
+  warn-tint: "#ffedbf"
+  amber: "#ffc23d"
+  blue: "#1f4c8f"
+  blue-tint: "#e2ecfa"
+  indigo: "#45368f"
+  indigo-tint: "#ebe7f8"
+  void: "#5e544b"
+  void-tint: "#ede6dc"
+  plum: "#7a2466"
+  plum-tint: "#f7e3f1"
+  petrol: "#0b5563"
+  petrol-tint: "#dceff2"
+  ticket-paper: "#ffffff"
+  ticket-ink: "#000000"
 typography:
-  display:
-    fontFamily: "Barlow Condensed, sans-serif"
-    fontSize: "2.25rem"
-    fontWeight: 800
+  wordmark:
+    fontFamily: "Young Serif, Georgia, serif"
+    fontSize: "1.5rem"
+    fontWeight: 400
     lineHeight: 1
-    letterSpacing: "-0.02em"
+    letterSpacing: "-0.01em"
+  display:
+    fontFamily: "Noto Serif Display, Georgia, serif"
+    fontSize: "2.5rem"
+    fontWeight: 900
+    lineHeight: 0.98
+    letterSpacing: "-0.005em"
+    fontVariation: "'wdth' 75"
   headline:
-    fontFamily: "Barlow Condensed, sans-serif"
+    fontFamily: "Noto Serif Display, Georgia, serif"
     fontSize: "1.875rem"
     fontWeight: 800
     lineHeight: 1.05
-    letterSpacing: "-0.015em"
+    fontVariation: "'wdth' 75"
+  product:
+    fontFamily: "Noto Serif Display, Georgia, serif"
+    fontSize: "1.375rem"
+    fontWeight: 800
+    lineHeight: 1.05
+    fontVariation: "'wdth' 75"
+  title:
+    fontFamily: "Archivo, system-ui, sans-serif"
+    fontSize: "1.125rem"
+    fontWeight: 700
+    lineHeight: 1.25
   body:
-    fontFamily: "Manrope, system-ui, sans-serif"
+    fontFamily: "Archivo, system-ui, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 400
+    lineHeight: 1.5
+  small:
+    fontFamily: "Archivo, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 500
-    lineHeight: 1.5
+    lineHeight: 1.45
   label:
-    fontFamily: "Manrope, system-ui, sans-serif"
+    fontFamily: "Archivo, system-ui, sans-serif"
     fontSize: "0.75rem"
     fontWeight: 700
-    lineHeight: 1.2
-  caption:
-    fontFamily: "Manrope, system-ui, sans-serif"
-    fontSize: "11px"
-    fontWeight: 600
-    lineHeight: 1.3
-  micro:
-    fontFamily: "Manrope, system-ui, sans-serif"
-    fontSize: "10px"
-    fontWeight: 600
-    lineHeight: 1.2
+    lineHeight: 1.25
   mono:
     fontFamily: "JetBrains Mono, monospace"
     fontSize: "0.875rem"
     fontWeight: 700
-    lineHeight: 1.3
+    lineHeight: 1.35
 rounded:
+  sm: "8px"
   md: "12px"
   lg: "16px"
   pill: "9999px"
 spacing:
+  xs: "4px"
   sm: "8px"
-  md: "16px"
-  lg: "24px"
+  md: "12px"
+  lg: "16px"
+  xl: "24px"
+  2xl: "32px"
+  3xl: "48px"
 components:
   button-primary:
-    backgroundColor: "{colors.gold}"
-    textColor: "{colors.navy-deep}"
-    rounded: "{rounded.md}"
-    padding: "12px 18px"
+    backgroundColor: "{colors.orange}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.pill}"
+    padding: "0 20px"
+    height: "48px"
   button-primary-hover:
-    backgroundColor: "{colors.gold-hover}"
+    backgroundColor: "{colors.orange-hover}"
   button-secondary:
-    backgroundColor: "{colors.navy-elevated}"
-    textColor: "{colors.cream}"
-    rounded: "{rounded.md}"
-    padding: "10px 14px"
-  card-surface:
-    backgroundColor: "{colors.navy-surface}"
-    textColor: "{colors.cream}"
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.pill}"
+    padding: "0 16px"
+    height: "44px"
+  button-ghost:
+    textColor: "{colors.orange-deep}"
+    height: "44px"
+  button-danger:
+    backgroundColor: "{colors.danger}"
+    textColor: "{colors.white}"
+    rounded: "{rounded.pill}"
+    height: "44px"
+  chip:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.pill}"
+    padding: "0 14px"
+    height: "44px"
+  chip-selected:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.surface}"
+  section-pill:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.orange-deep}"
+    rounded: "{rounded.pill}"
+    padding: "6px 20px"
+  badge:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.surface}"
+    rounded: "{rounded.pill}"
+    padding: "4px 10px"
+  badge-veggie:
+    backgroundColor: "{colors.veggie-tint}"
+    textColor: "{colors.veggie}"
+  card-product:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
     rounded: "{rounded.lg}"
+    padding: "12px"
+  card-premium:
+    backgroundColor: "{colors.orange}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.lg}"
+    padding: "16px"
+  card-promo:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.surface}"
+    rounded: "{rounded.lg}"
+    padding: "16px"
+  sheet:
+    backgroundColor: "{colors.paper}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.lg}"
+    padding: "16px"
+  input:
+    backgroundColor: "{colors.white}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.md}"
+    padding: "0 14px"
+    height: "48px"
+  table-header:
+    backgroundColor: "{colors.sunken}"
+    textColor: "{colors.ink-soft}"
+  status-card:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.md}"
     padding: "12px"
 ---
 
-# Design System: Campeones Burger
+# Design System: Burger Mood
 
-> **Estado:** actualizado a noviembre 2026. Las reglas de diseño vigentes también están resumidas en `AGENTS.md` (sección 7); ante contradicción, prevalece `AGENTS.md`.
+<!-- SEED: definido con el usuario antes de implementar. Los tokens son los que se van a usar; al terminar las etapas 2 y 3, correr `/impeccable document` para ajustarlos a lo construido. -->
 
 ## Overview
 
-**Creative North Star: "La Caja Nocturna de la Selección"**
+**Creative North Star: "El mantel de la casa"**
 
-Campeones Burger operates during the evening dinner shift (`20:30–23:30`) and receives customers straight from Instagram Stories and WhatsApp. The visual system pairs deep night-navy grounds (`#05101f` and `#071426`) with real studio burger photography against black backdrops, Argentine celeste (`#6cc4ee`) for active selection and identity stripes, and trophy gold (`#f5c518`) strictly reserved for high-intent ordering actions.
+La app es la carta que el cliente ya tiene en la mano en el local: papel crema, el naranja del logo, nombres en mayúsculas gordas, los títulos en naranja cocido y la guarda de rombos del mantel. El logo es tinta sobre naranja, y esa pareja manda en toda acción importante.
 
-While the storefront (`/` and `/p/[code]`) uses bold condensed jersey-inspired headings (`Barlow Condensed`) for appetite and momentum, the employee management console (`/admin`) shifts into restrained `Manrope` typography and high-clarity operational columns (`Pendiente WSP/MOSTRADOR`, `En preparación`, `En reparto`, `Entregado`), culminating in a pure black-on-white 80mm thermal ticket for the grill cook.
+Hay una sola paleta y dos superficies:
+
+- **Tienda** (`/`, `/p/…`, `/privacidad`): mobile-first, marca expresiva. Fotos recortadas apoyadas sobre el papel, nombres grandes, rombos y Línea Premium.
+- **Panel** (`/admin`): mismo papel y tinta, sin adornos. Denso, legible de un vistazo, con el color reservado para estados y para el próximo paso.
 
 **Key Characteristics:**
-- Real high-contrast studio food photography on dark grounds instead of generic placeholders.
-- Strict separation between customer persuasion surfaces (`/`) and operational kitchen/counter tooling (`/admin`).
-- Packaging-inspired `6px` celeste-and-white checkered identity band without polluting reading surfaces.
-- Live order tracking (`/p/[code]`) that reuses the storefront language: a 4-step progress bar, mono order code and copyable transfer alias.
-- Accessible native `<dialog>` sheets with light-dismiss and contained scroll chaining.
+- Fondo claro y cálido; nada de modo oscuro.
+- Naranja de marca como superficie (con tinta encima), no como texto fino.
+- Serif condensada en mayúsculas solo para nombres y títulos; sans para todo lo demás.
+- Guarda de rombos naranjas como única textura.
+- Cada estado operativo lleva color, ícono y palabra.
 
 ## Colors
 
-The palette is anchored in deep night navy and uses celeste and trophy gold with strict role discipline.
+Papel cálido, tinta casi negra y un naranja rojizo sacado del logo. Estrategia: **Committed** en la tienda (el naranja ocupa regiones enteras: cabecera, Línea Premium, acción principal) y **Restrained** en el panel.
 
 ### Primary
-- **Trophy Gold** (`#f5c518` / hover `#eab308`): Used exclusively for primary conversion buttons (`Pedir Refuerzo`, `Agregar al pedido`, `Confirmar y enviar por WhatsApp`, `Confirmar a cocina`) paired with `#05101f` ink for >10:1 contrast.
-- **Argentine Celeste** (`#6cc4ee`): Used for active category pills, selected variant borders, bread badges, focus rings (`:focus-visible`), and the top packaging stripe.
+- **Naranja Mood** (`orange`): color exacto del logo. Relleno de acción principal, cabecera de marca, escenario de la tienda, rombos. Siempre con texto `ink`.
+- **Naranja Cocido** (`orange-deep`): el naranja que se puede leer. Texto y bordes naranjas sobre papel, links, precios destacados, borde de las píldoras.
+- **Naranja Aguado** (`orange-tint`): fondo de selección suave.
 
 ### Neutral
-- **Night Navy Deep** (`#05101f`): Primary storefront canvas background.
-- **Navy Surface** (`#0b1d36`): Product cards, header bars, and `<dialog>` sheets.
-- **Navy Elevated** (`#112849`) & **Navy Border** (`#1e3a63`): Interactive controls, input frames, and structural hairline borders.
-- **Admin Slate Navy** (`#071426` ground / `#0e213b` panels): Slightly cooler operational layer for `/admin`.
-- **Crisp Cream** (`#f8fafc`) & **Ice Muted** (`#a6c3e0`): High-contrast primary copy and navy-tinted secondary descriptions (never un-tinted neutral gray).
+- **Papel** (`paper`): fondo de página. **Hoja** (`surface`): cards y barras. **Hundido** (`sunken`): cabeceras de tabla, columnas, esqueletos de carga.
+- **Tinta** (`ink`), **Tinta suave** (`ink-soft`) y **Tinta apagada** (`ink-muted`): tres niveles de texto, todos cálidos.
+- **Renglón** (`line`): separadores decorativos. **Renglón fuerte** (`line-strong`): bordes de campos y controles (3:1 o más).
+
+### Semantic
+- **Veggie** (`veggie`): únicamente para marcar productos veggie. No significa «ok».
+- **Peligro** (`danger`): borrar, anular, errores. **Aviso** (`warn` sobre `warn-tint`).
+
+### Estados operativos (panel)
+
+| Estado | Texto / fondo | Ícono (lucide) | Etiqueta |
+|---|---|---|---|
+| Mesa libre | `ink-soft` / `surface`, borde `line-strong` punteado | `Circle` | Libre |
+| Mesa ocupada | `blue` / `blue-tint` | `Users` | Ocupada |
+| Pidió la cuenta | `ink` / `amber` | `Receipt` | Pidió cuenta |
+| En cocina | `orange-deep` / `orange-tint` | `Flame` | En cocina |
+| Servida / entregada | `indigo` / `indigo-tint` | `Check` | Servida |
+| Anulada | `void` / `void-tint`, texto tachado en el detalle | `Ban` | Anulada |
+| Pendiente de confirmar | `warn` / `warn-tint` | `Clock` | Pendiente |
+
+| Medio de pago | Texto / fondo | Ícono |
+|---|---|---|
+| Efectivo | `warn` / `warn-tint` | `Banknote` |
+| Transferencia | `plum` / `plum-tint` | `ArrowRightLeft` |
+| Tarjeta / QR | `petrol` / `petrol-tint` | `CreditCard` |
+
+### Contraste verificado (WCAG)
+
+| Par | Ratio |
+|---|---|
+| `ink` sobre `paper` / `surface` / `sunken` | 15.45 / 16.49 / 14.05 |
+| `ink-soft` sobre `paper` | 8.75 |
+| `ink-muted` sobre `paper` / `surface` / `sunken` | 5.81 / 6.20 / 5.29 |
+| `ink` sobre `orange` / `orange-hover` | 5.26 / 6.08 |
+| `orange-deep` sobre `paper` / `surface` / `orange-tint` | 5.26 / 5.62 / 4.82 |
+| `white` sobre `orange-deep` / `danger` | 5.75 / 7.84 |
+| `veggie` sobre `veggie-tint` | 5.45 |
+| `danger` sobre `danger-tint` | 6.48 |
+| `warn` sobre `warn-tint` | 6.79 |
+| `ink` sobre `amber` | 10.48 |
+| `blue`, `indigo`, `void`, `plum`, `petrol` sobre su tinte | 7.08, 7.95, 5.96, 7.58, 7.09 |
+| `line-strong` sobre `paper` (borde de control) | 3.73 |
+| `white` sobre `orange` | 3.21, **no usar** |
+| `orange` como texto sobre `paper` | 2.94, **no usar** |
 
 ### Named Rules
-**The Gold-for-Action Rule.** Trophy gold (`#f5c518`) is reserved for primary purchase and kitchen-advancement CTAs and price highlights; never use it as a passive card background.
+**La regla del logo.** Sobre el naranja de marca va tinta, nunca blanco.
 
-**The Full-Border Rule.** Alerts, order comments, and status callouts always use full perimeters (`1px` or `2px` all around) rather than single-sided accent stripes.
+**La regla del naranja que se lee.** Si el naranja es texto, ícono fino o borde sobre papel, es `orange-deep`.
+
+**La regla del verde.** El verde quiere decir veggie y nada más.
 
 ## Typography
 
-**Display Font:** `Barlow Condensed` (with `sans-serif` fallback)
-**Body Font:** `Manrope` (with `system-ui, sans-serif` fallback)
-**Label/Mono Font:** `JetBrains Mono` (with `monospace` fallback)
+**Logotipo:** Young Serif, `burger·mood` en minúsculas con punto medio.
+**Display:** Noto Serif Display, ancho 75, pesos 800 y 900, en mayúsculas.
+**Cuerpo e interfaz:** Archivo (400–800).
+**Mono:** JetBrains Mono.
 
-**Character:** Sporty condensed uppercase display titles evoke Argentine jersey lettering on the storefront, while `Manrope` keeps prices, ingredient lists, forms, and the `/admin` Kanban board crisp and legible under dim kitchen lighting. `JetBrains Mono` is reserved strictly for `#CB-XXX` order codes, transfer aliases, WhatsApp layout previews, and the 80mm thermal ticket.
+Todas de Google Fonts, cargadas con `next/font/google` (se auto-hospedan; no suma librerías ni toca la CSP).
+
+**Character:** la serif condensada y gorda es la voz de la carta impresa; Archivo es la letra de las descripciones, limpia a tamaño chico.
 
 ### Hierarchy
-- **Display** (`800`, `2.25rem`, `line-height: 1`, `letter-spacing: -0.02em`): Featured "Refuerzo del Mes" headline (`Nico Paz`).
-- **Headline** (`800`, `1.875rem`, `line-height: 1.05`): Section titles (`Hamburguesas` or the owner-defined section title, `Bandejas de Papas`, `Combos`) and modal headings.
-- **Title** (`800`, `1.5rem`, `line-height: 1`): Individual product card titles.
-- **Body** (`500`, `0.875rem`, `line-height: 1.5`): Ingredient descriptions, form inputs, and operational order details.
-- **Label** (`700`, `0.75rem`, `line-height: 1.2`): Variant badges, bread tags, and status pills.
+- **Display** (900, 2.5rem; 3rem desde `md`): nombre de la promo y título de pantalla del seguimiento.
+- **Headline** (800, 1.875rem): títulos de diálogo y de la Línea Premium.
+- **Product** (800, 1.375rem, mayúsculas): nombre de cada producto y texto de las píldoras de sección.
+- **Title** (Archivo 700, 1.125rem): subtítulos, totales, nombre de mesa y cliente.
+- **Body** (400, 1rem): texto corrido y campos de formulario (16 px evita el zoom de iOS). Máximo 70ch.
+- **Small** (500, 0.875rem): descripciones de producto y datos densos del panel.
+- **Label** (700, 0.75rem): badges y chips de estado. Es el tamaño mínimo.
+- **Mono** (700): códigos `BM-001` y `M4-012`, alias de transferencia y ticket.
 
 ### Named Rules
-**The Tabular Price Rule.** Every currency amount, cart subtotal, quantity stepper, and timestamp uses `font-variant-numeric: tabular-nums` so prices never jitter during state updates.
+**La regla de la carta.** Mayúsculas en nombres de producto y títulos; las descripciones van en oración.
 
-**The Self-Standing Heading Rule.** Section headings never carry uppercase eyebrow/kicker labels above them; hierarchy comes directly from weight, size, and generous top spacing.
+**La regla de las cifras quietas.** Todo precio, contador y hora usa `tabular-nums`.
+
+**La regla del título solo.** Nada de antetítulos chicos arriba de un encabezado.
 
 ## Layout
 
-The storefront runs inside a focused `max-w-4xl` (`896px`) container designed for one-handed `390px` mobile thumb reach, placing the featured monthly Refuerzo immediately in the first viewport followed by a sticky category bar and 1-column mobile / 2-column desktop product cards. Combos and promos come first: a single active promo spans the full width as a horizontal hero, and two or more become a 2-column grid. Every burger card states that fries are included. A fixed bottom cart bar surfaces only when items exist in the cart.
+Escala de espaciado de 4 px: `4, 8, 12, 16, 24, 32, 48`. Grupos apretados, secciones separadas, y más aire arriba de un título que abajo.
 
-The `/admin` console expands to `max-w-7xl` (`1280px`) with a sticky operational header (Open/Closed toggle, alert sound toggle, tab switcher) and a 4-column Kanban on desktop that collapses into single-column status tabs on mobile:
+**Tienda («Mostrador»):** cabecera sobre papel, guarda de rombos y, debajo, el **escenario** naranja con el producto elegido (foto, nombre, tamaños y agregar). Queda pegado arriba mientras se recorre la lista de nombres en grilla (2 columnas; 3 desde 640 px). Desde 900 px: escenario de 420 px a la izquierda y lista a la derecha (`max-width: 1040px`). Con menos de 600 px de alto el escenario no queda fijo. Barra de carrito fija abajo, respetando `env(safe-area-inset-bottom)`, solo si hay productos. Sin barra de categorías ni carrusel.
 
-1. `Pendiente WSP/MOSTRADOR` — FIFO queue numbered `#1..#N`.
-2. `En preparación` — with a live count of patties on the grill.
-3. `En reparto` — delivery orders only.
-4. `Entregado` — split into `Por entregar en local` (pickup bags waiting at the counter) and `Entregados` (the only orders the `Cerrar caja` button counts).
+**Panel:** `max-width: 1280px`. PC de caja: kanban de 4 columnas y grillas de mesas. Celular del mozo: una columna, mesas de a 2, acción principal pegada abajo. Sin rombos (solo la pantalla del PIN).
 
-The tab bar keeps `Pedidos` and `Carta y Precios` on the left and `Ganancias` and `Configuración` aligned right (`ml-auto`). Status colors stay semantic: amber for `Pendiente WSP`, celeste for `En preparación`, green for delivered. The `Sin conciliar WSP` → `Venta concretada` toggle goes red → green.
+**Breakpoints:** 375 px (base de diseño), `sm` 640, `md` 768, `lg` 1024, `xl` 1280.
+
+**Controles:** 44 × 44 px como mínimo; 48 px los principales y los campos. Separación mínima entre objetivos: 8 px. Si el dibujo es más chico (ícono de cerrar), el área táctil igual mide 44 px.
 
 ## Elevation & Depth
 
-Surfaces rely primarily on tonal layering (`#05101f` → `#0b1d36` → `#112849`) bounded by crisp `1px` `#1e3a63` borders rather than heavy drop shadows. Elevated `<dialog>` overlays use deep modal backdrop scrims (`rgba(3, 9, 20, 0.8)` with `4px` backdrop blur) and a soft ambient shadow (`0 24px 48px rgba(0, 0, 0, 0.45)`).
+Papel sobre papel: la profundidad sale del tono (`paper` → `surface`) y de un borde fino. Solo flota lo que tapa contenido. Cada elemento usa **borde o sombra**, no los dos.
+
+### Shadow Vocabulary
+- **Barra flotante** (`box-shadow: 0 8px 24px -8px rgba(61, 35, 15, 0.35)`): carrito y acción fija del mozo.
+- **Sheet** (`box-shadow: 0 24px 56px -16px rgba(61, 35, 15, 0.45)`): diálogos, sobre un fondo `rgba(29, 29, 27, 0.55)` sin desenfoque.
+- **Levantada** (`box-shadow: 0 6px 16px -10px rgba(61, 35, 15, 0.30)`): hover de card tocable, en lugar de su borde.
+
+### Motion
+- Duraciones: 120 ms (toque), 200 ms (diálogo y selección), 320 ms (barra de carrito).
+- Curva: `cubic-bezier(0.22, 1, 0.36, 1)`.
+- Momento de la tienda: al agregar, el contador del carrito hace un salto y la barra sube la primera vez. Sin animaciones de entrada por sección.
+- Panel: solo el borde que late en un pedido recién entrado.
+- Con `prefers-reduced-motion: reduce`: sin desplazamientos ni escalas, sin scroll suave; el pedido nuevo queda con un anillo fijo.
 
 ## Shapes
 
-Cards use generous `16px` corners (`rounded-2xl`) on the storefront and `12px` (`rounded-xl`) for buttons, variant selectors, and inputs. Category navigation filters and status badges use full pill geometry (`9999px`). Mobile `<dialog>` product and checkout sheets dock to the bottom (`rounded-t-3xl` on mobile, `rounded-2xl` centered on desktop).
+- `sm` 8 px: miniaturas y celdas. `md` 12 px: campos y tarjetas de estado. `lg` 16 px: cards y diálogos.
+- `pill`: botones, chips, badges y títulos de sección.
+- En celular los diálogos suben desde abajo (16 px arriba, 0 abajo); desde `sm` van centrados.
+- **Título de sección de la tienda:** Product en `orange-deep`, alineado a la izquierda, sin píldora.
+- **Rombos:** `orange` sobre `paper`, de 12 px, tocándose por las puntas en dos hileras (guarda de 24 px) bajo la cabecera y sobre el pie de la tienda (referencia: `docs/design-referencias/diamantitos.png`). Es un borde, nunca un fondo detrás de texto.
+- **Destellos** (estrella de 4 puntas del logo): SVG propio, de a uno o dos, solo en la tienda.
+- Íconos de línea: `lucide-react`, trazo 2.
 
 ## Components
 
 ### Buttons
-- **Shape:** Curved `12px` radius (`rounded-xl`), `16px` (`rounded-2xl`) on the floating cart bar.
-- **Primary:** Solid Trophy Gold (`#f5c518`) with `#05101f` extrabold text (`12px 18px` padding), shifting to `#eab308` on hover.
-- **Secondary:** Navy Elevated (`#112849`) with `1px` celeste ring (`rgba(108, 196, 238, 0.35)`), transitioning to solid gold on hover for quick menu picking.
+- **Primario:** píldora `orange` con texto `ink` 800, 48 px. Uno por vista: agregar, confirmar, próximo paso, cobrar.
+- **Secundario:** píldora `surface` con borde `line-strong`.
+- **Ghost:** texto `orange-deep` subrayado al hover.
+- **Peligro:** `danger` con texto blanco; en reposo, las acciones destructivas van como ghost en `danger`.
+- **WhatsApp:** secundario con ícono; no suma un verde nuevo.
 
-### Cards / Containers
-- **Corner Style:** `16px` (`rounded-2xl`).
-- **Background:** `#0b1d36` on storefront, `#0e213b` on `/admin`.
-- **Border:** `1px solid #1e3a63`, brightening to `rgba(108, 196, 238, 0.45)` on interactive hover.
+### Chips
+- **Agregado (AddonPicker):** chip con nombre y precio. Elegido: `ink` con texto `surface`, `Check` y un paso a paso de 1 a 5 con botones de 44 px.
+- **Quitar ingrediente:** chip normal; quitado queda `danger-tint`, texto `danger` tachado y `X`.
+- **Tamaño:** opciones en fila con nombre y precio; la elegida con fondo `orange-tint` y borde de 2 px `orange-deep`.
 
-### Inputs / Fields
-- **Style:** `#05101f` / `#071426` dark well, `1px solid #1e3a63`, `12px` radius, `#6cc4ee` caret color.
-- **Focus:** `2px solid #6cc4ee` focus ring with `2px` offset.
+### Badges
+- **Best Seller:** `ink` con texto `surface`.
+- **Veggie:** `veggie-tint` con `Leaf`.
+- **Con papas:** se dice una vez por sección y en el detalle del producto.
 
-### Undo Banner
-- **Style:** Inline `<UndoBanner />` rendered **inside** the active view or `<dialog>`, with an 8-second window, for every destructive action. Never a floating toast outside an open modal: the page behind a `.showModal()` dialog is `inert` and would not receive clicks.
+### Cards
+- **Escenario (tienda):** bloque `orange` con la foto recortada sin marco (enmarcada si trae fondo propio), nombre Display, descripción de hasta 3 líneas, tamaños (elegido en `ink`), «Agregar» en `ink` y «Armala» con borde `ink`.
+- **Nombre de la carta (tienda):** botón `surface` con borde `line` de 2 px, nombre en mayúsculas, «desde $» y badges. Elegido: `orange-tint` con borde `orange-deep`. Promos y Línea Premium son grupos de esta grilla.
+- Nunca una card dentro de otra.
 
-### Thermal Kitchen Ticket (80mm)
-- **Style:** Pure white paper (`#ffffff`) and solid black ink (`#000000`) rendered in `JetBrains Mono` inside a `72mm` printable container, hiding all financial amounts and highlighting customer `COMENTARIO` notes inside `2px solid #000000` boxes alongside total patty count (`TOTAL MEDALLONES PLANCHA`).
+### Sheet / diálogo
+`<dialog>` nativo abierto con `showModal()`, `closedby="any"` y `overscroll-behavior: contain`. Cabecera con título Headline y cerrar de 44 px; cuerpo con scroll; acción principal fija al pie.
+
+### Inputs
+Fondo `white`, borde de 1 px `line-strong`, 48 px, etiqueta siempre visible arriba. Placeholder en `ink-muted`.
+
+### Tabla
+Cabecera `sunken` en Label, filas separadas por `line`, números a la derecha con `tabular-nums`, filas tocables de 48 px. En celular cada fila pasa a ser un bloque etiqueta / valor.
+
+### Tarjeta de estado (mesa y pedido)
+`status-card` con borde completo del color del estado, chip con ícono y palabra, código en mono, tiempo transcurrido, total y **un solo** botón con el próximo paso. Los comentarios van encuadrados en `warn-tint`.
+
+### Estados de interacción
+- **Hover:** primario `orange-hover`; secundario fondo `sunken`; card, sombra Levantada.
+- **Focus visible:** `outline: 3px solid` `ink` con `outline-offset: 2px`. Sobre fondos `ink`, el anillo es `orange`.
+- **Disabled:** fondo `sunken`, texto `ink-muted`, borde punteado, y al lado el motivo cuando no es obvio.
+- **Error:** borde `danger`, mensaje `danger` con ícono debajo del campo, diciendo qué pasó y cómo seguir.
+- **Cargando:** el botón mantiene su ancho, muestra `Loader2` y un verbo («Enviando…»). Listas: esqueletos `sunken`.
+- **Vacío:** ícono de línea, una frase y la acción para salir de ahí.
+- **Selección de texto y caret:** `orange` con `ink`; caret `orange-deep`.
+
+### Deshacer
+`UndoBanner` en línea, dentro de la vista o del diálogo activo, nunca un toast fuera de un modal abierto.
+
+### Ticket térmico de 80 mm
+Blanco y negro puros, JetBrains Mono, 72 mm imprimibles, sin grises ni rombos.
+- **Comanda:** sin ningún precio. Encabezado grande con el código o «MESA 4 · RONDA 2», ítems con agregados y quitas, comentarios en caja de 2 px, dirección encuadrada en delivery y total de medallones.
+- **Precuenta:** mismo ticket **con** precios, total de la mesa y sin rondas anuladas.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** use real studio photography for every menu item (uploaded to the `imagenesBurguers` Supabase bucket, or `public/images/uploads/` in local mode).
-- **Do** write prices inside backticks in agent-rendered Markdown (`$ 2.000`) so paired `$` signs never trigger math mode.
-- **Do** highlight kitchen comments on `/admin` cards and 80mm tickets with full-perimeter borders (`border border-amber-400/50` / `2px solid #000`).
-- **Do** keep native `<dialog closedby="any">` with `.showModal()` and `overscroll-behavior: contain` for configurator, checkout, POS, order editing, and ticket preview.
-- **Do** render delivery options and extra-fries options as a 1-column list with the full name visible (`+ Papas con Cheddar`).
-- **Do** use `tabular-nums` on every price, counter, `#1..#N` badge, patty and cheddar count, and timestamp.
+- **Do** poner tinta sobre el naranja de marca.
+- **Do** usar `orange-deep` para texto y bordes naranjas sobre papel.
+- **Do** acompañar cada estado con ícono y palabra.
+- **Do** mostrar completos los nombres de zonas, mesas y agregados (sin `truncate`).
+- **Do** apoyar las fotos recortadas directo sobre el papel.
+- **Do** escribir los precios entre backticks en Markdown de agentes (`$ 2.000`).
 
 ### Don't:
-- **Don't** place uppercase eyebrows or kickers above headings.
-- **Don't** use Unicode emojis as UI icons; use `lucide-react` or the `CampeonesEmblem` SVG.
-- **Don't** display prices on the 80mm planchero kitchen ticket.
-- **Don't** use one-sided `border-left` accent stripes on cards or alerts.
-- **Don't** use `truncate` on delivery-zone or extra-fries selectors: names like `Después de Sarmiento` must read in full.
-- **Don't** use pure neutral grays for secondary text; use the navy-tinted `ice-muted` (`#a6c3e0`).
-- **Don't** use trophy gold as a passive decorative fill.
+- **Don't** usar texto blanco sobre `orange`.
+- **Don't** usar verde para algo que no sea veggie.
+- **Don't** poner antetítulos arriba de un encabezado.
+- **Don't** usar franjas de color de un solo lado: borde completo, tinte o ícono.
+- **Don't** usar emojis como íconos.
+- **Don't** meter rombos detrás de texto ni en las pantallas operativas del panel.
+- **Don't** mostrar precios en la comanda de cocina.
+- **Don't** usar grises neutros: todo gris es cálido.
+- **Don't** dejar restos de la marca anterior (azul marino, celeste, dorado, Barlow, emblema de Campeones).

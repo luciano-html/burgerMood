@@ -1,116 +1,322 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-26T20:42:00.000Z",
-  "title": "Design System: Campeones Burger",
+  "generatedAt": "2026-12-08T03:25:44.477Z",
+  "title": "Design System: Burger Mood",
   "extensions": {
     "colorMeta": {
-      "navy-deep": {
+      "paper": {
         "role": "neutral",
-        "displayName": "Night Navy Deep",
-        "canonical": "#05101f",
-        "tonalRamp": ["#02070f", "#05101f", "#0b1d36", "#112849", "#1e3a63", "#386094", "#6e92be", "#dbe8f6"]
+        "displayName": "Papel",
+        "canonical": "#fbf4e9",
+        "tonalRamp": [
+          "#3f3d3a",
+          "#716e69",
+          "#a39f97",
+          "#d5cfc6",
+          "#fbf4e9",
+          "#fcf8f1",
+          "#fefbf7",
+          "#fffefd"
+        ]
       },
-      "celeste": {
-        "role": "secondary",
-        "displayName": "Argentine Celeste",
-        "canonical": "#6cc4ee",
-        "tonalRamp": ["#0d2e40", "#184d69", "#287299", "#3d9ac7", "#6cc4ee", "#92d4f3", "#bce6f9", "#e8f7fd"]
+      "ink": {
+        "role": "neutral",
+        "displayName": "Tinta",
+        "canonical": "#1d1d1b",
+        "tonalRamp": [
+          "#070707",
+          "#0d0d0c",
+          "#131312",
+          "#191917",
+          "#1d1d1b",
+          "#6c6c6b",
+          "#b0b0af",
+          "#e8e8e8"
+        ]
       },
-      "gold": {
+      "orange": {
         "role": "primary",
-        "displayName": "Trophy Gold",
-        "canonical": "#f5c518",
-        "tonalRamp": ["#3a2d02", "#634e04", "#947408", "#c99e0d", "#f5c518", "#f7d44c", "#fae487", "#fef6cf"]
+        "displayName": "Naranja Mood",
+        "canonical": "#ff5426",
+        "tonalRamp": [
+          "#40150a",
+          "#732611",
+          "#a63719",
+          "#d94720",
+          "#ff5426",
+          "#ff9072",
+          "#ffc3b3",
+          "#ffeee9"
+        ]
       },
-      "cream": {
-        "role": "neutral",
-        "displayName": "Crisp Cream",
-        "canonical": "#f8fafc",
-        "tonalRamp": ["#1e293b", "#334155", "#475569", "#64748b", "#94a3b8", "#cbd5e1", "#e2e8f0", "#f8fafc"]
+      "orange-deep": {
+        "role": "primary",
+        "displayName": "Naranja Cocido",
+        "canonical": "#b83a12",
+        "tonalRamp": [
+          "#2e0f05",
+          "#531a08",
+          "#78260c",
+          "#9c310f",
+          "#b83a12",
+          "#d17f65",
+          "#e6baac",
+          "#f8ebe7"
+        ]
+      },
+      "veggie": {
+        "role": "semantic",
+        "displayName": "Veggie",
+        "canonical": "#2f6b3c",
+        "tonalRamp": [
+          "#0c1b0f",
+          "#15301b",
+          "#1f4627",
+          "#285b33",
+          "#2f6b3c",
+          "#789f80",
+          "#b6cbbb",
+          "#eaf0ec"
+        ]
+      },
+      "danger": {
+        "role": "semantic",
+        "displayName": "Peligro",
+        "canonical": "#a3141f",
+        "tonalRamp": [
+          "#290508",
+          "#49090e",
+          "#6a0d14",
+          "#8b111a",
+          "#a3141f",
+          "#c3666d",
+          "#dfadb1",
+          "#f6e8e9"
+        ]
       }
     },
     "typographyMeta": {
-      "display": { "displayName": "Barlow Condensed Display", "purpose": "Storefront hero spotlight & burger titles" },
-      "body": { "displayName": "Manrope UI & Body", "purpose": "Ingredients, forms, and /admin operational console" },
-      "mono": { "displayName": "JetBrains Mono Ticket", "purpose": "#CB order codes, WhatsApp layout preview, and 80mm thermal ticket" }
+      "wordmark": {
+        "displayName": "Young Serif",
+        "purpose": "Logotipo burger·mood"
+      },
+      "display": {
+        "displayName": "Noto Serif Display condensada",
+        "purpose": "Promos y títulos de pantalla"
+      },
+      "product": {
+        "displayName": "Nombre de producto",
+        "purpose": "Nombres y píldoras de sección, en mayúsculas"
+      },
+      "body": {
+        "displayName": "Archivo",
+        "purpose": "Texto, formularios y todo el panel"
+      },
+      "mono": {
+        "displayName": "JetBrains Mono",
+        "purpose": "Códigos, alias y ticket 80 mm"
+      }
     },
     "shadows": [
-      { "name": "modal-elevation", "value": "0 24px 48px rgba(0, 0, 0, 0.45)", "purpose": "Elevated bottom-sheet and centered modal dialogs" }
+      {
+        "name": "barra-flotante",
+        "value": "0 8px 24px -8px rgba(61,35,15,0.35)",
+        "purpose": "Carrito y acción fija del mozo"
+      },
+      {
+        "name": "sheet",
+        "value": "0 24px 56px -16px rgba(61,35,15,0.45)",
+        "purpose": "Diálogos"
+      },
+      {
+        "name": "levantada",
+        "value": "0 6px 16px -10px rgba(61,35,15,0.30)",
+        "purpose": "Hover de card tocable"
+      }
     ],
     "motion": [
-      { "name": "ui-snap", "value": "cubic-bezier(0.2, 0.8, 0.2, 1)", "purpose": "Fast 150ms button and chip state transitions" }
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Curva única"
+      },
+      {
+        "name": "toque",
+        "value": "120ms",
+        "purpose": "Hover y press"
+      },
+      {
+        "name": "dialogo",
+        "value": "200ms",
+        "purpose": "Diálogos y selección"
+      },
+      {
+        "name": "carrito",
+        "value": "320ms",
+        "purpose": "Barra de carrito"
+      }
     ],
     "breakpoints": [
-      { "name": "sm", "value": "640px" },
-      { "name": "md", "value": "768px" },
-      { "name": "lg", "value": "1024px" }
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "md",
+        "value": "768px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
     ]
   },
   "components": [
     {
-      "name": "Primary Gold CTA",
+      "name": "Botón primario",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "Primary conversion and kitchen advancement button.",
-      "html": "<button class=\"ds-btn-primary\">Agregar al pedido · $14.500</button>",
-      "css": ".ds-btn-primary { background: #f5c518; color: #05101f; border: none; border-radius: 12px; padding: 12px 18px; font-weight: 800; font-size: 14px; cursor: pointer; transition: background 0.15s ease, transform 0.15s ease; } .ds-btn-primary:hover { background: #eab308; } .ds-btn-primary:focus-visible { outline: 2px solid #6cc4ee; outline-offset: 2px; }"
+      "description": "Una sola acción principal por vista.",
+      "html": "<button class=\"ds-btn\">Agregar · $ 15.500</button>",
+      "css": ".ds-btn{font-family:'Archivo',system-ui,sans-serif;font-weight:800;height:48px;padding:0 20px;border:0;border-radius:9999px;background:#ff5426;color:#1d1d1b;cursor:pointer;transition:background 120ms}.ds-btn:hover{background:#ff6e45}.ds-btn:focus-visible{outline:3px solid #1d1d1b;outline-offset:2px}"
     },
     {
-      "name": "Secondary Navy Picker Button",
+      "name": "Botón secundario",
       "kind": "button",
       "refersTo": "button-secondary",
-      "description": "Menu item selection button that promotes to gold on hover.",
-      "html": "<button class=\"ds-btn-secondary\"><svg width=\"14\" height=\"14\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.5\"><path d=\"M12 5v14M5 12h14\"/></svg> Elegir</button>",
-      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; gap: 6px; background: #112849; color: #f8fafc; border: 1px solid rgba(108,196,238,0.35); border-radius: 12px; padding: 8px 14px; font-weight: 800; font-size: 12px; cursor: pointer; transition: background 0.15s ease, color 0.15s ease; } .ds-btn-secondary:hover { background: #f5c518; color: #05101f; border-color: #f5c518; } .ds-btn-secondary:focus-visible { outline: 2px solid #6cc4ee; outline-offset: 2px; }"
+      "description": "Acciones de apoyo.",
+      "html": "<button class=\"ds-btn2\">Seguir pidiendo</button>",
+      "css": ".ds-btn2{font-family:'Archivo',system-ui,sans-serif;font-weight:700;height:44px;padding:0 16px;border:1px solid #8c7b68;border-radius:9999px;background:#fffcf6;color:#1d1d1b;cursor:pointer}.ds-btn2:hover{background:#f3e9da}.ds-btn2:focus-visible{outline:3px solid #1d1d1b;outline-offset:2px}"
     },
     {
-      "name": "Burger Menu Card",
-      "kind": "card",
-      "refersTo": "card-surface",
-      "description": "Mobile-first horizontal card with HD burger photography and tabular pricing.",
-      "html": "<div class=\"ds-card\"><div class=\"ds-card-title\">LEYENDA</div><div class=\"ds-card-meta\">Pan Brioche · Desde $13.999</div></div>",
-      "css": ".ds-card { background: #0b1d36; color: #f8fafc; border: 1px solid #1e3a63; border-radius: 16px; padding: 12px; transition: border-color 0.15s ease; } .ds-card:hover { border-color: rgba(108,196,238,0.45); } .ds-card-title { font-weight: 800; font-size: 20px; text-transform: uppercase; letter-spacing: -0.01em; } .ds-card-meta { color: #a6c3e0; font-size: 12px; margin-top: 4px; font-variant-numeric: tabular-nums; }"
-    },
-    {
-      "name": "Kitchen Comment Input",
-      "kind": "input",
-      "description": "Free-text comment field for burger-specific kitchen instructions.",
-      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"Ej: Sin cebolla, bien cocida...\" />",
-      "css": ".ds-input { width: 100%; background: #05101f; color: #f8fafc; border: 1px solid #1e3a63; border-radius: 12px; padding: 10px 14px; font-size: 14px; caret-color: #6cc4ee; } .ds-input::placeholder { color: rgba(166,195,224,0.6); } .ds-input:focus { outline: none; border-color: #6cc4ee; }"
-    },
-    {
-      "name": "Order Code Monospace Tag",
+      "name": "Chip de agregado",
       "kind": "chip",
-      "description": "High-contrast #CB order identifier used in Kanban cards and tracking.",
-      "html": "<span class=\"ds-code-chip\">#CB-101</span>",
-      "css": ".ds-code-chip { display: inline-block; font-family: monospace; font-weight: 800; font-size: 14px; color: #f5c518; background: #071426; border: 1px solid #1e3a63; border-radius: 8px; padding: 4px 8px; }"
+      "refersTo": "chip-selected",
+      "description": "Agregado elegido en AddonPicker.",
+      "html": "<button class=\"ds-chip\" aria-pressed=\"true\">Bacon en tiras · $ 2.000</button>",
+      "css": ".ds-chip{font-family:'Archivo',system-ui,sans-serif;font-weight:700;height:44px;padding:0 14px;border:0;border-radius:9999px;background:#1d1d1b;color:#fffcf6}.ds-chip:focus-visible{outline:3px solid #ff5426;outline-offset:2px}"
+    },
+    {
+      "name": "Píldora de sección",
+      "kind": "custom",
+      "refersTo": "section-pill",
+      "description": "Título de categoría de la tienda.",
+      "html": "<h2 class=\"ds-pill\">Hamburguesas</h2>",
+      "css": ".ds-pill{font-family:'Noto Serif Display',Georgia,serif;font-variation-settings:'wdth' 75;text-transform:uppercase;font-weight:800;font-size:22px;display:inline-block;margin:0;padding:6px 20px;border:2px solid #b83a12;border-radius:9999px;color:#b83a12;background:#fffcf6}"
+    },
+    {
+      "name": "Card de producto",
+      "kind": "card",
+      "refersTo": "card-product",
+      "description": "Producto de la carta.",
+      "html": "<article class=\"ds-card\"><h3>Persa</h3><p>Medallón de carne, cheddar, panceta y barbacoa.</p><strong>Simple $ 15.500</strong></article>",
+      "css": ".ds-card{font-family:'Archivo',system-ui,sans-serif;background:#fffcf6;border:1px solid #e2d4c0;border-radius:16px;padding:12px;color:#1d1d1b}.ds-card h3{font-family:'Noto Serif Display',Georgia,serif;font-variation-settings:'wdth' 75;text-transform:uppercase;font-weight:800;font-size:22px;margin:0}.ds-card p{font-size:14px;color:#4f433a}.ds-card strong{font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Card de promo",
+      "kind": "card",
+      "refersTo": "card-promo",
+      "description": "Promo a todo el ancho.",
+      "html": "<article class=\"ds-promo\"><h3>Promo Otomana</h3><p>2 Persas dobles + 2 papas</p><strong>$ 31.000</strong></article>",
+      "css": ".ds-promo{font-family:'Archivo',system-ui,sans-serif;background:#1d1d1b;color:#fffcf6;border-radius:16px;padding:16px}.ds-promo h3{font-family:'Noto Serif Display',Georgia,serif;font-variation-settings:'wdth' 75;text-transform:uppercase;font-weight:900;font-size:36px;margin:0}"
+    },
+    {
+      "name": "Badge",
+      "kind": "custom",
+      "refersTo": "badge",
+      "description": "Best Seller y veggie.",
+      "html": "<span class=\"ds-badge\">Best Seller</span>",
+      "css": ".ds-badge{font-family:'Archivo',system-ui,sans-serif;font-weight:700;font-size:12px;padding:4px 10px;border-radius:9999px;background:#1d1d1b;color:#fffcf6}"
+    },
+    {
+      "name": "Campo",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Campo con etiqueta visible.",
+      "html": "<label class=\"ds-field\">Tu nombre<input placeholder=\"Ej: Sofi\"></label>",
+      "css": ".ds-field{font-family:'Archivo',system-ui,sans-serif;font-size:14px;font-weight:700;color:#1d1d1b;display:grid;gap:4px}.ds-field input{height:48px;padding:0 14px;font-size:16px;border:1px solid #8c7b68;border-radius:12px;background:#fff}.ds-field input:focus-visible{outline:3px solid #1d1d1b;outline-offset:2px}"
+    },
+    {
+      "name": "Tabla",
+      "kind": "custom",
+      "refersTo": "table-header",
+      "description": "Detalle denso del panel.",
+      "html": "<table class=\"ds-table\"><tr><th>Ítem</th><th>Total</th></tr><tr><td>2 Persa doble</td><td>$ 35.000</td></tr></table>",
+      "css": ".ds-table{font-family:'Archivo',system-ui,sans-serif;width:100%;border-collapse:collapse;font-size:14px;color:#1d1d1b}.ds-table th{background:#f3e9da;color:#4f433a;font-size:12px;text-align:left;padding:8px}.ds-table td{border-bottom:1px solid #e2d4c0;padding:12px 8px;font-variant-numeric:tabular-nums}.ds-table td+td,.ds-table th+th{text-align:right}"
+    },
+    {
+      "name": "Tarjeta de estado",
+      "kind": "card",
+      "refersTo": "status-card",
+      "description": "Mesa o pedido con estado y próximo paso.",
+      "html": "<div class=\"ds-status\"><span>Pidió cuenta</span><strong>Mesa 4 · $ 58.000</strong></div>",
+      "css": ".ds-status{font-family:'Archivo',system-ui,sans-serif;display:grid;gap:8px;padding:12px;border:2px solid #1d1d1b;border-radius:12px;background:#fffcf6;color:#1d1d1b}.ds-status span{justify-self:start;font-size:12px;font-weight:700;padding:4px 10px;border-radius:9999px;background:#ffc23d}"
     }
   ],
   "narrative": {
-    "northStar": "La Caja Nocturna de la Selección",
-    "overview": "Campeones Burger operates during the evening dinner shift (20:30-23:30) and receives customers straight from Instagram Stories and WhatsApp. The visual system pairs deep night-navy grounds (#05101f and #071426) with real studio burger photography against black backdrops, Argentine celeste (#6cc4ee) for active selection and identity stripes, and trophy gold (#f5c518) strictly reserved for high-intent ordering actions.",
+    "northStar": "El mantel de la casa",
+    "overview": "La app es la carta que el cliente ya tiene en la mano en el local: papel crema, el naranja del logo, nombres en mayúsculas gordas, los títulos en naranja cocido y la guarda de rombos del mantel. El logo es tinta sobre naranja, y esa pareja manda en toda acción importante.\n\nHay una sola paleta y dos superficies:\n\n- **Tienda** (`/`, `/p/…`, `/privacidad`): mobile-first, marca expresiva. Fotos recortadas apoyadas sobre el papel, nombres grandes, rombos y Línea Premium.\n- **Panel** (`/admin`): mismo papel y tinta, sin adornos. Denso, legible de un vistazo, con el color reservado para estados y para el próximo paso.",
     "keyCharacteristics": [
-      "Real high-contrast studio food photography on dark grounds instead of generic placeholders.",
-      "Strict separation between customer persuasion surfaces (/) and operational kitchen/counter tooling (/admin).",
-      "Packaging-inspired 6px celeste-and-white checkered identity band without polluting reading surfaces.",
-      "Accessible native <dialog> sheets with light-dismiss and contained scroll chaining."
+      "Fondo claro y cálido; nada de modo oscuro.",
+      "Naranja de marca como superficie (con tinta encima), no como texto fino.",
+      "Serif condensada en mayúsculas solo para nombres y títulos; sans para todo lo demás.",
+      "Guarda de rombos naranjas como única textura.",
+      "Cada estado operativo lleva color, ícono y palabra."
     ],
     "rules": [
-      { "name": "The Gold-for-Action Rule", "body": "Trophy gold (#f5c518) is reserved for primary purchase and kitchen-advancement CTAs and price highlights; never use it as a passive card background.", "section": "colors" },
-      { "name": "The Full-Border Rule", "body": "Alerts, order comments, and status callouts always use full perimeters (1px or 2px all around) rather than single-sided accent stripes.", "section": "colors" },
-      { "name": "The Tabular Price Rule", "body": "Every currency amount, cart subtotal, quantity stepper, and timestamp uses font-variant-numeric: tabular-nums so prices never jitter during state updates.", "section": "typography" },
-      { "name": "The Self-Standing Heading Rule", "body": "Section headings never carry uppercase eyebrow/kicker labels above them; hierarchy comes directly from weight, size, and generous top spacing.", "section": "typography" }
+      {
+        "name": "La regla del logo",
+        "body": "Sobre el naranja de marca va tinta, nunca blanco.",
+        "section": "colors"
+      },
+      {
+        "name": "La regla del naranja que se lee",
+        "body": "Si el naranja es texto, ícono fino o borde sobre papel, es `orange-deep`.",
+        "section": "colors"
+      },
+      {
+        "name": "La regla del verde",
+        "body": "El verde quiere decir veggie y nada más.",
+        "section": "colors"
+      },
+      {
+        "name": "La regla de la carta",
+        "body": "Mayúsculas en nombres de producto y títulos; las descripciones van en oración.",
+        "section": "typography"
+      },
+      {
+        "name": "La regla de las cifras quietas",
+        "body": "Todo precio, contador y hora usa `tabular-nums`.",
+        "section": "typography"
+      },
+      {
+        "name": "La regla del título solo",
+        "body": "Nada de antetítulos chicos arriba de un encabezado.",
+        "section": "typography"
+      }
     ],
     "dos": [
-      "Do use real studio photography in public/images/burgers/ and public/images/papas/ for every menu item.",
-      "Do highlight kitchen comments on /admin cards and 80mm tickets with full-perimeter borders (border border-amber-400/50 / 2px solid #000).",
-      "Do keep native <dialog closedby=\"any\"> with .showModal() and overscroll-behavior: contain for configurator, checkout, and ticket preview."
+      "Do poner tinta sobre el naranja de marca.",
+      "Do usar `orange-deep` para texto y bordes naranjas sobre papel.",
+      "Do acompañar cada estado con ícono y palabra.",
+      "Do mostrar completos los nombres de zonas, mesas y agregados (sin `truncate`).",
+      "Do apoyar las fotos recortadas directo sobre el papel.",
+      "Do escribir los precios entre backticks en Markdown de agentes (`$ 2.000`)."
     ],
     "donts": [
-      "Don't place uppercase eyebrows or kickers above headings.",
-      "Don't use Unicode emojis as UI icons; use lucide-react or the CampeonesEmblem SVG.",
-      "Don't display prices on the 80mm planchero kitchen ticket.",
-      "Don't use one-sided border-left accent stripes on cards or alerts."
+      "Don't usar texto blanco sobre `orange`.",
+      "Don't usar verde para algo que no sea veggie.",
+      "Don't poner antetítulos arriba de un encabezado.",
+      "Don't usar franjas de color de un solo lado: borde completo, tinte o ícono.",
+      "Don't usar emojis como íconos.",
+      "Don't meter rombos detrás de texto ni en las pantallas operativas del panel.",
+      "Don't mostrar precios en la comanda de cocina.",
+      "Don't usar grises neutros: todo gris es cálido.",
+      "Don't dejar restos de la marca anterior (azul marino, celeste, dorado, Barlow, emblema de Campeones)."
     ]
   }
 }

@@ -1,6 +1,6 @@
 # Referencias de diseño — Burger Mood
 
-Material para armar el `DESIGN.md` de Burger Mood con impeccable. **Todavía no reemplaza al `DESIGN.md` actual** (que es el de Campeones): es la fuente para regenerarlo.
+Material para armar el `DESIGN.md` de Burger Mood con impeccable. Fue la fuente del `DESIGN.md` actual.
 
 ## Archivos
 
@@ -9,6 +9,7 @@ Material para armar el `DESIGN.md` de Burger Mood con impeccable. **Todavía no 
 | `carta-hamburguesas.png` | Carta impresa del local: hamburguesas (incluye la "Línea Premium"). |
 | `carta-bebidas.png` | Carta impresa: gaseosas, jugos, aguas y cervezas. |
 | `carta-especiales-extras-postres.png` | Carta impresa: especiales, bandejas, extras, dips y postres. |
+| `diamantitos.png` | Guarda de rombos que usa la tienda (reemplaza al damero). |
 | Logo (OlaClick) | `https://assets.olaclick.app/companies/logos/8068c99a-7ef2-4a07-9b16-e36a39d3d365.png` (475 px). También se sube al bucket como `productos/logo.png`. Pedir SVG o alta resolución. |
 
 ## Lo que se ve en la marca (observado en la carta impresa y el logo)

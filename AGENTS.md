@@ -1,6 +1,6 @@
 # Contexto de Desarrollo y Reglas del Proyecto — Burger Mood (`AGENTS.md`)
 
-> **Este repo es Burger Mood**, adaptado desde la plantilla Campeones Burger. Las decisiones, el estado y lo que falta están en `docs/ADAPTACION_burgerMood.md` (manda sobre lo que diga este archivo de Campeones). Identidad en `src/lib/brand.ts`. **No tocar interfaz hasta que el usuario lo indique** (se hace con impeccable).
+> **Este repo es Burger Mood**, adaptado desde la plantilla Campeones Burger. Las decisiones, el estado y lo que falta están en `docs/ADAPTACION_burgerMood.md` (manda sobre lo que diga este archivo de Campeones). Identidad en `src/lib/brand.ts`. La interfaz se rediseña con impeccable en la **Fase 3, por etapas y con aprobación del usuario** (`docs/prompts/PROMPT_FASE3_IMPECCABLE.md`): `PRODUCT.md` y `DESIGN.md` ya son de Burger Mood; la **tienda ya está rediseñada** (Etapa 2); el panel sigue con el aspecto viejo hasta la Etapa 3.
 
 Este documento concentra **todo el contexto funcional, arquitectónico, de diseño, base de datos y reglas de trabajo** necesario para continuar el desarrollo de **Campeones Burger** desde cualquier *agent harness* (Claude Code, Codex, Cursor, Windsurf, Gemini CLI, OpenCode, Antigravity, etc.) sin pérdida de contexto ni regresiones.
 
@@ -107,11 +107,14 @@ src/
       error-reports/route.ts              # POST reporte de problema (panel, PIN o tienda), GET lista (panel)
       error-reports/[code]/route.ts       # GET detalle con captura, PATCH resolver/reabrir + nota (panel)
   components/
-    CampeonesEmblem.tsx                   # Escudo SVG propio de la marca
+    BurgerMoodEmblem.tsx                  # Sello «b·m» y logotipo burger·mood
     UndoBanner.tsx                        # Banner contextual inline accesible para acciones Deshacer (8s)
+    shared/                               # AddonPicker, Sheet (diálogo) y Stepper: tienda hoy, panel en la Etapa 3
     store/
-      StorefrontClient.tsx                # Catálogo cliente, hero de promo única, carrito flotante
-      ProductDialog.tsx                   # Modal de plato/combo: variantes, chips modulares y notas
+      StorefrontClient.tsx                # Mostrador: cabecera, grupos de nombres, carrito flotante
+      ProductStage.tsx                    # Escenario con el producto elegido y agregado directo
+      ProductDialog.tsx                   # «Armala»: tamaño, quitas, agregados y comentario
+      cart.ts, highlights.ts              # Líneas del carrito; Línea Premium y Best Seller (lista fija)
       CheckoutDialog.tsx                  # Modal de checkout: zonas de envío, pago y redirección a WSP
       OrderTrackingClient.tsx             # Pantalla /p/[code] con barra de progreso en 4 pasos
     admin/
@@ -141,7 +144,7 @@ src/
 - **En admin:** `EditProductDialog` y `NewDishDialog` permiten editar fetas de cheddar por medallón, si incluye papas, agregar/quitar módulos y autocompletar/reconstruir desde la descripción.
 
 ### 5.3. Combos y Promos (`category === "combos"`)
-- En `StorefrontClient.tsx`, cada promo se muestra **de a una, ocupando todo el ancho** (formato hero horizontal grande, `ComboPromoCard.tsx`). Si hay 2 o más, `ComboCarousel.tsx` las desliza **automáticamente** cada ~5 s en bucle; debajo solo hay **flechas** circulares (sin botones `Anterior`/`Siguiente` con texto) y puntos de posición. El avance se pausa con hover/foco, durante ~9 s después de un gesto del cliente, con la pestaña oculta, y se desactiva con `prefers-reduced-motion`.
+- La tienda es un «mostrador»: un **escenario** fijo (`ProductStage.tsx`) con el producto elegido y debajo los nombres agrupados (Promos primero, Línea Premium, Hamburguesas y resto). No hay carrusel de promos ni barra de categorías. En una promo el botón secundario es «Ver qué trae».
 - Los componentes de cada combo (`combo_items`) se detallan en toda la trazabilidad: card, modal, carrito, seguimiento `/p/[code]`, mensaje de WhatsApp, POS, comanda 80mm y cálculo de insumos al cerrar caja.
 
 ### 5.4. Zonas de envío editables (`DeliveryZone[]`)
@@ -210,20 +213,13 @@ src/
 
 ## 7. Reglas del Sistema de Diseño (`DESIGN.md` / `/impeccable`)
 
-Dirección estética: **"La Caja Nocturna de la Selección"**.
+**`DESIGN.md` es la única fuente** de colores, tipografías, componentes y estados (Burger Mood, "El mantel de la casa"). La paleta azul/celeste/dorado y Barlow/Manrope son de Campeones y se retiran al rediseñar (Etapa 2 tienda, Etapa 3 panel).
 
-- **Paleta y roles estrictos:**
-  - Fondos tienda: `#05101F` (`navy-deep`), `#0B1D36` (`navy-surface`), `#112849` (`navy-elevated`), borde `#1E3A63` (`navy-border`).
-  - Fondos `/admin`: `#071426` (lienzo) y `#0E213B` (paneles/cards).
-  - **Dorado trofeo (`#F5C518` / hover `#EAB308` con texto `#05101F`):** reservado **exclusivamente** para CTAs primarios de conversión/avance y precios destacados. Nunca usarlo como fondo decorativo pasivo.
-  - **Celeste bandera (`#6CC4EE`):** estados seleccionados, bordes activos, badges de pan, anillos `:focus-visible` y guarda cuadrillé superior de `6px`.
-  - **Texto:** crema `#F8FAFC` (primario) y celeste apagado `#A6C3E0` (`celeste-soft` para texto secundario; **prohibido** usar grises neutros puros sin tinte azul).
-- **Reglas tipográficas y geométricas auditadas:**
-  - `Barlow Condensed` uppercase (`font-display`) en títulos de tienda; `Manrope` en cuerpo, formularios y todo `/admin`; `JetBrains Mono` (`font-mono`) en códigos `#CB-XXX`, alias, tickets 80mm y conteos exactos.
-  - **`tabular-nums` obligatorio** en todos los precios, subtotales, contadores de unidades, badges `#1..#N`, medallones, fetas de cheddar y horarios.
-  - **Prohibido** usar *eyebrows* / *kickers* en mayúsculas chicas arriba de encabezados (`<h1>`, `<h2>`, `<h3>`).
-  - **Prohibido** usar bordes de acento de un solo lado (`border-l-*` / `border-left`); toda alerta, comentario o tarjeta usa borde perimetral completo (`border`).
-  - **Prohibido** usar emojis Unicode como íconos en la interfaz web; usar siempre `lucide-react` o `CampeonesEmblem`.
+Lo que no cambia:
+- Sobre el naranja de marca va tinta, nunca blanco; el verde es solo para veggie.
+- `tabular-nums` en precios, contadores y horarios.
+- Sin antetítulos arriba de encabezados, sin bordes de acento de un solo lado y sin emojis como íconos.
+- Targets de 44 px como mínimo y contraste AA.
 
 ---
 

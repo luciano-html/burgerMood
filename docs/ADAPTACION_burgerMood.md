@@ -22,7 +22,7 @@
 |---|---|
 | Encaje | Mismo modelo de la plantilla (web arma y guarda, WhatsApp confirma y cobra) + **gestión de mesas**. |
 | Mesas | **El mozo carga las rondas desde el panel.** Sin QR en el MVP. La base queda lista para QR: `token` en la sesión de mesa y `source` (`mozo`/`qr`) en cada ronda. |
-| Identidad | Marca Burger Mood: fondo oscuro casi negro, acento naranja rojizo, crema para textos suaves. Logo de OlaClick (475 px) para la demo; pedir alta resolución / SVG. |
+| Identidad | Marca Burger Mood, como la carta impresa: fondo crema / papel cálido, naranja del logo `#FF5426`, texto casi negro (detalle en `DESIGN.md`). Logo de OlaClick (475 px) para la demo; pedir alta resolución / SVG. |
 | Códigos | Pedidos `BM-001`. Cuentas de mesa `M<mesa>-<correlativo>` (ej. `M4-012`). |
 | Catálogo | Hamburguesas en Simple/Doble/Triple con papas incluidas (`patties`). Promos = `combos`. Dips, fritas, bebidas, postres = precio único. |
 | Agregados | **Nuevo:** agregados con precio **dentro del ítem**. Lista única a nivel de categoría hamburguesas; cada producto puede ocultar los que no aplican. Precio recalculado en el servidor. |
@@ -154,7 +154,7 @@ Seed creíble, circuito completo de punta a punta, manual de 1 página, backup d
 ## 7. Riesgos y pendientes
 
 **Pedirle al dueño:**
-- Recetas de **Crispy** y **Glitch** (sin descripción en OlaClick).
+- Receta de **Glitch** (sin descripción en OlaClick) y fetas por medallón de **Crispy**.
 - Barrios de cada zona de envío.
 - Logo en alta resolución / SVG.
 - ¿Cierran los martes?
@@ -253,10 +253,23 @@ Zona 1 $2.000 · Zona 2 $2.500 · Zona 3 $3.000 · Zona 4 $3.500 · Zona 5 $4.00
 
 ### Pendiente de UI (para hacer con impeccable cuando se indique)
 - **Mesas:** sección Mesas (grilla con estado y tiempo abierta), abrir mesa, cargar ronda (reusar el diálogo del POS), marcar servida / anular, pedir cuenta, **precuenta 80 mm con precios**, cobro con pagos mixtos, mover y liberar. Comanda con encabezado "MESA 4 · RONDA 2". Login que lleve al mozo directo a Mesas y oculte lo que no puede usar. Editor de mesas y PIN del mozo en Configuración. Kanban: las rondas `served` salen de cocina.
-- Marca: `layout.tsx`, `admin/page.tsx`, `privacidad/page.tsx`, `CampeonesEmblem.tsx`, colores (`tailwind.config.ts`, `globals.css`, `DESIGN.md`, `.impeccable/`).
-- Agregados: chips en `ProductDialog`, `PosOrderDialog`, `EditOrderDialog`; editor de agregados en Configuración; `patty_type` y `hidden_addons` en el editor de platos.
-- Tarjeta / QR: opción en `PosOrderDialog` y `EditOrderDialog`; etiqueta en tarjetas del panel y seguimiento (hoy cae como "Efectivo"); `card_amount` en `EarningsPanel` y en el diálogo de cierre.
+- Marca del panel: colores y tipografías (la tienda ya está).
+- Agregados: chips en `PosOrderDialog`, `EditOrderDialog`; editor de agregados en Configuración; `patty_type` y `hidden_addons` en el editor de platos.
+- Tarjeta / QR: opción en `PosOrderDialog` y `EditOrderDialog`; etiqueta en tarjetas del panel (hoy cae como "Efectivo"); `card_amount` en `EarningsPanel` y en el diálogo de cierre.
 - Cierre: mostrar `patties_by_type` y `cheeses_by_type` en `EarningsPanel` y comanda.
+
+### Fase 3 — Etapa 1 hecha (2026-12-08): documentos de diseño
+- `PRODUCT.md`, `DESIGN.md` y `.impeccable/` (superficies tienda y panel) regenerados para Burger Mood. Las pantallas todavía no cambiaron.
+- **Línea Premium y Best Seller:** lista fija en `src/components/store/highlights.ts` (decisión del usuario: sin edición del dueño). Veggie sale de `patty_type`.
+- **Crispy:** corregida a carne con la receta de la carta impresa (2 fetas de cheddar por medallón, asumido). Falta actualizar la fila en Supabase.
+- **Siguen:** Etapa 3 (panel), con aprobación.
+
+### Fase 3 — Etapa 2 hecha (2026-12-08): tienda
+- Diseño «Mostrador» (propuesta 4) con guarda de rombos. Escenario fijo + nombres en grilla; reemplaza al carrusel de promos, a las cards y a la barra de categorías.
+- `AddonPicker`, `Sheet` y `Stepper` en `src/components/shared/` (para reusar en el panel).
+- Agregados en detalle, carrito, checkout y seguimiento; el navegador manda solo `{ id, quantity }`.
+- El panel sigue con el aspecto anterior (aislado en `src/app/admin/layout.tsx`); solo cambió nombre y emblema.
+- Probado en local de punta a punta: pedido con agregados, espera, seguimiento, buscador, local cerrado, 320/375/1280 px.
 
 ### Notas
 - El PIN inicial sigue siendo `2022`: cambiarlo desde Configuración apenas se use en producción (mínimo 6 caracteres).
@@ -269,12 +282,12 @@ Zona 1 $2.000 · Zona 2 $2.500 · Zona 3 $3.000 · Zona 4 $3.500 · Zona 5 $4.00
 Qué hace falta en pantalla para usar lo que ya está en el backend. **Nuevo** = componente a crear; **Modificar** = existe y se adapta.
 
 ### Cliente (tienda)
-- [ ] **Nuevo `AddonPicker`**: chips con precio y cantidad 1–5. Solo los agregados de `settings.addons` disponibles y no ocultos (`getAvailableAddonsForProduct`). Se reusa en POS, edición y rondas.
-- [ ] **Modificar `ProductDialog`**: suma `AddonPicker`; precio = (base + agregados) × cantidad; manda `addons: [{ id, quantity }]`.
-- [ ] **Modificar carrito (`StorefrontClient`)**: agregados por línea; misma burger con agregados distintos = líneas separadas.
-- [ ] **Modificar `CheckoutDialog`**: resumen con agregados; **sin** Tarjeta/QR (el servidor lo rechaza en la web).
-- [ ] **Modificar `OrderTrackingClient`**: agregados en el detalle.
-- [ ] **Marca**: `layout`, header, `CampeonesEmblem` → `BurgerMoodEmblem`, `/privacidad`.
+- [x] **Nuevo `AddonPicker`**: chips con precio y cantidad 1–5. Solo los agregados de `settings.addons` disponibles y no ocultos (`getAvailableAddonsForProduct`). Se reusa en POS, edición y rondas.
+- [x] **Modificar `ProductDialog`**: suma `AddonPicker`; precio = (base + agregados) × cantidad; manda `addons: [{ id, quantity }]`.
+- [x] **Modificar carrito (`StorefrontClient`)**: agregados por línea; misma burger con agregados distintos = líneas separadas.
+- [x] **Modificar `CheckoutDialog`**: resumen con agregados; **sin** Tarjeta/QR (el servidor lo rechaza en la web).
+- [x] **Modificar `OrderTrackingClient`**: agregados en el detalle.
+- [x] **Marca**: `layout`, header, `CampeonesEmblem` → `BurgerMoodEmblem`, `/privacidad`.
 
 ### Gestor — acceso
 - [ ] **Modificar login por PIN (`AdminClient`)**: leer `role` de `/api/admin/auth`; el mozo entra directo a Mesas.
