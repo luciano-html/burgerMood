@@ -261,3 +261,52 @@ Zona 1 $2.000 · Zona 2 $2.500 · Zona 3 $3.000 · Zona 4 $3.500 · Zona 5 $4.00
 ### Notas
 - El PIN inicial sigue siendo `2022`: cambiarlo desde Configuración apenas se use en producción (mínimo 6 caracteres).
 - Las recetas de Cheese (triple 4 fetas) y Cheese Bacon (2/3/4) no son lineales en OlaClick; la app cuenta 2 fetas por medallón. Confirmar con el local.
+
+---
+
+## 10. Checklist de componentes de la Fase 3 (UI)
+
+Qué hace falta en pantalla para usar lo que ya está en el backend. **Nuevo** = componente a crear; **Modificar** = existe y se adapta.
+
+### Cliente (tienda)
+- [ ] **Nuevo `AddonPicker`**: chips con precio y cantidad 1–5. Solo los agregados de `settings.addons` disponibles y no ocultos (`getAvailableAddonsForProduct`). Se reusa en POS, edición y rondas.
+- [ ] **Modificar `ProductDialog`**: suma `AddonPicker`; precio = (base + agregados) × cantidad; manda `addons: [{ id, quantity }]`.
+- [ ] **Modificar carrito (`StorefrontClient`)**: agregados por línea; misma burger con agregados distintos = líneas separadas.
+- [ ] **Modificar `CheckoutDialog`**: resumen con agregados; **sin** Tarjeta/QR (el servidor lo rechaza en la web).
+- [ ] **Modificar `OrderTrackingClient`**: agregados en el detalle.
+- [ ] **Marca**: `layout`, header, `CampeonesEmblem` → `BurgerMoodEmblem`, `/privacidad`.
+
+### Gestor — acceso
+- [ ] **Modificar login por PIN (`AdminClient`)**: leer `role` de `/api/admin/auth`; el mozo entra directo a Mesas.
+- [ ] **Modificar navegación (`SectionIndex`)**: al mozo se le ocultan Ganancias, Carta, Configuración y borrar/editar pedidos; manejar el 403.
+
+### Gestor — Mesas (sección nueva)
+- [ ] **Nuevo `TablesPanel`**: `settings.tables` + `state.table_sessions`, con el polling del panel.
+- [ ] **Nuevo `TableGrid` / `TableCard`**: estado (libre / abierta / pidió cuenta), tiempo abierta, total, rondas en cocina; agrupadas por sector.
+- [ ] **Nuevo `OpenTableDialog`**: personas → `POST /api/tables`.
+- [ ] **Nuevo `TableSessionSheet`**: detalle (`GET /api/tables/[id]`), rondas y acciones.
+- [ ] **Nuevo `RoundComposer`** (o `PosOrderDialog` adaptado): arma la ronda con agregados → `add_round`.
+- [ ] **Nuevo `RoundRow`**: Servida (`serve_round`) / Anular (`cancel_round`).
+- [ ] **Nuevo `PreBillTicketDialog`**: precuenta 80 mm **con precios** (sin rondas anuladas) + `request_bill`.
+- [ ] **Nuevo `TablePaymentDialog`**: pagos mixtos, falta/sobra en vivo, "Cobrar" solo si suma exacto → `close`; aviso si hay rondas en cocina.
+- [ ] **Nuevo `MoveTableDialog`**: mesa libre → `move`.
+- [ ] **Nuevo botón Liberar mesa**: `cancel`, solo sin rondas vigentes.
+
+### Gestor — pedidos y cocina
+- [ ] **Modificar kanban (`AdminClient`)**: rondas en "En preparación" con "Mesa 4 · Ronda 2"; al pasar a `served` salen; no se editan ni borran como pedido.
+- [ ] **Modificar `ThermalTicketDialog`**: encabezado "MESA 4 · RONDA 2" en rondas.
+- [ ] **Modificar `PosOrderDialog`**: `AddonPicker` + Tarjeta/QR.
+- [ ] **Modificar `EditOrderDialog`**: `AddonPicker` + Tarjeta/QR solo en mostrador.
+- [ ] **Modificar tarjetas de pedido**: etiqueta "Tarjeta / QR" (hoy cae como Efectivo).
+
+### Gestor — Ganancias
+- [ ] **Modificar `EarningsPanel` y diálogo de cierre**: `card_amount`, `table_sessions_count`, mesas como un detalle con sus pagos, aviso de mesas abiertas.
+- [ ] **Modificar insumos del cierre**: `patties_by_type`, `cheeses_by_type` y panes.
+
+### Gestor — Carta y Configuración
+- [ ] **Nuevo `AddonsEditor`**: `settings.addons` (precio, medallones extra, queso extra, disponible).
+- [ ] **Nuevo `TablesEditor`**: `settings.tables` (nombre, código, sector, capacidad, activa, orden).
+- [ ] **Nuevo `WaiterPinField`**: poner/quitar PIN del mozo (mín. 6); avisa que cierra sesiones.
+- [ ] **Modificar `NewDishDialog` / `EditProductDialog`**: `patty_type`, `hidden_addons` y `cheese_type` por ingrediente.
+
+**Reusar:** `AddonPicker` (tienda, POS, edición, rondas), ticket 80 mm (comanda y precuenta, cambia solo si muestra precios), `UndoBanner` para anular rondas.
