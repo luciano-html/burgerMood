@@ -18,6 +18,8 @@ import {
 import { formatComboSummary } from "@/lib/combos";
 import { formatARS, formatTimeAR } from "@/lib/format";
 import { SectionIndex } from "@/components/admin/SectionIndex";
+import { openCashSummary } from "@/components/admin/cash-summary";
+import { PAYMENT_LABELS, PaymentChip } from "@/components/admin/status";
 import { calculateSuppliesSummary, mergeSuppliesSummaries } from "@/lib/supplies";
 import { buildCustomerWhatsappUrl } from "@/lib/whatsapp";
 import { wspClick } from "@/lib/wsp-send";
@@ -27,12 +29,14 @@ import type {
   CashClosureSuppliesSummary,
   Order,
   Product,
+  TableSession,
 } from "@/types/domain";
 
 interface EarningsPanelProps {
   orders: Order[];
   products: Product[];
   closures: CashClosure[];
+  sessions: TableSession[];
   onRequestCloseCash: () => void;
   onPrintOrder: (order: Order) => void;
 }
@@ -43,26 +47,29 @@ function formatDateKeyAR(dateKey: string): string {
   return `${parts[2]}/${parts[1]}/${parts[0]}`;
 }
 
+/** Medallones y quesos por tipo, más panes. Los cierres viejos solo traen el total y el cheddar. */
 export function SuppliesBadgeStrip({ summary }: { summary: CashClosureSuppliesSummary }) {
+  const cheeses = summary.cheeses_by_type?.length
+    ? summary.cheeses_by_type
+    : [{ name: "Cheddar", quantity: summary.total_cheddar_slices ?? 0 }];
+  const entries = [
+    { label: "Medallones", quantity: summary.total_patties, strong: true },
+    ...(summary.patties_by_type ?? []).map((p) => ({ label: `Medallón ${p.name.toLowerCase()}`, quantity: p.quantity, strong: false })),
+    ...cheeses.map((c) => ({ label: `Queso ${c.name.toLowerCase()}`, quantity: c.quantity, strong: false })),
+    ...summary.breads.map((b) => ({ label: b.name, quantity: b.quantity, strong: false })),
+  ];
   return (
-    <div className="flex flex-wrap gap-2 text-xs tabular-nums">
-      <div className="rounded-lg border border-celeste/35 bg-[#0E213B] px-3 py-1.5">
-        <span className="text-celeste-soft">Medallones smash: </span>
-        <strong className="font-mono font-extrabold text-gold">{summary.total_patties}</strong>
-      </div>
-      {summary.breads.map((b) => (
-        <div key={b.name} className="rounded-lg border border-navy-border bg-[#0E213B] px-3 py-1.5">
-          <span className="text-celeste-soft">{b.name}: </span>
-          <strong className="font-mono font-extrabold text-[#F8FAFC]">{b.quantity}</strong>
-        </div>
+    <ul className="flex flex-wrap gap-2 text-sm tabular-nums">
+      {entries.map((e) => (
+        <li
+          key={e.label}
+          className={`rounded-lg border bg-surface px-3 py-1.5 ${e.strong ? "border-ink" : "border-line"}`}
+        >
+          <span className="text-ink-soft">{e.label}: </span>
+          <strong className="font-extrabold">{e.quantity}</strong>
+        </li>
       ))}
-      <div className="rounded-lg border border-gold/35 bg-[#0E213B] px-3 py-1.5">
-        <span className="text-celeste-soft">Fetas de cheddar: </span>
-        <strong className="font-mono font-extrabold text-gold">
-          {summary.total_cheddar_slices ?? 0}
-        </strong>
-      </div>
-    </div>
+    </ul>
   );
 }
 
@@ -70,6 +77,7 @@ export function EarningsPanel({
   orders,
   products,
   closures,
+  sessions,
   onRequestCloseCash,
   onPrintOrder,
 }: EarningsPanelProps) {
@@ -81,18 +89,7 @@ export function EarningsPanel({
     [orders]
   );
 
-  const openDeliveredOrders = useMemo(
-    () => orders.filter((o) => o.status === "completed" && !o.closure_id),
-    [orders]
-  );
-
-  const openTotal = openDeliveredOrders.reduce((s, o) => s + o.total, 0);
-  const openCash = openDeliveredOrders
-    .filter((o) => o.payment_method === "cash")
-    .reduce((s, o) => s + o.total, 0);
-  const openTransfer = openDeliveredOrders
-    .filter((o) => o.payment_method === "transfer")
-    .reduce((s, o) => s + o.total, 0);
+  const cash = useMemo(() => openCashSummary(orders, sessions), [orders, sessions]);
 
   const uniqueDates = useMemo(() => {
     const set = new Set<string>();
@@ -164,7 +161,7 @@ export function EarningsPanel({
   };
 
   return (
-    <section className="space-y-5">
+    <section className="space-y-5 pl-5 lg:pl-48">
       <SectionIndex
         ariaLabel="Secciones de ganancias"
         items={[
@@ -177,77 +174,69 @@ export function EarningsPanel({
         ]}
       />
       {/* Caja abierta actual (Entregados sin cerrar) */}
-      <div id="gan-caja" className="rounded-lg border border-navy-border bg-[#0E213B]">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-navy-border px-5 py-4">
+      <div id="gan-caja" className="rounded-lg border border-line bg-surface">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4">
           <div>
-            <h2 className="flex items-center gap-2 text-base font-extrabold text-[#F8FAFC]">
-              <DollarSign className="h-4 w-4 text-gold" />
+            <h2 className="flex items-center gap-2 text-base font-extrabold text-ink">
+              <DollarSign className="h-4 w-4 text-orange-deep" />
               Caja del turno actual
             </h2>
-            <p className="mt-0.5 text-xs text-celeste-soft">
-              Pedidos entregados acumulados desde el último cierre de caja.
+            <p className="mt-0.5 text-xs text-ink-soft">
+              Pedidos entregados y mesas cobradas desde el último cierre de caja.
             </p>
           </div>
 
           <button
             type="button"
-            disabled={openDeliveredOrders.length === 0}
+            disabled={cash.count === 0}
             onClick={onRequestCloseCash}
-            className="rounded-lg bg-gold px-4 py-2 text-xs font-extrabold text-navy-deep transition hover:bg-gold-hover disabled:cursor-not-allowed disabled:opacity-45 tabular-nums"
+            className="rounded-lg bg-orange px-4 py-2 text-xs font-extrabold text-ink transition hover:bg-orange-hover disabled:cursor-not-allowed disabled:opacity-45 tabular-nums min-h-11"
           >
-            Cerrar caja ({formatARS(openTotal)})
+            Cerrar caja ({formatARS(cash.total)})
           </button>
         </div>
 
-        <div className="grid divide-y divide-navy-border sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-          <div className="px-5 py-3.5">
-            <span className="block text-xs font-semibold text-celeste-soft">Acumulado actual</span>
-            <span className="mt-1 block text-xl font-extrabold text-gold tabular-nums">
-              {formatARS(openTotal)}
-            </span>
-          </div>
-          <div className="px-5 py-3.5">
-            <span className="block text-xs font-semibold text-celeste-soft">Pedidos entregados</span>
-            <span className="mt-1 block text-xl font-extrabold text-[#F8FAFC] tabular-nums">
-              {openDeliveredOrders.length}
-            </span>
-          </div>
-          <div className="px-5 py-3.5">
-            <span className="block text-xs font-semibold text-celeste-soft">Transferencia</span>
-            <span className="mt-1 block text-lg font-extrabold text-[#F8FAFC] tabular-nums">
-              {formatARS(openTransfer)}
-            </span>
-          </div>
-          <div className="px-5 py-3.5">
-            <span className="block text-xs font-semibold text-celeste-soft">Efectivo</span>
-            <span className="mt-1 block text-lg font-extrabold text-[#F8FAFC] tabular-nums">
-              {formatARS(openCash)}
-            </span>
-          </div>
-        </div>
+        <dl className="grid grid-cols-2 gap-px bg-line sm:grid-cols-3 lg:grid-cols-6">
+          {[
+            ["Acumulado", formatARS(cash.total)],
+            ["Pedidos entregados", cash.openOrders.length],
+            ["Mesas cobradas", cash.paidTables.length],
+            ...(["cash", "transfer", "card"] as const).map((m) => [PAYMENT_LABELS[m], formatARS(cash.byMethod[m])]),
+          ].map(([label, value]) => (
+            <div key={String(label)} className="bg-surface px-4 py-3">
+              <dt className="text-xs font-semibold text-ink-soft">{label}</dt>
+              <dd className="mt-1 text-lg font-extrabold tabular-nums">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        {cash.openTables.length > 0 && (
+          <p className="mood-note m-3">
+            Mesas abiertas que no entran en el cierre: {cash.openTables.map((t) => t.table_name).join(", ")}.
+          </p>
+        )}
       </div>
 
       {/* Historial de cierres por fecha */}
-      <div id="gan-historial" className="rounded-lg border border-navy-border bg-[#0E213B] p-5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-navy-border pb-3">
+      <div id="gan-historial" className="rounded-lg border border-line bg-surface p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
           <div>
-            <h2 className="flex items-center gap-2 text-lg font-extrabold text-[#F8FAFC]">
-              <TrendingUp className="h-5 w-5 text-celeste" />
+            <h2 className="flex items-center gap-2 text-lg font-extrabold text-ink">
+              <TrendingUp className="h-5 w-5 text-orange-deep" />
               Ganancias por fecha e insumos vendidos
             </h2>
-            <p className="mt-0.5 text-xs text-celeste-soft tabular-nums">
+            <p className="mt-0.5 text-xs text-ink-soft tabular-nums">
               Total en historial mostrado: {formatARS(filteredTotal)} ({visibleClosures.length}{" "}
               {visibleClosures.length === 1 ? "cierre" : "cierres"})
             </p>
           </div>
 
           <div className="flex items-center gap-2">
-            <Calendar className="h-4 w-4 text-celeste" />
+            <Calendar className="h-4 w-4 text-orange-deep" />
             <select
               aria-label="Filtrar ganancias por fecha"
               value={selectedDate}
               onChange={(e) => setSelectedDate(e.target.value)}
-              className="rounded-xl border border-navy-border bg-[#071426] px-3 py-2 text-xs font-bold text-[#F8FAFC] focus:border-celeste focus:outline-none"
+              className="rounded-xl border border-line-strong bg-white px-3 py-2 text-xs font-bold text-ink focus:border-line-strong min-h-11 "
             >
               <option value="all">Todas las fechas</option>
               {uniqueDates.map((d) => (
@@ -260,10 +249,10 @@ export function EarningsPanel({
         </div>
 
         {visibleClosures.length > 1 && (
-          <div className="mt-4 rounded-xl border border-celeste/35 bg-[#071426] p-3.5">
-            <p className="mb-2 flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide text-celeste">
+          <div className="mt-4 rounded-xl border border-line-strong bg-paper p-3.5">
+            <p className="mb-2 flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wide text-orange-deep">
               <Package className="h-3.5 w-3.5" />
-              Total de panes, medallones y cheddar en{" "}
+              Insumos vendidos en{" "}
               {selectedDate === "all" ? "todo el historial" : formatDateKeyAR(selectedDate)}
             </p>
             <SuppliesBadgeStrip summary={aggregatedPeriodSupplies} />
@@ -271,9 +260,9 @@ export function EarningsPanel({
         )}
 
         {visibleClosures.length === 0 ? (
-          <div className="mt-4 rounded-xl border border-dashed border-navy-border bg-[#071426]/60 p-6 text-center text-xs text-celeste-soft">
+          <div className="mt-4 rounded-xl border border-dashed border-line bg-paper p-6 text-center text-xs text-ink-soft">
             Todavía no hay cierres de caja registrados. Cuando entregues pedidos y presiones{" "}
-            <strong className="text-[#F8FAFC]">Cerrar caja</strong>, aparecerá aquí el detalle por
+            <strong className="text-ink">Cerrar caja</strong>, aparecerá aquí el detalle por
             fecha, productos vendidos y conteo de panes, medallones y fetas de cheddar.
           </div>
         ) : (
@@ -284,60 +273,61 @@ export function EarningsPanel({
                 <article
                   key={closure.id}
                   id={`gan-cierre-${closure.id}`}
-                  className="rounded-xl border border-navy-border bg-[#071426] p-4"
+                  className="rounded-xl border border-line bg-paper p-4"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-navy-border/80 pb-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
                     <div>
                       <div className="flex items-center gap-2">
-                        <span className="font-mono text-sm font-extrabold text-celeste">
+                        <span className="font-mono text-sm font-extrabold text-orange-deep">
                           {formatDateKeyAR(closure.date_key)}
                         </span>
-                        <span className="text-xs text-celeste-soft tabular-nums">
+                        <span className="text-xs text-ink-soft tabular-nums">
                           Cerrado {formatTimeAR(closure.closed_at)} hs
                         </span>
-                        <span className="rounded-md border border-navy-border bg-[#0E213B] px-2 py-0.5 font-mono text-[11px] text-celeste-soft">
+                        <span className="rounded-md border border-line bg-surface px-2 py-0.5 font-mono text-xs text-ink-soft">
                           {closure.id}
                         </span>
                       </div>
-                      <p className="mt-1 text-xs text-celeste-soft tabular-nums">
-                        {closure.orders_count}{" "}
-                        {closure.orders_count === 1 ? "pedido" : "pedidos"} · Transferencia{" "}
-                        {formatARS(closure.transfer_amount)} · Efectivo{" "}
-                        {formatARS(closure.cash_amount)} · Envíos{" "}
+                      <p className="mt-1 text-xs text-ink-soft tabular-nums">
+                        {closure.orders_count - (closure.table_sessions_count ?? 0)} pedido(s) ·{" "}
+                        {closure.table_sessions_count ?? 0} mesa(s) · Efectivo{" "}
+                        {formatARS(closure.cash_amount)} · Transferencia{" "}
+                        {formatARS(closure.transfer_amount)} · Tarjeta / QR{" "}
+                        {formatARS(closure.card_amount ?? 0)} · Envíos{" "}
                         {formatARS(closure.delivery_fees_total)}
                       </p>
                     </div>
 
-                    <p className="text-xl font-extrabold text-gold tabular-nums">
+                    <p className="text-xl font-extrabold text-orange-deep tabular-nums">
                       {formatARS(closure.total_amount)}
                     </p>
                   </div>
 
                   {/* Conteo de panes, medallones y fetas de cheddar */}
                   <div className="mt-3">
-                    <p className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-celeste-soft">
-                      <Package className="h-3.5 w-3.5 text-celeste" />
-                      Panes, medallones y cheddar vendidos en el cierre
+                    <p className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-ink-soft">
+                      <Package className="h-3.5 w-3.5 text-orange-deep" />
+                      Insumos vendidos en el cierre
                     </p>
                     <SuppliesBadgeStrip summary={supplies} />
                   </div>
 
                   {/* Detalle de lo vendido */}
                   <div className="mt-4">
-                    <p className="mb-2 text-xs font-bold uppercase tracking-wide text-celeste-soft">
+                    <p className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-soft">
                       Detalle de lo vendido
                     </p>
                     <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
                       {closure.items_summary.map((item, idx) => (
                         <div
                           key={`${item.name}-${item.variantLabel}-${idx}`}
-                          className="flex items-center justify-between rounded-lg border border-navy-border bg-[#0E213B] px-3 py-2 text-xs"
+                          className="flex items-center justify-between rounded-lg border border-line bg-surface px-3 py-2 text-xs"
                         >
-                          <span className="font-bold text-[#F8FAFC] tabular-nums">
+                          <span className="font-bold text-ink tabular-nums">
                             {item.quantity}x {item.name}{" "}
-                            <span className="text-celeste">({item.variantLabel})</span>
+                            <span className="text-orange-deep">({item.variantLabel})</span>
                           </span>
-                          <span className="font-bold text-gold tabular-nums">
+                          <span className="font-bold text-orange-deep tabular-nums">
                             {formatARS(item.revenue)}
                           </span>
                         </div>
@@ -346,14 +336,15 @@ export function EarningsPanel({
                   </div>
 
                   {/* Desplegable con los pedidos incluidos */}
-                  <details className="mt-3 rounded-lg border border-navy-border/80 bg-[#0E213B]/60 px-3 py-2">
-                    <summary className="flex cursor-pointer items-center gap-1.5 text-xs font-bold text-celeste-soft hover:text-[#F8FAFC]">
-                      <Receipt className="h-3.5 w-3.5 text-celeste" />
-                      Ver {closure.orders_detail.length} pedidos incluidos en este cierre (tocá una orden para ver detalle completo)
+                  <details className="mt-3 rounded-lg border border-line bg-surface px-3 py-2">
+                    <summary className="flex cursor-pointer items-center gap-1.5 text-xs font-bold text-ink-soft hover:text-ink min-h-11">
+                      <Receipt className="h-3.5 w-3.5 text-orange-deep" />
+                      Ver {closure.orders_detail.length} pedidos y mesas de este cierre
                     </summary>
 
-                    <div className="mt-2.5 space-y-2 border-t border-navy-border/60 pt-2.5">
+                    <div className="mt-2.5 space-y-2 border-t border-line pt-2.5">
                       {closure.orders_detail.map((ord) => {
+                        if (ord.table_session_code) return <TableDetail key={ord.code} detail={ord} />;
                         const rowKey = `${closure.id}__${ord.code}`;
                         const isExpanded = expandedOrderKey === rowKey;
                         const fullOrder = buildPrintableOrder(ord, closure.id);
@@ -368,20 +359,20 @@ export function EarningsPanel({
                         return (
                           <div
                             key={ord.code}
-                            className="rounded-xl border border-navy-border bg-[#071426] transition"
+                            className="rounded-xl border border-line bg-paper transition"
                           >
                             <button
                               type="button"
                               onClick={() => setExpandedOrderKey(isExpanded ? null : rowKey)}
-                              className="flex w-full flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-left text-xs hover:bg-[#0E213B]/60"
+                              className="flex w-full flex-wrap items-center justify-between gap-2 px-3 py-2.5 text-left text-xs hover:bg-surface min-h-11"
                             >
-                              <span className="flex flex-wrap items-center gap-2 text-celeste-soft">
-                                <strong className="font-mono text-gold">#{ord.code}</strong>
-                                <span className="font-bold text-[#F8FAFC]">{ord.customer_name}</span>
-                                <span className="inline-flex items-center gap-1 rounded border border-navy-border bg-[#0E213B] px-1.5 py-0.5 text-[10px] font-semibold">
+                              <span className="flex flex-wrap items-center gap-2 text-ink-soft">
+                                <strong className="font-mono text-orange-deep">#{ord.code}</strong>
+                                <span className="font-bold text-ink">{ord.customer_name}</span>
+                                <span className="inline-flex items-center gap-1 rounded border border-line bg-surface px-1.5 py-0.5 text-xs font-semibold">
                                   {fullOrder.fulfillment_type === "delivery" ? (
                                     <>
-                                      <Truck className="h-3 w-3 text-celeste" />
+                                      <Truck className="h-3 w-3 text-orange-deep" />
                                       Delivery
                                       {fullOrder.delivery_zone_name
                                         ? ` · ${fullOrder.delivery_zone_name}`
@@ -389,39 +380,37 @@ export function EarningsPanel({
                                     </>
                                   ) : (
                                     <>
-                                      <Store className="h-3 w-3 text-celeste" />
+                                      <Store className="h-3 w-3 text-orange-deep" />
                                       Retiro
                                     </>
                                   )}
                                 </span>
-                                <span>
-                                  ({ord.payment_method === "cash" ? "Efectivo" : "Transferencia"})
-                                </span>
+                                <PaymentChip method={ord.payment_method} />
                                 <span className="tabular-nums">
                                   · {formatTimeAR(ord.created_at)} hs
                                 </span>
                               </span>
 
-                              <span className="inline-flex items-center gap-2 font-bold text-[#F8FAFC] tabular-nums">
-                                <span className="text-gold">{formatARS(ord.total)}</span>
+                              <span className="inline-flex items-center gap-2 font-bold text-ink tabular-nums">
+                                <span className="text-orange-deep">{formatARS(ord.total)}</span>
                                 {isExpanded ? (
-                                  <ChevronUp className="h-4 w-4 text-celeste" />
+                                  <ChevronUp className="h-4 w-4 text-orange-deep" />
                                 ) : (
-                                  <ChevronDown className="h-4 w-4 text-celeste-soft" />
+                                  <ChevronDown className="h-4 w-4 text-ink-soft" />
                                 )}
                               </span>
                             </button>
 
                             {isExpanded && (
-                              <div className="space-y-3 border-t border-navy-border px-3.5 py-3 text-xs">
+                              <div className="space-y-3 border-t border-line px-3.5 py-3 text-xs">
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                   <div className="flex flex-wrap items-center gap-2">
-                                    <span className="font-bold text-[#F8FAFC]">
+                                    <span className="font-bold text-ink">
                                       Cliente: {fullOrder.customer_name}
                                     </span>
                                     {hasPhone ? (
                                       <>
-                                        <span className="text-celeste-soft tabular-nums">
+                                        <span className="text-ink-soft tabular-nums">
                                           · Tel: {fullOrder.customer_phone}
                                         </span>
                                         <a
@@ -429,14 +418,14 @@ export function EarningsPanel({
                                           target="_blank"
                                           rel="noopener noreferrer"
                                           onClick={(e) => wspClick(e, buildCustomerWhatsappUrl(fullOrder), fullOrder.customer_name)}
-                                          className="inline-flex items-center gap-1 rounded border border-emerald-400/45 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-200 hover:bg-emerald-500/25"
+                                          className="inline-flex items-center gap-1 rounded border border-done bg-done-tint px-2 py-0.5 text-xs font-bold text-done hover:bg-done-tint min-h-11"
                                         >
                                           <MessageCircle className="h-3 w-3" />
                                           WSP
                                         </a>
                                       </>
                                     ) : (
-                                      <span className="text-celeste-soft">
+                                      <span className="text-ink-soft">
                                         · Mostrador (sin tel.)
                                       </span>
                                     )}
@@ -445,60 +434,60 @@ export function EarningsPanel({
                                   <button
                                     type="button"
                                     onClick={() => onPrintOrder(fullOrder)}
-                                    className="inline-flex items-center gap-1.5 rounded-lg border border-celeste/45 bg-celeste/15 px-2.5 py-1 text-[11px] font-bold text-[#F8FAFC] hover:bg-celeste/25"
+                                    className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong bg-orange-tint px-2.5 py-1 text-xs font-bold text-ink hover:bg-orange-tint min-h-11"
                                   >
-                                    <Printer className="h-3.5 w-3.5 text-celeste" />
+                                    <Printer className="h-3.5 w-3.5 text-orange-deep" />
                                     Ver / Imprimir Comanda
                                   </button>
                                 </div>
 
                                 {fullOrder.fulfillment_type === "delivery" ? (
-                                  <div className="flex items-start gap-2 rounded-lg border border-celeste/40 bg-celeste/10 px-2.5 py-2 text-xs">
-                                    <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-celeste" />
+                                  <div className="flex items-start gap-2 rounded-lg border border-line-strong bg-orange-tint px-2.5 py-2 text-xs">
+                                    <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-orange-deep" />
                                     <div>
-                                      <p className="font-bold text-[#F8FAFC]">
+                                      <p className="font-bold text-ink">
                                         {fullOrder.delivery_zone_name
                                           ? `${fullOrder.delivery_zone_name} — `
                                           : ""}
                                         {fullOrder.address || "No especificada"}
                                       </p>
                                       {fullOrder.address_notes && (
-                                        <p className="text-[11px] text-celeste-soft">
+                                        <p className="text-xs text-ink-soft">
                                           Ref: {fullOrder.address_notes}
                                         </p>
                                       )}
                                     </div>
                                   </div>
                                 ) : (
-                                  <p className="rounded-lg border border-navy-border bg-[#0E213B] px-2.5 py-1.5 text-celeste-soft">
+                                  <p className="rounded-lg border border-line bg-surface px-2.5 py-1.5 text-ink-soft">
                                     Modalidad: Retira en local / mostrador
                                   </p>
                                 )}
 
-                                <ul className="space-y-1.5 rounded-lg border border-navy-border bg-[#0E213B] p-2.5">
+                                <ul className="space-y-1.5 rounded-lg border border-line bg-surface p-2.5">
                                   {fullOrder.items.map((item, idx) => (
                                     <li key={`${item.productId}-${idx}`}>
-                                      <div className="flex items-baseline justify-between gap-2 font-bold text-[#F8FAFC] tabular-nums">
+                                      <div className="flex items-baseline justify-between gap-2 font-bold text-ink tabular-nums">
                                         <span>
                                           {item.quantity}x {item.name}{" "}
                                           {item.patties > 0 && (
-                                            <span className="text-celeste">
+                                            <span className="text-orange-deep">
                                               ({item.variantLabel})
                                             </span>
                                           )}
                                           {item.bread ? (
-                                            <span className="font-normal text-celeste-soft">
+                                            <span className="font-normal text-ink-soft">
                                               {" "}
                                               · {item.bread}
                                             </span>
                                           ) : null}
                                         </span>
-                                        <span className="tabular-nums text-gold">
+                                        <span className="tabular-nums text-orange-deep">
                                           {formatARS(item.unitPrice * item.quantity)}
                                         </span>
                                       </div>
                                       {item.combo_items?.length ? (
-                                        <p className="mt-0.5 text-[11px] text-celeste-soft tabular-nums">
+                                        <p className="mt-0.5 text-xs text-ink-soft tabular-nums">
                                           Incluye:{" "}
                                           {formatComboSummary(
                                             item.combo_items,
@@ -508,7 +497,7 @@ export function EarningsPanel({
                                         </p>
                                       ) : null}
                                       {item.comment.trim() && (
-                                        <p className="mt-1 rounded border border-amber-400/50 bg-amber-500/10 px-2 py-0.5 text-[11px] font-semibold text-amber-200">
+                                        <p className="mt-1 rounded border border-warn bg-warn-tint px-2 py-0.5 text-xs font-semibold text-warn">
                                           Comentario: {item.comment.trim()}
                                         </p>
                                       )}
@@ -516,22 +505,20 @@ export function EarningsPanel({
                                   ))}
                                 </ul>
 
-                                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-navy-border pt-2 text-xs tabular-nums">
-                                  <span className="text-celeste-soft">
+                                <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2 text-xs tabular-nums">
+                                  <span className="text-ink-soft">
                                     Subtotal {formatARS(fullOrder.subtotal)}
                                     {fullOrder.fulfillment_type === "delivery"
                                       ? ` · Envío ${formatARS(fullOrder.delivery_fee)}`
                                       : ""}{" "}
                                     · Pago:{" "}
-                                    <strong className="text-[#F8FAFC]">
-                                      {fullOrder.payment_method === "transfer"
-                                        ? "Transferencia"
-                                        : cashChange > 0 && fullOrder.cash_tendered
-                                          ? `Efectivo (abonó ${formatARS(fullOrder.cash_tendered)} · Vuelto ${formatARS(cashChange)})`
-                                          : "Efectivo"}
+                                    <strong className="text-ink">
+                                      {cashChange > 0 && fullOrder.cash_tendered
+                                        ? `Efectivo (abonó ${formatARS(fullOrder.cash_tendered)} · Vuelto ${formatARS(cashChange)})`
+                                        : PAYMENT_LABELS[fullOrder.payment_method]}
                                     </strong>
                                   </span>
-                                  <span className="text-sm font-extrabold text-gold">
+                                  <span className="text-sm font-extrabold text-orange-deep">
                                     Total: {formatARS(fullOrder.total)}
                                   </span>
                                 </div>
@@ -549,5 +536,38 @@ export function EarningsPanel({
         )}
       </div>
     </section>
+  );
+}
+
+/** Una cuenta de mesa en un cierre: todas sus rondas como un solo detalle, con sus pagos. */
+function TableDetail({ detail }: { detail: CashClosureOrderDetail }) {
+  return (
+    <details className="rounded-xl border border-line bg-paper px-3 py-1">
+      <summary className="flex min-h-11 cursor-pointer flex-wrap items-center gap-2 text-sm">
+        <strong className="font-mono text-orange-deep">{detail.table_session_code}</strong>
+        <span className="font-bold">{detail.customer_name}</span>
+        {(detail.payments ?? []).map((payment, idx) => (
+          <PaymentChip key={idx} method={payment.method}>
+            <span className="tabular-nums">{formatARS(payment.amount)}</span>
+          </PaymentChip>
+        ))}
+        <span className="text-xs text-ink-soft tabular-nums">· {formatTimeAR(detail.created_at)} hs</span>
+        <span className="ml-auto font-extrabold tabular-nums">{formatARS(detail.total)}</span>
+      </summary>
+      <ul className="space-y-1.5 border-t border-line py-2 text-sm">
+        {detail.items.map((item, idx) => (
+          <li key={`${item.productId}-${idx}`}>
+            <div className="flex justify-between gap-2 tabular-nums">
+              <span className="font-semibold">
+                {item.quantity}x {item.name}
+                {item.patties > 0 ? ` (${item.variantLabel})` : ""}
+              </span>
+              <span>{formatARS(item.unitPrice * item.quantity)}</span>
+            </div>
+            {item.comment.trim() && <p className="mood-note mt-1 px-2.5 py-1">{item.comment.trim()}</p>}
+          </li>
+        ))}
+      </ul>
+    </details>
   );
 }

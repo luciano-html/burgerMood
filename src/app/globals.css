@@ -3,18 +3,7 @@
 @tailwind utilities;
 
 :root {
-  --font-barlow-condensed: "Barlow Condensed", sans-serif;
-  --font-manrope: "Manrope", system-ui, sans-serif;
   --font-jetbrains-mono: "JetBrains Mono", monospace;
-  --cb-navy-deep: #05101f;
-  --cb-navy-surface: #0b1d36;
-  --cb-navy-elevated: #112849;
-  --cb-navy-border: #1e3a63;
-  --cb-celeste: #6cc4ee;
-  --cb-ice-muted: #a6c3e0;
-  --cb-gold: #f5c518;
-  --cb-gold-hover: #eab308;
-  --cb-cream: #f8fafc;
 }
 
 * {
@@ -57,47 +46,6 @@ select {
   outline-color: #ff5426;
 }
 
-/* ---------- Panel: aspecto anterior hasta la Etapa 3 ---------- */
-html:has(.admin-theme),
-body:has(.admin-theme) {
-  background-color: var(--cb-navy-deep);
-  color: var(--cb-cream);
-}
-
-.admin-theme ::selection {
-  background-color: var(--cb-gold);
-  color: var(--cb-navy-deep);
-}
-
-.admin-theme input,
-.admin-theme textarea,
-.admin-theme select {
-  caret-color: var(--cb-celeste);
-}
-
-.admin-theme :focus-visible {
-  outline: 2px solid var(--cb-celeste);
-  outline-offset: 2px;
-}
-
-.admin-theme ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
-}
-
-.admin-theme ::-webkit-scrollbar-track {
-  background: #061325;
-}
-
-.admin-theme ::-webkit-scrollbar-thumb {
-  background: #1c3a63;
-  border-radius: 9999px;
-}
-
-.admin-theme ::-webkit-scrollbar-thumb:hover {
-  background: #2b548a;
-}
-
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
@@ -111,11 +59,6 @@ dialog::backdrop {
   overflow: hidden;
   overscroll-behavior: contain;
   background-color: rgba(29, 29, 27, 0.55);
-}
-
-.admin-theme dialog::backdrop {
-  background-color: rgba(3, 9, 20, 0.8);
-  backdrop-filter: blur(4px);
 }
 
 #thermal-ticket-print-root {
@@ -260,7 +203,7 @@ dialog.cb-dialog[open] {
 /* Pedido recién llegado al panel: el borde titila unos segundos para que se note */
 @keyframes cb-fresh-pulse {
   0%, 100% { box-shadow: 0 0 0 0 rgba(245, 197, 24, 0); }
-  50% { box-shadow: 0 0 0 3px rgba(245, 197, 24, 0.55); }
+  50% { box-shadow: 0 0 0 3px rgba(255, 84, 38, 0.55); }
 }
 .cb-fresh {
   animation: cb-fresh-pulse 1.2s ease-in-out 5;
@@ -268,6 +211,6 @@ dialog.cb-dialog[open] {
 @media (prefers-reduced-motion: reduce) {
   .cb-fresh {
     animation: none;
-    box-shadow: 0 0 0 2px rgba(245, 197, 24, 0.55);
+    box-shadow: 0 0 0 2px rgba(255, 84, 38, 0.55);
   }
 }

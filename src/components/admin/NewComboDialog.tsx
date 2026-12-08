@@ -300,13 +300,13 @@ export function NewComboDialog({
       {...({ closedby: "any" } as Record<string, string>)}
       aria-labelledby={titleId}
       onClose={onClose}
-      className="m-auto w-full max-w-xl rounded-2xl border border-navy-border bg-[#0E213B] p-0 text-[#F8FAFC] shadow-2xl"
+      className="m-auto w-full max-w-xl rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl"
     >
       <form onSubmit={handleSubmit} className="flex max-h-[90dvh] flex-col">
-        <div className="flex items-center justify-between border-b border-navy-border px-5 py-4">
+        <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <div className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-gold" />
-            <h2 id={titleId} className="text-base font-extrabold text-[#F8FAFC]">
+            <Sparkles className="h-4 w-4 text-orange-deep" />
+            <h2 id={titleId} className="text-base font-extrabold text-ink">
               Crear combo / promo destacada
             </h2>
           </div>
@@ -314,7 +314,7 @@ export function NewComboDialog({
             type="button"
             onClick={onClose}
             aria-label="Cerrar crear combo"
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-navy-border bg-[#071426] text-[#F8FAFC] hover:border-celeste"
+            className="flex h-11 w-11 items-center justify-center rounded-lg border border-line bg-paper text-ink hover:border-line-strong"
           >
             <X className="h-4 w-4" />
           </button>
@@ -322,8 +322,8 @@ export function NewComboDialog({
 
         <div className="space-y-4 overflow-y-auto px-5 py-4">
           {/* Selector de productos que integran el combo */}
-          <div className="rounded-xl border border-navy-border bg-[#071426] p-3.5">
-            <p className="mb-2 text-xs font-bold text-celeste-soft">
+          <div className="rounded-xl border border-line bg-paper p-3.5">
+            <p className="mb-2 text-xs font-bold text-ink-soft">
               1. Elegí qué productos componen el combo
             </p>
             <div className="grid gap-2 sm:grid-cols-[1fr,130px,76px,auto]">
@@ -331,7 +331,7 @@ export function NewComboDialog({
                 aria-label="Producto para el combo"
                 value={currentProd?.id ?? ""}
                 onChange={(e) => handleSelectProduct(e.target.value)}
-                className="rounded-xl border border-navy-border bg-[#0E213B] px-3 py-2 text-xs font-bold text-[#F8FAFC] focus:border-celeste focus:outline-none"
+                className="rounded-xl border border-line-strong bg-surface px-3 py-2 text-xs font-bold text-ink focus:border-line-strong min-h-11 "
               >
                 {baseProducts.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -345,7 +345,7 @@ export function NewComboDialog({
                 value={selectedVarId}
                 onChange={(e) => setSelectedVarId(e.target.value)}
                 disabled={!currentProd || currentProd.variants.length <= 1}
-                className="rounded-xl border border-navy-border bg-[#0E213B] px-2.5 py-2 text-xs font-bold text-[#F8FAFC] focus:border-celeste focus:outline-none disabled:opacity-60"
+                className="rounded-xl border border-line-strong bg-surface px-2.5 py-2 text-xs font-bold text-ink focus:border-line-strong  disabled:opacity-60 min-h-11"
               >
                 {(currentProd?.variants ?? []).map((v) => (
                   <option key={v.id} value={v.id}>
@@ -361,13 +361,13 @@ export function NewComboDialog({
                 max={20}
                 value={addQtyInput}
                 onChange={(e) => setAddQtyInput(e.target.value)}
-                className="rounded-xl border border-navy-border bg-[#0E213B] px-2.5 py-2 text-center font-mono text-xs font-bold text-[#F8FAFC] focus:border-celeste focus:outline-none tabular-nums"
+                className="rounded-xl border border-line-strong bg-surface px-2.5 py-2 text-center font-mono text-xs font-bold text-ink focus:border-line-strong  tabular-nums min-h-11"
               />
 
               <button
                 type="button"
                 onClick={handleAddComponent}
-                className="inline-flex items-center justify-center gap-1 rounded-xl bg-navy-elevated px-3 py-2 text-xs font-extrabold text-[#F8FAFC] ring-1 ring-celeste/40 hover:bg-gold hover:text-navy-deep hover:ring-gold"
+                className="inline-flex items-center justify-center gap-1 rounded-xl bg-sunken px-3 py-2 text-xs font-extrabold text-ink ring-1 ring-line-strong hover:bg-orange hover:text-ink hover:ring-orange-deep min-h-11"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Sumar
@@ -400,28 +400,28 @@ export function NewComboDialog({
             </div>
 
             {rows.length > 0 && (
-              <div className="mt-3 space-y-1.5 border-t border-navy-border pt-3">
+              <div className="mt-3 space-y-1.5 border-t border-line pt-3">
                 {rows.map((row) => (
                   <div
                     key={row.key}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-navy-border bg-[#0E213B] px-3 py-2 text-xs"
+                    className="flex items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-xs"
                   >
-                    <span className="font-bold text-[#F8FAFC]">
+                    <span className="font-bold text-ink">
                       {row.quantity}x {row.product.name}{" "}
                       {row.patties > 0 && (
-                        <span className="text-celeste">({row.variantLabel})</span>
+                        <span className="text-orange-deep">({row.variantLabel})</span>
                       )}
                     </span>
                     <div className="flex items-center gap-2">
-                      <span className="font-mono text-celeste-soft tabular-nums">
+                      <span className="font-mono text-ink-soft tabular-nums">
                         {formatARS(row.unitPrice * row.quantity)}
                       </span>
-                      <div className="flex items-center rounded-md border border-navy-border bg-[#071426]">
+                      <div className="flex items-center rounded-md border border-line bg-paper">
                         <button
                           type="button"
                           onClick={() => updateRowQty(row.key, -1)}
                           aria-label="Restar"
-                          className="flex h-6 w-6 items-center justify-center text-celeste-soft hover:text-[#F8FAFC]"
+                          className="flex h-11 w-11 items-center justify-center text-ink-soft hover:text-ink"
                         >
                           <Minus className="h-3 w-3" />
                         </button>
@@ -429,7 +429,7 @@ export function NewComboDialog({
                           type="button"
                           onClick={() => updateRowQty(row.key, 1)}
                           aria-label="Sumar"
-                          className="flex h-6 w-6 items-center justify-center text-celeste-soft hover:text-[#F8FAFC]"
+                          className="flex h-11 w-11 items-center justify-center text-ink-soft hover:text-ink"
                         >
                           <Plus className="h-3 w-3" />
                         </button>
@@ -438,34 +438,34 @@ export function NewComboDialog({
                         type="button"
                         onClick={() => updateRowQty(row.key, -row.quantity)}
                         aria-label="Quitar del combo"
-                        className="text-celeste-soft hover:text-red-300"
+                        className="text-ink-soft hover:text-danger min-h-11"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   </div>
                 ))}
-                <div className="flex justify-between pt-1 text-xs font-bold text-celeste-soft tabular-nums">
+                <div className="flex justify-between pt-1 text-xs font-bold text-ink-soft tabular-nums">
                   <span>Suma de lista sin descuento</span>
-                  <span className="text-[#F8FAFC]">{formatARS(regularTotal)}</span>
+                  <span className="text-ink">{formatARS(regularTotal)}</span>
                 </div>
               </div>
             )}
           </div>
 
           {/* Precio por porcentaje o fijo */}
-          <div className="space-y-2.5 rounded-xl border border-navy-border bg-[#071426] p-3.5">
-            <p className="text-xs font-bold text-celeste-soft">
+          <div className="space-y-2.5 rounded-xl border border-line bg-paper p-3.5">
+            <p className="text-xs font-bold text-ink-soft">
               2. Definí el precio promocional
             </p>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setPricingType("percent")}
-                className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                className={`rounded-xl border px-3 py-2 text-xs font-bold transition min-h-11 ${
                   pricingType === "percent"
-                    ? "border-celeste bg-celeste/15 text-[#F8FAFC]"
-                    : "border-navy-border bg-[#0E213B] text-celeste-soft"
+                    ? "border-orange-deep bg-orange-tint text-ink"
+                    : "border-line bg-surface text-ink-soft"
                 }`}
               >
                 Calcular por % OFF
@@ -473,10 +473,10 @@ export function NewComboDialog({
               <button
                 type="button"
                 onClick={() => setPricingType("fixed")}
-                className={`rounded-xl border px-3 py-2 text-xs font-bold transition ${
+                className={`rounded-xl border px-3 py-2 text-xs font-bold transition min-h-11 ${
                   pricingType === "fixed"
-                    ? "border-celeste bg-celeste/15 text-[#F8FAFC]"
-                    : "border-navy-border bg-[#0E213B] text-celeste-soft"
+                    ? "border-orange-deep bg-orange-tint text-ink"
+                    : "border-line bg-surface text-ink-soft"
                 }`}
               >
                 Precio fijo manual
@@ -486,7 +486,7 @@ export function NewComboDialog({
             {pricingType === "percent" ? (
               <div className="flex items-center justify-between gap-3">
                 <div className="flex-1">
-                  <label htmlFor={pctId} className="mb-1 block text-[11px] font-bold text-celeste-soft">
+                  <label htmlFor={pctId} className="mb-1 block text-xs font-bold text-ink-soft">
                     Porcentaje de descuento (%)
                   </label>
                   <input
@@ -497,18 +497,18 @@ export function NewComboDialog({
                     step="any"
                     value={discountPct}
                     onChange={(e) => setDiscountPct(e.target.value)}
-                    className="w-full rounded-xl border border-navy-border bg-[#0E213B] px-3 py-2 font-mono text-sm font-bold text-[#F8FAFC] focus:border-celeste focus:outline-none tabular-nums"
+                    className="w-full rounded-xl border border-line-strong bg-surface px-3 py-2 font-mono text-sm font-bold text-ink focus:border-line-strong  tabular-nums min-h-11"
                   />
                 </div>
                 <div className="text-right tabular-nums">
-                  <span className="block text-[11px] text-celeste-soft">Precio final combo</span>
-                  <span className="text-xl font-extrabold text-gold">{formatARS(finalPrice)}</span>
+                  <span className="block text-xs text-ink-soft">Precio final combo</span>
+                  <span className="text-xl font-extrabold text-orange-deep">{formatARS(finalPrice)}</span>
                 </div>
               </div>
             ) : (
               <div className="flex items-center justify-between gap-3">
                 <div className="flex-1">
-                  <label htmlFor={fixedId} className="mb-1 block text-[11px] font-bold text-celeste-soft">
+                  <label htmlFor={fixedId} className="mb-1 block text-xs font-bold text-ink-soft">
                     Precio fijo del combo (ARS)
                   </label>
                   <input
@@ -518,13 +518,13 @@ export function NewComboDialog({
                     step="any"
                     value={fixedPrice}
                     onChange={(e) => setFixedPrice(e.target.value)}
-                    className="w-full rounded-xl border border-navy-border bg-[#0E213B] px-3 py-2 font-mono text-sm font-bold text-gold focus:border-celeste focus:outline-none tabular-nums"
+                    className="w-full rounded-xl border border-line-strong bg-surface px-3 py-2 font-mono text-sm font-bold text-orange-deep focus:border-line-strong  tabular-nums min-h-11"
                   />
                 </div>
                 {regularTotal > finalPrice && finalPrice > 0 && (
                   <div className="text-right tabular-nums">
-                    <span className="block text-[11px] text-emerald-300">Ahorro cliente</span>
-                    <span className="text-sm font-extrabold text-emerald-300">
+                    <span className="block text-xs text-done">Ahorro cliente</span>
+                    <span className="text-sm font-extrabold text-done">
                       {formatARS(regularTotal - finalPrice)}
                     </span>
                   </div>
@@ -536,7 +536,7 @@ export function NewComboDialog({
           {/* Nombre y descripción */}
           <div className="space-y-3">
             <div>
-              <label htmlFor={nameId} className="mb-1 block text-xs font-bold text-celeste-soft">
+              <label htmlFor={nameId} className="mb-1 block text-xs font-bold text-ink-soft">
                 Nombre del combo en tienda (aparecerá primero)
               </label>
               <input
@@ -545,12 +545,12 @@ export function NewComboDialog({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder={autoSummary ? `Ej: Promo ${autoSummary}` : "Ej: 2 Enzo Dobles"}
-                className="w-full rounded-xl border border-navy-border bg-[#071426] px-3 py-2 text-sm text-[#F8FAFC] placeholder:text-celeste-soft/50 focus:border-celeste focus:outline-none"
+                className="w-full rounded-xl border border-line-strong bg-white px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-line-strong min-h-11 "
               />
             </div>
 
             <div>
-              <label htmlFor={descId} className="mb-1 block text-xs font-bold text-celeste-soft">
+              <label htmlFor={descId} className="mb-1 block text-xs font-bold text-ink-soft">
                 Descripción (si lo dejás vacío se genera sola con los platos elegidos)
               </label>
               <textarea
@@ -559,7 +559,7 @@ export function NewComboDialog({
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder={autoSummary ? `Incluye: ${autoSummary}.` : "Detalle de la promo..."}
-                className="w-full resize-none rounded-xl border border-navy-border bg-[#071426] px-3 py-2 text-sm text-[#F8FAFC] placeholder:text-celeste-soft/50 focus:border-celeste focus:outline-none"
+                className="w-full resize-none rounded-xl border border-line-strong bg-white px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-line-strong "
               />
             </div>
           </div>
@@ -567,7 +567,7 @@ export function NewComboDialog({
           <div>
             <label
               htmlFor={fileId}
-              className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-celeste/45 bg-[#071426]/60 p-3.5 text-center transition hover:border-celeste"
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line-strong bg-paper p-3.5 text-center transition hover:border-line-strong"
             >
               {imageDataUrl ? (
                 <img
@@ -576,9 +576,9 @@ export function NewComboDialog({
                   className="h-24 w-24 rounded-xl object-cover"
                 />
               ) : (
-                <ImagePlus className="h-5 w-5 text-celeste" />
+                <ImagePlus className="h-5 w-5 text-orange-deep" />
               )}
-              <span className="text-xs font-bold text-[#F8FAFC]">
+              <span className="text-xs font-bold text-ink">
                 {imageDataUrl
                   ? "Cambiar foto personalizada"
                   : "Subir foto del combo (opcional — usa la foto del primer plato)"}
@@ -594,24 +594,24 @@ export function NewComboDialog({
           </div>
 
           {errorMsg && (
-            <p className="rounded-xl border border-red-400/50 bg-red-950/60 p-3 text-xs font-semibold text-red-100">
+            <p className="rounded-xl border border-danger bg-danger-tint p-3 text-xs font-semibold text-danger">
               {errorMsg}
             </p>
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2 border-t border-navy-border px-5 py-3.5">
+        <div className="flex items-center justify-end gap-2 border-t border-line px-5 py-3.5">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-navy-border bg-[#071426] px-4 py-2.5 text-xs font-bold text-celeste-soft hover:text-[#F8FAFC]"
+            className="rounded-xl border border-line bg-paper px-4 py-2.5 text-xs font-bold text-ink-soft hover:text-ink min-h-11"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={saving || rows.length === 0}
-            className="rounded-xl bg-gold px-4 py-2.5 text-xs font-extrabold text-navy-deep hover:bg-gold-hover disabled:opacity-50 tabular-nums"
+            className="rounded-xl bg-orange px-4 py-2.5 text-xs font-extrabold text-ink hover:bg-orange-hover disabled:opacity-50 tabular-nums min-h-11"
           >
             {saving
               ? "Publicando..."

@@ -36,14 +36,14 @@ export function UndoBanner({
       onMouseLeave={() => setPaused(false)}
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
-      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-gold/50 bg-[#071426] px-3.5 py-2.5 text-xs text-[#F8FAFC] shadow-md"
+      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-orange-deep bg-paper px-3.5 py-2.5 text-xs text-ink shadow-md"
     >
-      <span className="font-semibold text-celeste-soft">{message}</span>
+      <span className="font-semibold text-ink-soft">{message}</span>
       <div className="flex items-center gap-1.5">
         <button
           type="button"
           onClick={onUndo}
-          className="inline-flex items-center gap-1 rounded-lg bg-gold px-2.5 py-1 text-xs font-extrabold text-navy-deep transition hover:bg-gold-hover"
+          className="inline-flex items-center gap-1 rounded-lg bg-orange px-2.5 py-1 text-xs font-extrabold text-ink transition hover:bg-orange-hover min-h-11"
         >
           <Undo2 className="h-3.5 w-3.5" />
           Deshacer
@@ -52,7 +52,7 @@ export function UndoBanner({
           type="button"
           onClick={onDismiss}
           aria-label="Cerrar aviso"
-          className="flex h-7 w-7 items-center justify-center rounded-lg border border-navy-border bg-[#0E213B] text-celeste-soft transition hover:border-celeste hover:text-[#F8FAFC]"
+          className="flex h-11 w-11 items-center justify-center rounded-lg border border-line bg-surface text-ink-soft transition hover:border-line-strong hover:text-ink"
         >
           <X className="h-3.5 w-3.5" />
         </button>

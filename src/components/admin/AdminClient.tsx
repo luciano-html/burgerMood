@@ -20,6 +20,7 @@ import {
   ChevronDown,
   ChevronsDownUp,
   ChevronsUpDown,
+  Armchair,
   LifeBuoy,
   MessageSquareWarning,
   LogOut,
@@ -51,6 +52,15 @@ import { NewComboDialog } from "@/components/admin/NewComboDialog";
 import { NewDishDialog } from "@/components/admin/NewDishDialog";
 import { PosOrderDialog } from "@/components/admin/PosOrderDialog";
 import { ThermalTicketDialog } from "@/components/admin/ThermalTicketDialog";
+import { AddonsEditor, TablesEditor, WaiterPinField } from "@/components/admin/ConfigEditors";
+import { CloseCashDialog } from "@/components/admin/CloseCashDialog";
+import { openCashSummary } from "@/components/admin/cash-summary";
+import { TablesPanel } from "@/components/admin/TablesPanel";
+import { RoundOrderCard } from "@/components/admin/RoundOrderCard";
+import { PAYMENT_LABELS, PaymentChip } from "@/components/admin/status";
+import { panelFetch } from "@/components/admin/panel-api";
+import { ORDER_CODE_PREFIX } from "@/lib/brand";
+import { isSessionActive } from "@/lib/tables-config";
 import { useAppState } from "@/hooks/useAppState";
 import {
   DEFAULT_DELIVERY_ZONES,
@@ -68,11 +78,7 @@ import {
 } from "@/lib/store-schedule";
 import { useStoreOpen } from "@/lib/use-store-open";
 import { SectionIndex } from "@/components/admin/SectionIndex";
-import {
-  buildItemsSummaryFromOrders,
-  calculateSuppliesSummary,
-  getOrderTotalPatties,
-} from "@/lib/supplies";
+import { getOrderTotalPatties } from "@/lib/supplies";
 import { buildCustomerWhatsappUrl, buildOnTheWayWhatsappUrl } from "@/lib/whatsapp";
 import { sendWsp, wspClick } from "@/lib/wsp-send";
 import { WspFeedbackToast, WspModeMenu } from "@/components/admin/WspSendControls";
@@ -85,6 +91,8 @@ import type {
   OrderStatus,
   Product,
   ProductVariant,
+  StaffRole,
+  StoreSettings,
 } from "@/types/domain";
 
 interface AdminClientProps {
@@ -145,6 +153,12 @@ export function AdminClient({ initialState }: AdminClientProps) {
   const { state, setState, refresh } = useAppState(initialState, unlocked);
   const { settings, products, orders, cash_closures, mode } = state;
   const categories = settings.categories ?? [];
+  const tableSessions = state.table_sessions ?? [];
+
+  // El rol lo define el servidor al iniciar sesión; el mozo solo ve Mesas y Pedidos (lectura).
+  const [role, setRole] = useState<StaffRole>("owner");
+  const isWaiter = role === "waiter";
+  const [tableError, setTableError] = useState<string | null>(null);
 
   const [checkingSession, setCheckingSession] = useState(false);
   const [pinInput, setPinInput] = useState("");
@@ -154,7 +168,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
   const [reportDialog, setReportDialog] = useState<{ open: boolean; orderCode?: string }>({
     open: false,
   });
-  const [activeTab, setActiveTab] = useState<"orders" | "menu" | "earnings" | "settings">(
+  const [activeTab, setActiveTab] = useState<"orders" | "tables" | "menu" | "earnings" | "settings">(
     "orders"
   );
   const [mobileColumn, setMobileColumn] = useState<
@@ -229,6 +243,29 @@ export function AdminClient({ initialState }: AdminClientProps) {
     setUnlocked(false);
   };
 
+  const enterPanel = (nextRole: StaffRole) => {
+    setRole(nextRole);
+    setActiveTab(nextRole === "waiter" ? "tables" : "orders");
+    setUnlocked(true);
+  };
+
+  const handleServeRound = async (order: Order) => {
+    setBusyOrderCode(order.code);
+    setTableError(null);
+    try {
+      await panelFetch(`/api/tables/${order.table_session_id}`, {
+        method: "POST",
+        body: { action: "serve_round", code: order.code },
+        onUnauthorized: handleUnauthorized,
+      });
+    } catch (err) {
+      setTableError(err instanceof Error ? err.message : "No se pudo marcar la ronda.");
+    } finally {
+      await refresh();
+      setBusyOrderCode(null);
+    }
+  };
+
   // Restaura la sesión al recargar: la cookie httpOnly viaja sola, el navegador no guarda el PIN.
   useEffect(() => {
     let active = true;
@@ -239,7 +276,10 @@ export function AdminClient({ initialState }: AdminClientProps) {
     const checkSession = async () => {
       try {
         const res = await fetch("/api/admin/auth", { signal: controller.signal });
-        if (res.ok && active) setUnlocked(true);
+        if (res.ok) {
+          const data = (await res.json()) as { role?: StaffRole };
+          if (active) enterPanel(data.role === "waiter" ? "waiter" : "owner");
+        }
       } catch {
         // Ignora timeout o error de red al restaurar sesión
       } finally {
@@ -325,7 +365,8 @@ export function AdminClient({ initialState }: AdminClientProps) {
         body: JSON.stringify({ pin: candidate }),
       });
       if (res.ok) {
-        setUnlocked(true);
+        const data = (await res.json()) as { role?: StaffRole };
+        enterPanel(data.role === "waiter" ? "waiter" : "owner");
         setPinError(false);
         setPinInput("");
       } else if (res.status === 429) {
@@ -783,7 +824,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
   }, [orders, searchQuery]);
 
   const activeOrdersCount = useMemo(
-    () => orders.filter((o) => o.status !== "cancelled" && !o.closure_id).length,
+    () => orders.filter((o) => o.status !== "cancelled" && o.status !== "served" && !o.closure_id).length,
     [orders]
   );
 
@@ -830,13 +871,10 @@ export function AdminClient({ initialState }: AdminClientProps) {
     [filteredOrders]
   );
   const completedOrders = filteredOrders.filter((o) => o.status === "completed" && !o.closure_id);
-  const unclosedDeliveredOrders = orders.filter(
-    (o) => o.status === "completed" && !o.closure_id
-  );
-  const unclosedTotal = unclosedDeliveredOrders.reduce((sum, o) => sum + o.total, 0);
+  const cash = useMemo(() => openCashSummary(orders, tableSessions), [orders, tableSessions]);
   const inFlightForClosure = useMemo(
     () => ({
-      preparing: orders.filter((o) => o.status === "preparing").length,
+      preparing: orders.filter((o) => o.status === "preparing" && o.source !== "table").length,
       delivering: orders.filter(
         (o) =>
           (o.status === "delivering" || o.status === "ready_pickup") &&
@@ -860,33 +898,33 @@ export function AdminClient({ initialState }: AdminClientProps) {
 
   if (checkingSession) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#071426] px-4 text-[#F8FAFC]">
-        <p className="text-sm font-semibold text-celeste-soft">Verificando sesión...</p>
+      <main className="flex min-h-screen items-center justify-center bg-paper px-4 text-ink">
+        <p className="text-sm font-semibold text-ink-soft">Verificando sesión...</p>
       </main>
     );
   }
 
   if (!unlocked) {
     return (
-      <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-[#071426] px-4 text-[#F8FAFC]">
+      <main className="flex min-h-screen flex-col items-center justify-center gap-4 bg-paper px-4 text-ink">
         <form
           onSubmit={handleUnlock}
-          className="w-full max-w-sm rounded-2xl border border-navy-border bg-[#0E213B] p-6 shadow-2xl"
+          className="w-full max-w-sm rounded-2xl border border-line bg-surface p-6 shadow-2xl"
         >
           <div className="flex items-center gap-3">
             <BurgerMoodEmblem className="h-11 w-11 shrink-0" />
             <div>
-              <h1 className="text-lg font-extrabold text-[#F8FAFC]">Sistema de Gestión</h1>
-              <p className="text-xs text-celeste-soft">Burger Mood · Santo Tomé</p>
+              <h1 className="text-lg font-extrabold text-ink">Sistema de Gestión</h1>
+              <p className="text-xs text-ink-soft">Burger Mood · Santo Tomé</p>
             </div>
           </div>
 
           <div className="mt-6 space-y-2">
-            <label htmlFor="admin-pin-input" className="block text-xs font-bold text-celeste-soft">
+            <label htmlFor="admin-pin-input" className="block text-xs font-bold text-ink-soft">
               PIN de acceso empleado
             </label>
             <div className="relative">
-              <Lock className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-celeste" />
+              <Lock className="pointer-events-none absolute left-3.5 top-3 h-4 w-4 text-orange-deep" />
               <input
                 id="admin-pin-input"
                 type="password"
@@ -898,14 +936,14 @@ export function AdminClient({ initialState }: AdminClientProps) {
                   setPinError(false);
                 }}
                 placeholder="Ingresá el PIN"
-                className="w-full rounded-xl border border-navy-border bg-[#071426] py-2.5 pl-10 pr-3.5 font-mono text-base tracking-widest text-[#F8FAFC] focus:border-celeste focus:outline-none"
+                className="w-full rounded-xl border border-line-strong bg-white py-2.5 pl-10 pr-3.5 font-mono text-base tracking-widest text-ink focus:border-line-strong min-h-11 "
               />
             </div>
             {pinError && (
-              <p className="text-xs font-semibold text-red-300">PIN incorrecto. Probá de nuevo.</p>
+              <p className="text-xs font-semibold text-danger">PIN incorrecto. Probá de nuevo.</p>
             )}
             {pinLocked && (
-              <p className="text-xs font-semibold text-red-300">
+              <p className="text-xs font-semibold text-danger">
                 Demasiados intentos fallidos. Esperá unos minutos y volvé a probar.
               </p>
             )}
@@ -913,14 +951,14 @@ export function AdminClient({ initialState }: AdminClientProps) {
 
           <button
             type="submit"
-            className="mt-5 w-full rounded-xl bg-gold py-3 text-sm font-extrabold text-navy-deep transition hover:bg-gold-hover"
+            className="mt-5 w-full rounded-xl bg-orange py-3 text-sm font-extrabold text-ink transition hover:bg-orange-hover min-h-11"
           >
             Entrar al panel
           </button>
 
           <Link
             href="/"
-            className="mt-3 block text-center text-xs font-semibold text-celeste-soft hover:text-[#F8FAFC]"
+            className="mt-3 block text-center text-xs font-semibold text-ink-soft hover:text-ink"
           >
             Volver a la tienda del cliente
           </Link>
@@ -928,7 +966,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
         <button
           type="button"
           onClick={() => setReportDialog({ open: true })}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-celeste-soft underline-offset-2 hover:text-[#F8FAFC] hover:underline"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-ink-soft underline-offset-2 hover:text-ink hover:underline min-h-11"
         >
           <LifeBuoy className="h-3.5 w-3.5" />
           ¿No podés entrar? Reportar un problema
@@ -945,40 +983,42 @@ export function AdminClient({ initialState }: AdminClientProps) {
   }
 
   return (
-    <div className="min-h-screen bg-[#071426] text-[#F8FAFC]">
+    <div className="min-h-screen bg-paper text-ink">
       {/* Barra superior operativa */}
-      <header className="sticky top-0 z-30 border-b border-navy-border bg-[#0A192F]/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1520px] flex-wrap items-center justify-between gap-3 px-4 py-3">
+      <header className="z-30 lg:sticky lg:top-0 border-b border-line bg-surface backdrop-blur-md">
+        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-3">
             <BurgerMoodEmblem className="h-9 w-9 shrink-0" />
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-base font-extrabold tracking-tight text-[#F8FAFC] sm:text-lg">
-                  Burger Mood · Gestión
+                <h1 className="text-base font-extrabold tracking-tight text-ink sm:text-lg">
+                  Burger Mood · {isWaiter ? "Salón" : "Gestión"}
                 </h1>
-                <span className="rounded-md border border-navy-border bg-[#0E213B] px-2 py-0.5 text-[11px] font-semibold text-celeste-soft">
+                <span className="rounded-md border border-line bg-surface px-2 py-0.5 text-xs font-semibold text-ink-soft">
                   {mode === "supabase" ? "En línea" : "Local"}
                 </span>
               </div>
-              <p className="text-xs text-celeste-soft tabular-nums">
+              <p className="text-xs text-ink-soft tabular-nums">
                 Envíos por zona desde {formatARS(minZonePrice)} · {settings.pickup_address}
               </p>
             </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {!isWaiter && (
+              <>
             <button
               type="button"
               onClick={handleToggleStoreOpen}
-              className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition ${
+              className={`inline-flex items-center gap-2 rounded-xl border px-3.5 py-2 text-xs font-extrabold transition min-h-11 ${
                 storeOpen.open
-                  ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200 hover:bg-emerald-500/25"
-                  : "border-red-400/50 bg-red-500/15 text-red-200 hover:bg-red-500/25"
+                  ? "border-done bg-done-tint text-done hover:bg-done-tint"
+                  : "border-danger bg-danger-tint text-danger hover:bg-danger-tint"
               }`}
             >
               <span
                 className={`h-2.5 w-2.5 rounded-full ${
-                  storeOpen.open ? "bg-emerald-400" : "bg-red-400"
+                  storeOpen.open ? "bg-done" : "bg-danger"
                 }`}
               />
               {storeOpen.open ? "Local Abierto" : "Local Cerrado"}
@@ -990,13 +1030,13 @@ export function AdminClient({ initialState }: AdminClientProps) {
                   type="button"
                   onClick={handleBackToSchedule}
                   title="Volver a abrir y cerrar según el horario"
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/50 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-200 transition hover:bg-amber-500/20"
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-warn bg-warn-tint px-3 py-2 text-xs font-bold text-warn transition hover:bg-warn-tint min-h-11"
                 >
                   <Clock className="h-3.5 w-3.5" />
                   Manual hasta {storeOpen.nextChangeAt ? formatTimeAR(storeOpen.nextChangeAt) : "…"} · Volver a automático
                 </button>
               ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-xl border border-celeste/35 bg-celeste/10 px-3 py-2 text-xs font-bold text-celeste">
+                <span className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-orange-tint px-3 py-2 text-xs font-bold text-orange-deep">
                   <Clock className="h-3.5 w-3.5" />
                   Automático
                   {storeOpen.nextChangeAt
@@ -1006,17 +1046,19 @@ export function AdminClient({ initialState }: AdminClientProps) {
               ))}
 
             <WspModeMenu />
+              </>
+            )}
 
             <button
               type="button"
               onClick={() => setSoundEnabled((s) => !s)}
               aria-label={soundEnabled ? "Silenciar alertas" : "Activar sonido de alertas"}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-navy-border bg-[#0E213B] px-3 py-2 text-xs font-bold text-celeste-soft hover:border-celeste hover:text-[#F8FAFC]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-2 text-xs font-bold text-ink-soft hover:border-line-strong hover:text-ink min-h-11 min-w-11 justify-center"
             >
               {soundEnabled ? (
-                <Bell className="h-4 w-4 text-gold" />
+                <Bell className="h-4 w-4 text-orange-deep" />
               ) : (
-                <BellOff className="h-4 w-4 text-celeste-soft" />
+                <BellOff className="h-4 w-4 text-ink-soft" />
               )}
               <span className="hidden sm:inline">{soundEnabled ? "Sonido ON" : "Silencio"}</span>
             </button>
@@ -1026,7 +1068,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
               onClick={() => setReportDialog({ open: true })}
               aria-label="Reportar un problema"
               title="Reportar un problema"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-navy-border bg-[#0E213B] p-2 text-xs font-bold text-celeste-soft hover:border-celeste hover:text-[#F8FAFC]"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface p-2 text-xs font-bold text-ink-soft hover:border-line-strong hover:text-ink min-h-11 min-w-11"
             >
               <LifeBuoy className="h-4 w-4" />
               <span className="hidden md:inline">Reportar problema</span>
@@ -1037,7 +1079,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
               onClick={() => void handleLogout()}
               aria-label="Cerrar sesión"
               title="Cerrar sesión"
-              className="inline-flex items-center justify-center rounded-xl border border-navy-border bg-[#0E213B] p-2 text-celeste-soft hover:border-celeste hover:text-[#F8FAFC]"
+              className="inline-flex items-center justify-center rounded-xl border border-line bg-surface p-2 text-ink-soft hover:border-line-strong hover:text-ink min-h-11 min-w-11"
             >
               <LogOut className="h-4 w-4" />
             </button>
@@ -1045,16 +1087,16 @@ export function AdminClient({ initialState }: AdminClientProps) {
             <Link
               href="/"
               target="_blank"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-celeste/40 bg-celeste/15 px-3 py-2 text-xs font-extrabold text-[#F8FAFC] hover:bg-celeste/25"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-orange-tint px-3 py-2 text-xs font-extrabold text-ink hover:bg-orange-tint min-h-11"
             >
-              <ExternalLink className="h-3.5 w-3.5 text-celeste" />
+              <ExternalLink className="h-3.5 w-3.5 text-orange-deep" />
               <span>Abrir Tienda</span>
             </Link>
           </div>
         </div>
 
         {/* Navegación por secciones: Ganancias y Configuración alineadas a la derecha */}
-        <div className="mx-auto max-w-[1520px] border-t border-navy-border/60 px-4">
+        <div className="mx-auto max-w-[1280px] border-t border-line px-4">
           <nav
             aria-label="Secciones de gestión"
             className="flex w-full flex-wrap items-center gap-1"
@@ -1062,85 +1104,114 @@ export function AdminClient({ initialState }: AdminClientProps) {
             <div className="flex flex-wrap items-center gap-1">
               <button
                 type="button"
+                aria-current={activeTab === "orders" ? "page" : undefined}
                 onClick={() => setActiveTab("orders")}
-                className={`inline-flex items-center gap-2 border-b-2 px-3 py-2.5 text-xs font-bold transition tabular-nums ${
+                className={`inline-flex min-h-11 items-center gap-2 border-b-[3px] px-3 text-sm font-bold tabular-nums transition-colors ${
                   activeTab === "orders"
-                    ? "border-gold text-[#F8FAFC]"
-                    : "border-transparent text-celeste-soft hover:text-[#F8FAFC]"
+                    ? "border-orange-deep text-ink"
+                    : "border-transparent text-ink-soft hover:text-ink"
                 }`}
               >
-                <ChefHat className="h-3.5 w-3.5" />
+                <ChefHat className="h-4 w-4" />
                 Pedidos ({activeOrdersCount})
               </button>
               <button
                 type="button"
-                onClick={() => setActiveTab("menu")}
-                className={`inline-flex items-center gap-2 border-b-2 px-3 py-2.5 text-xs font-bold transition ${
-                  activeTab === "menu"
-                    ? "border-gold text-[#F8FAFC]"
-                    : "border-transparent text-celeste-soft hover:text-[#F8FAFC]"
+                aria-current={activeTab === "tables" ? "page" : undefined}
+                onClick={() => setActiveTab("tables")}
+                className={`inline-flex min-h-11 items-center gap-2 border-b-[3px] px-3 text-sm font-bold tabular-nums transition-colors ${
+                  activeTab === "tables"
+                    ? "border-orange-deep text-ink"
+                    : "border-transparent text-ink-soft hover:text-ink"
                 }`}
               >
-                <UtensilsCrossed className="h-3.5 w-3.5" />
-                Carta y Precios
+                <Armchair className="h-4 w-4" />
+                Mesas ({tableSessions.filter(isSessionActive).length})
               </button>
-            </div>
-
-            <div className="ml-auto flex flex-wrap items-center gap-1">
+              {!isWaiter && (
               <button
                 type="button"
-                onClick={() => setActiveTab("earnings")}
-                className={`inline-flex items-center gap-2 border-b-2 px-3 py-2.5 text-xs font-bold transition ${
-                  activeTab === "earnings"
-                    ? "border-gold text-[#F8FAFC]"
-                    : "border-transparent text-celeste-soft hover:text-[#F8FAFC]"
+                aria-current={activeTab === "menu" ? "page" : undefined}
+                onClick={() => setActiveTab("menu")}
+                className={`inline-flex min-h-11 items-center gap-2 border-b-[3px] px-3 text-sm font-bold tabular-nums transition-colors ${
+                  activeTab === "menu"
+                    ? "border-orange-deep text-ink"
+                    : "border-transparent text-ink-soft hover:text-ink"
                 }`}
               >
-                <TrendingUp className="h-3.5 w-3.5" />
+                <UtensilsCrossed className="h-4 w-4" />
+                Carta y Precios
+              </button>
+              )}
+            </div>
+
+            {!isWaiter && (
+              <div className="ml-auto flex flex-wrap items-center gap-1">
+              <button
+                type="button"
+                aria-current={activeTab === "earnings" ? "page" : undefined}
+                onClick={() => setActiveTab("earnings")}
+                className={`inline-flex min-h-11 items-center gap-2 border-b-[3px] px-3 text-sm font-bold tabular-nums transition-colors ${
+                  activeTab === "earnings"
+                    ? "border-orange-deep text-ink"
+                    : "border-transparent text-ink-soft hover:text-ink"
+                }`}
+              >
+                <TrendingUp className="h-4 w-4" />
                 Ganancias
               </button>
               <button
                 type="button"
+                aria-current={activeTab === "settings" ? "page" : undefined}
                 onClick={() => setActiveTab("settings")}
-                className={`inline-flex items-center gap-2 border-b-2 px-3 py-2.5 text-xs font-bold transition ${
+                className={`inline-flex min-h-11 items-center gap-2 border-b-[3px] px-3 text-sm font-bold tabular-nums transition-colors ${
                   activeTab === "settings"
-                    ? "border-gold text-[#F8FAFC]"
-                    : "border-transparent text-celeste-soft hover:text-[#F8FAFC]"
+                    ? "border-orange-deep text-ink"
+                    : "border-transparent text-ink-soft hover:text-ink"
                 }`}
               >
-                <Settings className="h-3.5 w-3.5" />
+                <Settings className="h-4 w-4" />
                 Configuración
               </button>
-            </div>
+              </div>
+            )}
           </nav>
         </div>
       </header>
 
-      <main className="mx-auto max-w-[1520px] px-4 py-5">
+      <main className="mx-auto max-w-[1280px] px-4 py-5">
         {activeTab === "orders" && (
           <div className="space-y-4">
             {/* Barra operativa de Pedidos (buscador + pedido mostrador) */}
             <div className="flex flex-wrap items-center justify-between gap-2.5">
               <div className="relative min-w-[220px] flex-1 sm:max-w-xs">
-                <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-celeste-soft" />
+                <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-ink-soft" />
                 <input
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Buscar #CB, cliente, zona o calle..."
-                  className="w-full rounded-xl border border-navy-border bg-[#0E213B] py-2 pl-9 pr-3 text-xs text-[#F8FAFC] placeholder:text-celeste-soft/60 focus:border-celeste focus:outline-none"
+                  placeholder={`Buscar #${ORDER_CODE_PREFIX}, cliente, zona o calle…`}
+                  className="w-full rounded-xl border border-line-strong bg-surface py-2 pl-9 pr-3 text-xs text-ink placeholder:text-ink-muted focus:border-line-strong min-h-11 "
                 />
               </div>
 
-              <button
-                type="button"
-                onClick={() => setPosOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-gold px-4 py-2 text-xs font-extrabold text-navy-deep transition hover:bg-gold-hover"
-              >
-                <Plus className="h-4 w-4" />
-                Pedido mostrador
-              </button>
+              {!isWaiter && (
+                <button
+                  type="button"
+                  onClick={() => setPosOpen(true)}
+                  className="mood-btn min-h-11 text-sm"
+                >
+                  <Plus className="h-4 w-4" />
+                  Pedido mostrador
+                </button>
+              )}
             </div>
+
+            {tableError && (
+              <p role="alert" className="mood-error">
+                {tableError}
+              </p>
+            )}
 
             <UndoBanner
               message={
@@ -1153,14 +1224,14 @@ export function AdminClient({ initialState }: AdminClientProps) {
             />
 
             {/* Selector mobile de columna */}
-            <div className="grid grid-cols-4 gap-1 rounded-xl border border-navy-border bg-[#0E213B] p-1 lg:hidden">
+            <div className="grid grid-cols-4 gap-1 rounded-xl border border-line bg-surface p-1 lg:hidden">
               <button
                 type="button"
                 onClick={() => setMobileColumn("pending_wsp")}
-                className={`rounded-lg py-2 text-[11px] font-bold tabular-nums ${
+                className={`rounded-lg py-2 text-xs font-bold tabular-nums min-h-11 ${
                   mobileColumn === "pending_wsp"
-                    ? "bg-amber-400 text-navy-deep"
-                    : "text-celeste-soft"
+                    ? "bg-ink text-surface"
+                    : "text-ink-soft"
                 }`}
               >
                 Pend. ({pendingOrders.length})
@@ -1168,10 +1239,10 @@ export function AdminClient({ initialState }: AdminClientProps) {
               <button
                 type="button"
                 onClick={() => setMobileColumn("preparing")}
-                className={`rounded-lg py-2 text-[11px] font-bold tabular-nums ${
+                className={`rounded-lg py-2 text-xs font-bold tabular-nums min-h-11 ${
                   mobileColumn === "preparing"
-                    ? "bg-celeste text-navy-deep"
-                    : "text-celeste-soft"
+                    ? "bg-ink text-surface"
+                    : "text-ink-soft"
                 }`}
               >
                 Cocina ({preparingOrders.length})
@@ -1179,10 +1250,10 @@ export function AdminClient({ initialState }: AdminClientProps) {
               <button
                 type="button"
                 onClick={() => setMobileColumn("delivering")}
-                className={`rounded-lg py-2 text-[11px] font-bold tabular-nums ${
+                className={`rounded-lg py-2 text-xs font-bold tabular-nums min-h-11 ${
                   mobileColumn === "delivering"
-                    ? "bg-sky-300 text-navy-deep"
-                    : "text-celeste-soft"
+                    ? "bg-ink text-surface"
+                    : "text-ink-soft"
                 }`}
               >
                 Reparto ({deliveringOrders.length})
@@ -1190,10 +1261,10 @@ export function AdminClient({ initialState }: AdminClientProps) {
               <button
                 type="button"
                 onClick={() => setMobileColumn("completed")}
-                className={`rounded-lg py-2 text-[11px] font-bold tabular-nums ${
+                className={`rounded-lg py-2 text-xs font-bold tabular-nums min-h-11 ${
                   mobileColumn === "completed"
-                    ? "bg-emerald-400 text-navy-deep"
-                    : "text-celeste-soft"
+                    ? "bg-ink text-surface"
+                    : "text-ink-soft"
                 }`}
               >
                 Entreg. ({readyPickupOrders.length + completedOrders.length})
@@ -1204,18 +1275,18 @@ export function AdminClient({ initialState }: AdminClientProps) {
             <div className="grid gap-3.5 lg:grid-cols-4">
               {/* Columna 1: Pendiente WSP/MOSTRADOR (FIFO #1..#N) */}
               <section
-                className={`rounded-lg border border-navy-border bg-[#071426] p-3 ${
+                className={`rounded-lg border border-line bg-paper p-3 ${
                   mobileColumn !== "pending_wsp" ? "hidden lg:block" : ""
                 }`}
               >
-                <div className="mb-3 flex items-center justify-between gap-2 border-b border-navy-border pb-2">
-                  <h2 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#F8FAFC]">
-                    <span className="h-2 w-2 rounded-full bg-amber-400" />
+                <div className="mb-3 flex items-center justify-between gap-2 border-b border-line pb-2">
+                  <h2 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-ink">
+                    <span className="h-2 w-2 rounded-full bg-amber" />
                     Pendiente WSP/MOSTRADOR
                   </h2>
                   <div className="flex items-center gap-1.5">
                     <ExpandAllToggle ids={pendingOrders.map((o) => o.id)} />
-                    <span className="text-xs font-bold text-celeste-soft tabular-nums">
+                    <span className="text-xs font-bold text-ink-soft tabular-nums">
                       {pendingOrders.length}
                     </span>
                   </div>
@@ -1247,6 +1318,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
                         onReport={() => setReportDialog({ open: true, orderCode: order.code })}
                         onDelete={() => setDeletingOrder(order)}
                         onPrint={() => setTicketOrder(order)}
+                        readOnly={isWaiter}
                       />
                     ))
                   )}
@@ -1255,23 +1327,23 @@ export function AdminClient({ initialState }: AdminClientProps) {
 
               {/* Columna 2: En preparación */}
               <section
-                className={`rounded-lg border border-navy-border bg-[#071426] p-3 ${
+                className={`rounded-lg border border-line bg-paper p-3 ${
                   mobileColumn !== "preparing" ? "hidden lg:block" : ""
                 }`}
               >
-                <div className="mb-3 flex items-center justify-between gap-2 border-b border-navy-border pb-2">
-                  <h2 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#F8FAFC]">
-                    <span className="h-2 w-2 rounded-full bg-celeste" />
+                <div className="mb-3 flex items-center justify-between gap-2 border-b border-line pb-2">
+                  <h2 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-ink">
+                    <span className="h-2 w-2 rounded-full bg-orange-deep" />
                     En preparación
                   </h2>
                   <div className="flex items-center gap-1.5">
                     <ExpandAllToggle ids={preparingOrders.map((o) => o.id)} />
                     {preparingPatties > 0 && (
-                      <span className="rounded border border-celeste/40 bg-celeste/15 px-2 py-0.5 text-[11px] font-extrabold text-celeste tabular-nums">
+                      <span className="rounded border border-line-strong bg-orange-tint px-2 py-0.5 text-xs font-extrabold text-orange-deep tabular-nums">
                         {preparingPatties} med. en plancha
                       </span>
                     )}
-                    <span className="text-xs font-bold text-celeste-soft tabular-nums">
+                    <span className="text-xs font-bold text-ink-soft tabular-nums">
                       {preparingOrders.length}
                     </span>
                   </div>
@@ -1281,7 +1353,16 @@ export function AdminClient({ initialState }: AdminClientProps) {
                   {preparingOrders.length === 0 ? (
                     <EmptyColumn text="La plancha está libre." />
                   ) : (
-                    preparingOrders.map((order) => (
+                    preparingOrders.map((order) =>
+                      order.source === "table" ? (
+                      <RoundOrderCard
+                        key={order.id}
+                        order={order}
+                        busy={busyOrderCode === order.code}
+                        onServe={isWaiter ? undefined : () => void handleServeRound(order)}
+                        onPrint={() => setTicketOrder(order)}
+                      />
+                      ) : (
                       <OrderCard
                         key={order.id}
                         order={order}
@@ -1312,26 +1393,28 @@ export function AdminClient({ initialState }: AdminClientProps) {
                         onReport={() => setReportDialog({ open: true, orderCode: order.code })}
                         onDelete={() => setDeletingOrder(order)}
                         onPrint={() => setTicketOrder(order)}
+                        readOnly={isWaiter}
                       />
-                    ))
+                      )
+                    )
                   )}
                 </div>
               </section>
 
               {/* Columna 3: En reparto (exclusiva Delivery) */}
               <section
-                className={`rounded-lg border border-navy-border bg-[#071426] p-3 ${
+                className={`rounded-lg border border-line bg-paper p-3 ${
                   mobileColumn !== "delivering" ? "hidden lg:block" : ""
                 }`}
               >
-                <div className="mb-3 flex items-center justify-between border-b border-navy-border pb-2">
-                  <h2 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#F8FAFC]">
-                    <span className="h-2 w-2 rounded-full bg-sky-300" />
+                <div className="mb-3 flex items-center justify-between border-b border-line pb-2">
+                  <h2 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-ink">
+                    <span className="h-2 w-2 rounded-full bg-info" />
                     En reparto
                   </h2>
                   <div className="flex items-center gap-1.5">
                     <ExpandAllToggle ids={deliveringOrders.map((o) => o.id)} />
-                    <span className="text-xs font-bold text-celeste-soft tabular-nums">
+                    <span className="text-xs font-bold text-ink-soft tabular-nums">
                       {deliveringOrders.length}
                     </span>
                   </div>
@@ -1355,6 +1438,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
                         onReport={() => setReportDialog({ open: true, orderCode: order.code })}
                         onDelete={() => setDeletingOrder(order)}
                         onPrint={() => setTicketOrder(order)}
+                        readOnly={isWaiter}
                       />
                     ))
                   )}
@@ -1363,48 +1447,48 @@ export function AdminClient({ initialState }: AdminClientProps) {
 
               {/* Columna 4: Por entregar en local + Entregado */}
               <section
-                className={`rounded-lg border border-navy-border bg-[#071426] p-3 ${
+                className={`rounded-lg border border-line bg-paper p-3 ${
                   mobileColumn !== "completed" ? "hidden lg:block" : ""
                 }`}
               >
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-navy-border pb-2">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-[#F8FAFC]">
-                      <span className="h-2 w-2 rounded-full bg-emerald-400" />
+                    <h2 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-ink">
+                      <span className="h-2 w-2 rounded-full bg-done" />
                       Entregado
                     </h2>
-                    <span className="text-xs font-bold text-celeste-soft tabular-nums">
+                    <span className="text-xs font-bold text-ink-soft tabular-nums">
                       {completedOrders.length}
                     </span>
                     <ExpandAllToggle ids={[...readyPickupOrders, ...completedOrders].map((o) => o.id)} />
                     {readyPickupOrders.length > 0 && (
-                      <span className="rounded border border-amber-400/45 bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-extrabold text-amber-200 tabular-nums">
+                      <span className="rounded border border-warn bg-warn-tint px-1.5 py-0.5 text-xs font-extrabold text-warn tabular-nums">
                         {readyPickupOrders.length} por entregar
                       </span>
                     )}
                   </div>
 
-                  <button
+                  {!isWaiter && <button
                     type="button"
-                    disabled={unclosedDeliveredOrders.length === 0}
+                    disabled={cash.count === 0}
                     onClick={() => setCloseCashOpen(true)}
-                    title="Cerrar caja con los pedidos entregados acumulados"
-                    className="inline-flex items-center gap-1.5 rounded-md bg-gold px-2.5 py-1 text-[11px] font-extrabold text-navy-deep transition hover:bg-gold-hover disabled:cursor-not-allowed disabled:opacity-45 tabular-nums"
+                    title="Cerrar caja con los pedidos entregados y las mesas cobradas"
+                    className="inline-flex items-center gap-1.5 rounded-md bg-orange px-2.5 py-1 text-xs font-extrabold text-ink transition hover:bg-orange-hover disabled:cursor-not-allowed disabled:opacity-45 tabular-nums min-h-11"
                   >
                     <Wallet className="h-3.5 w-3.5" />
-                    Cerrar caja · {formatARS(unclosedTotal)}
-                  </button>
+                    Cerrar caja · {formatARS(cash.total)}
+                  </button>}
                 </div>
 
                 <div className="space-y-3 lg:max-h-[65vh] lg:overflow-y-auto lg:pr-1">
                   {readyPickupOrders.length > 0 && (
-                    <div className="space-y-2 rounded-lg border-[3px] border-amber-400/45 bg-amber-500/10 p-2.5">
-                      <div className="flex items-center justify-between gap-2 border-b border-amber-400/25 pb-1.5">
-                        <span className="flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider text-amber-200">
-                          <Store className="h-3.5 w-3.5 text-amber-300" />
+                    <div className="space-y-2 rounded-lg border-[3px] border-warn bg-warn-tint p-2.5">
+                      <div className="flex items-center justify-between gap-2 border-b border-warn pb-1.5">
+                        <span className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-warn">
+                          <Store className="h-3.5 w-3.5 text-warn" />
                           Por entregar en local
                         </span>
-                        <span className="rounded bg-amber-400 px-1.5 py-0.5 font-mono text-[11px] font-extrabold text-navy-deep tabular-nums">
+                        <span className="rounded bg-amber px-1.5 py-0.5 font-mono text-xs font-extrabold text-ink tabular-nums">
                           {readyPickupOrders.length}
                         </span>
                       </div>
@@ -1424,6 +1508,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
                             onReport={() => setReportDialog({ open: true, orderCode: order.code })}
                             onDelete={() => setDeletingOrder(order)}
                             onPrint={() => setTicketOrder(order)}
+                            readOnly={isWaiter}
                           />
                         ))}
                       </div>
@@ -1431,11 +1516,11 @@ export function AdminClient({ initialState }: AdminClientProps) {
                   )}
 
                   {readyPickupOrders.length > 0 && (
-                    <div className="flex items-center justify-between border-t border-navy-border pt-2">
-                      <span className="text-[11px] font-extrabold uppercase tracking-wider text-emerald-300">
+                    <div className="flex items-center justify-between border-t border-line pt-2">
+                      <span className="text-xs font-extrabold uppercase tracking-wider text-done">
                         Entregados
                       </span>
-                      <span className="text-[11px] font-bold text-celeste-soft tabular-nums">
+                      <span className="text-xs font-bold text-ink-soft tabular-nums">
                         {completedOrders.length}
                       </span>
                     </div>
@@ -1472,6 +1557,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
                           onReport={() => setReportDialog({ open: true, orderCode: order.code })}
                           onDelete={() => setDeletingOrder(order)}
                           onPrint={() => setTicketOrder(order)}
+                          readOnly={isWaiter}
                         />
                       ))}
                     </div>
@@ -1482,10 +1568,22 @@ export function AdminClient({ initialState }: AdminClientProps) {
           </div>
         )}
 
+        {activeTab === "tables" && (
+          <TablesPanel
+            settings={settings}
+            sessions={tableSessions}
+            orders={orders}
+            products={products}
+            onRefresh={refresh}
+            onUnauthorized={handleUnauthorized}
+          />
+        )}
+
         {activeTab === "menu" && (
           <MenuEditor
             products={products}
             categories={categories}
+            addons={settings.addons ?? []}
             onSaved={() => void refresh()}
             onUnauthorized={handleUnauthorized}
           />
@@ -1496,13 +1594,14 @@ export function AdminClient({ initialState }: AdminClientProps) {
             orders={orders}
             products={products}
             closures={cash_closures}
+            sessions={tableSessions}
             onRequestCloseCash={() => setCloseCashOpen(true)}
             onPrintOrder={(ord) => setTicketOrder(ord)}
           />
         )}
 
         {activeTab === "settings" && (
-          <div className="mx-auto max-w-2xl space-y-5">
+          <div className="mx-auto max-w-2xl space-y-5 pl-5 lg:max-w-4xl lg:pl-48">
             <SectionIndex
               ariaLabel="Secciones de configuración"
               items={[
@@ -1510,21 +1609,24 @@ export function AdminClient({ initialState }: AdminClientProps) {
                 { id: "cfg-zonas", label: "Zonas y valores de envío" },
                 { id: "cfg-local", label: "Configuración del local" },
                 { id: "cfg-categorias", label: "Categorías de la carta" },
+                { id: "cfg-agregados", label: "Agregados" },
+                { id: "cfg-mesas", label: "Mesas" },
+                { id: "cfg-mozo", label: "PIN del mozo" },
               ]}
             />
             <div id="cfg-reportes">
               <ErrorReportsPanel onUnauthorized={handleUnauthorized} />
             </div>
             {/* Gestor editable de Zonas y Valores de Envío */}
-            <section id="cfg-zonas" className="rounded-2xl border border-navy-border bg-[#0E213B] p-5">
-              <div className="flex items-center justify-between gap-2 border-b border-navy-border pb-3">
+            <section id="cfg-zonas" className="rounded-2xl border border-line bg-surface p-5">
+              <div className="flex items-center justify-between gap-2 border-b border-line pb-3">
                 <div className="flex items-center gap-2">
-                  <Truck className="h-5 w-5 text-celeste" />
+                  <Truck className="h-5 w-5 text-orange-deep" />
                   <div>
-                    <h2 className="text-lg font-extrabold text-[#F8FAFC]">
+                    <h2 className="text-lg font-extrabold text-ink">
                       Zonas y tarifas de envío
                     </h2>
-                    <p className="text-xs text-celeste-soft">
+                    <p className="text-xs text-ink-soft">
                       Aparecen en el checkout del cliente y en la carga rápida del gestor.
                     </p>
                   </div>
@@ -1546,7 +1648,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
                   {zonesDraft.map((zone, index) => (
                     <div
                       key={zone.id}
-                      className="grid items-center gap-2 rounded-xl border border-navy-border bg-[#071426] p-2.5 sm:grid-cols-[auto,1fr,130px,auto]"
+                      className="grid items-center gap-2 rounded-xl border border-line bg-paper p-2.5 sm:grid-cols-[auto,1fr,130px,auto]"
                     >
                       <div className="flex items-center gap-1 sm:flex-col">
                         <button
@@ -1554,7 +1656,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
                           disabled={index === 0}
                           onClick={() => handleMoveZone(index, -1)}
                           aria-label={`Subir ${zone.name}`}
-                          className="flex h-6 w-6 items-center justify-center rounded border border-navy-border bg-[#0E213B] text-celeste-soft hover:border-celeste hover:text-[#F8FAFC] disabled:opacity-30"
+                          className="flex h-11 w-11 items-center justify-center rounded border border-line bg-surface text-ink-soft hover:border-line-strong hover:text-ink disabled:opacity-30"
                         >
                           <ArrowUp className="h-3.5 w-3.5" />
                         </button>
@@ -1563,7 +1665,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
                           disabled={index === zonesDraft.length - 1}
                           onClick={() => handleMoveZone(index, 1)}
                           aria-label={`Bajar ${zone.name}`}
-                          className="flex h-6 w-6 items-center justify-center rounded border border-navy-border bg-[#0E213B] text-celeste-soft hover:border-celeste hover:text-[#F8FAFC] disabled:opacity-30"
+                          className="flex h-11 w-11 items-center justify-center rounded border border-line bg-surface text-ink-soft hover:border-line-strong hover:text-ink disabled:opacity-30"
                         >
                           <ArrowDown className="h-3.5 w-3.5" />
                         </button>
@@ -1575,7 +1677,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
                         value={zone.name}
                         onChange={(e) => handleUpdateZoneField(index, "name", e.target.value)}
                         placeholder="Nombre de la zona"
-                        className="w-full rounded-lg border border-navy-border bg-[#0E213B] px-3 py-2 text-xs font-bold text-[#F8FAFC] focus:border-celeste focus:outline-none"
+                        className="w-full rounded-lg border border-line-strong bg-surface px-3 py-2 text-xs font-bold text-ink focus:border-line-strong min-h-11 "
                       />
 
                       <input
@@ -1588,7 +1690,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
                           handleUpdateZoneField(index, "priceInput", e.target.value)
                         }
                         placeholder="0"
-                        className="w-full rounded-lg border border-navy-border bg-[#0E213B] px-3 py-2 font-mono text-xs font-extrabold text-gold focus:border-celeste focus:outline-none tabular-nums"
+                        className="w-full rounded-lg border border-line-strong bg-surface px-3 py-2 font-mono text-xs font-extrabold text-orange-deep focus:border-line-strong  tabular-nums min-h-11"
                       />
 
                       <button
@@ -1596,7 +1698,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
                         disabled={zonesDraft.length <= 1}
                         onClick={() => handleRemoveZone(index)}
                         aria-label={`Eliminar zona ${zone.name}`}
-                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-navy-border bg-[#0E213B] text-celeste-soft transition hover:border-red-400/60 hover:text-red-300 disabled:opacity-30"
+                        className="flex h-11 w-11 items-center justify-center rounded-lg border border-line bg-surface text-ink-soft transition hover:border-danger hover:text-danger disabled:opacity-30"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -1605,14 +1707,14 @@ export function AdminClient({ initialState }: AdminClientProps) {
                 </div>
 
                 {/* Agregar nueva zona */}
-                <div className="grid gap-2 border-t border-navy-border pt-3 sm:grid-cols-[1fr,130px,auto]">
+                <div className="grid gap-2 border-t border-line pt-3 sm:grid-cols-[1fr,130px,auto]">
                   <input
                     type="text"
                     maxLength={60}
                     value={newZoneName}
                     onChange={(e) => setNewZoneName(e.target.value)}
                     placeholder="Nueva zona (ej: Santa Fe Sur)"
-                    className="rounded-xl border border-navy-border bg-[#071426] px-3 py-2 text-xs text-[#F8FAFC] placeholder:text-celeste-soft/50 focus:border-celeste focus:outline-none"
+                    className="rounded-xl border border-line-strong bg-white px-3 py-2 text-xs text-ink placeholder:text-ink-muted focus:border-line-strong min-h-11 "
                   />
                   <input
                     type="number"
@@ -1621,13 +1723,13 @@ export function AdminClient({ initialState }: AdminClientProps) {
                     value={newZonePrice}
                     onChange={(e) => setNewZonePrice(e.target.value)}
                     placeholder="Precio ARS"
-                    className="rounded-xl border border-navy-border bg-[#071426] px-3 py-2 font-mono text-xs font-bold text-gold placeholder:text-celeste-soft/50 focus:border-celeste focus:outline-none tabular-nums"
+                    className="rounded-xl border border-line-strong bg-white px-3 py-2 font-mono text-xs font-bold text-orange-deep placeholder:text-ink-muted focus:border-line-strong  tabular-nums min-h-11"
                   />
                   <button
                     type="button"
                     disabled={!newZoneName.trim() || zonesBusy}
                     onClick={handleAddZone}
-                    className="inline-flex items-center justify-center gap-1 rounded-xl border border-celeste/40 bg-navy-elevated px-3.5 py-2 text-xs font-extrabold text-[#F8FAFC] hover:bg-gold hover:text-navy-deep hover:border-gold disabled:opacity-45"
+                    className="inline-flex items-center justify-center gap-1 rounded-xl border border-line-strong bg-sunken px-3.5 py-2 text-xs font-extrabold text-ink hover:bg-orange hover:text-ink hover:border-line-strong disabled:opacity-45 min-h-11"
                   >
                     <Plus className="h-3.5 w-3.5" />
                     Agregar zona
@@ -1635,7 +1737,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
                 </div>
 
                 {zonesError && (
-                  <p className="rounded-xl border border-red-400/50 bg-red-950/60 p-3 text-xs font-semibold text-red-100">
+                  <p className="rounded-xl border border-danger bg-danger-tint p-3 text-xs font-semibold text-danger">
                     {zonesError}
                   </p>
                 )}
@@ -1645,12 +1747,12 @@ export function AdminClient({ initialState }: AdminClientProps) {
                     type="button"
                     disabled={zonesBusy}
                     onClick={() => void persistZonesList(zonesDraft)}
-                    className="rounded-xl bg-gold px-4 py-2.5 text-xs font-extrabold text-navy-deep hover:bg-gold-hover disabled:opacity-50"
+                    className="rounded-xl bg-orange px-4 py-2.5 text-xs font-extrabold text-ink hover:bg-orange-hover disabled:opacity-50 min-h-11"
                   >
                     {zonesBusy ? "Guardando zonas..." : "Guardar zonas de envío"}
                   </button>
                   {zonesSaved && (
-                    <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-300">
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-done">
                       <Check className="h-4 w-4" />
                       Zonas actualizadas
                     </span>
@@ -1660,10 +1762,10 @@ export function AdminClient({ initialState }: AdminClientProps) {
             </section>
 
             {/* Configuración general del local */}
-            <section id="cfg-local" className="rounded-2xl border border-navy-border bg-[#0E213B] p-5">
-              <div className="flex items-center gap-2 border-b border-navy-border pb-3">
-                <SlidersHorizontal className="h-5 w-5 text-celeste" />
-                <h2 className="text-lg font-extrabold text-[#F8FAFC]">
+            <section id="cfg-local" className="rounded-2xl border border-line bg-surface p-5">
+              <div className="flex items-center gap-2 border-b border-line pb-3">
+                <SlidersHorizontal className="h-5 w-5 text-orange-deep" />
+                <h2 className="text-lg font-extrabold text-ink">
                   Configuración del local
                 </h2>
               </div>
@@ -1673,7 +1775,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
                   <div>
                     <label
                       htmlFor="cfg-burgers-title"
-                      className="mb-1 block text-xs font-bold text-celeste-soft"
+                      className="mb-1 block text-xs font-bold text-ink-soft"
                     >
                       Título de sección Hamburguesas en tienda
                     </label>
@@ -1687,14 +1789,14 @@ export function AdminClient({ initialState }: AdminClientProps) {
                         setBurgersTitleInput(e.target.value);
                       }}
                       placeholder="Ej: Hamburguesas"
-                      className="w-full rounded-xl border border-navy-border bg-[#071426] px-3.5 py-2.5 text-sm text-[#F8FAFC] focus:border-celeste focus:outline-none"
+                      className="w-full rounded-xl border border-line-strong bg-white px-3.5 py-2.5 text-sm text-ink focus:border-line-strong min-h-11 "
                     />
                   </div>
 
                   <div>
                     <label
                       htmlFor="cfg-wsp"
-                      className="mb-1 block text-xs font-bold text-celeste-soft"
+                      className="mb-1 block text-xs font-bold text-ink-soft"
                     >
                       Número WhatsApp receptor (sin +)
                     </label>
@@ -1706,14 +1808,14 @@ export function AdminClient({ initialState }: AdminClientProps) {
                         settingsDirtyRef.current = true;
                         setWhatsappInput(e.target.value);
                       }}
-                      className="w-full rounded-xl border border-navy-border bg-[#071426] px-3.5 py-2.5 font-mono text-sm text-[#F8FAFC] focus:border-celeste focus:outline-none"
+                      className="w-full rounded-xl border border-line-strong bg-white px-3.5 py-2.5 font-mono text-sm text-ink focus:border-line-strong min-h-11 "
                     />
                   </div>
 
                   <div>
                     <label
                       htmlFor="cfg-alias"
-                      className="mb-1 block text-xs font-bold text-celeste-soft"
+                      className="mb-1 block text-xs font-bold text-ink-soft"
                     >
                       Alias de Transferencia
                     </label>
@@ -1725,7 +1827,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
                         settingsDirtyRef.current = true;
                         setAliasInput(e.target.value);
                       }}
-                      className="w-full rounded-xl border border-navy-border bg-[#071426] px-3.5 py-2.5 font-mono text-sm text-[#F8FAFC] focus:border-celeste focus:outline-none"
+                      className="w-full rounded-xl border border-line-strong bg-white px-3.5 py-2.5 font-mono text-sm text-ink focus:border-line-strong min-h-11 "
                     />
                   </div>
                 </div>
@@ -1733,7 +1835,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
                 <div>
                   <label
                     htmlFor="cfg-pickup"
-                    className="mb-1 block text-xs font-bold text-celeste-soft"
+                    className="mb-1 block text-xs font-bold text-ink-soft"
                   >
                     Dirección del local (cabecera de tienda y retiro)
                   </label>
@@ -1745,14 +1847,14 @@ export function AdminClient({ initialState }: AdminClientProps) {
                       settingsDirtyRef.current = true;
                       setPickupInput(e.target.value);
                     }}
-                    className="w-full rounded-xl border border-navy-border bg-[#071426] px-3.5 py-2.5 text-sm text-[#F8FAFC] focus:border-celeste focus:outline-none"
+                    className="w-full rounded-xl border border-line-strong bg-white px-3.5 py-2.5 text-sm text-ink focus:border-line-strong min-h-11 "
                   />
                 </div>
 
                 <div>
                   <label
                     htmlFor="cfg-schedule"
-                    className="mb-1 block text-xs font-bold text-celeste-soft"
+                    className="mb-1 block text-xs font-bold text-ink-soft"
                   >
                     Horarios de atención (mostrados al pie de la tienda)
                   </label>
@@ -1765,11 +1867,11 @@ export function AdminClient({ initialState }: AdminClientProps) {
                       setScheduleInput(e.target.value);
                     }}
                     placeholder="Ej: Miércoles a Domingos · 20:30 a 23:30 hs"
-                    className="w-full rounded-xl border border-navy-border bg-[#071426] px-3.5 py-2.5 text-sm text-[#F8FAFC] focus:border-celeste focus:outline-none"
+                    className="w-full rounded-xl border border-line-strong bg-white px-3.5 py-2.5 text-sm text-ink focus:border-line-strong min-h-11 "
                   />
                 </div>
 
-                <div className="rounded-xl border border-navy-border bg-[#071426] p-3.5">
+                <div className="rounded-xl border border-line bg-paper p-3.5">
                   <label className="flex cursor-pointer items-start gap-3">
                     <input
                       type="checkbox"
@@ -1778,13 +1880,13 @@ export function AdminClient({ initialState }: AdminClientProps) {
                         settingsDirtyRef.current = true;
                         setAutoScheduleInput(e.target.checked);
                       }}
-                      className="mt-0.5 h-4 w-4 accent-emerald-400"
+                      className="mt-0.5 h-4 w-4 accent-orange-deep"
                     />
                     <span>
-                      <span className="block text-sm font-extrabold text-[#F8FAFC]">
+                      <span className="block text-sm font-extrabold text-ink">
                         Abrir y cerrar el local automáticamente
                       </span>
-                      <span className="block text-xs text-celeste-soft">
+                      <span className="block text-xs text-ink-soft">
                         La tienda se abre y se cierra sola según estos horarios (hora de Argentina). El
                         botón &quot;Local Abierto/Cerrado&quot; del panel la pisa hasta el próximo cambio de horario.
                       </span>
@@ -1802,12 +1904,12 @@ export function AdminClient({ initialState }: AdminClientProps) {
                       };
                       return (
                         <div key={dow} className="flex flex-wrap items-center gap-2 text-xs">
-                          <label className="flex w-28 cursor-pointer items-center gap-2 font-bold text-[#F8FAFC]">
+                          <label className="flex w-28 cursor-pointer items-center gap-2 font-bold text-ink">
                             <input
                               type="checkbox"
                               checked={day.enabled}
                               onChange={(e) => update({ enabled: e.target.checked })}
-                              className="h-4 w-4 accent-emerald-400"
+                              className="h-4 w-4 accent-orange-deep"
                             />
                             {DAY_NAMES[dow]}
                           </label>
@@ -1818,22 +1920,22 @@ export function AdminClient({ initialState }: AdminClientProps) {
                                 aria-label={`${DAY_NAMES[dow]} apertura`}
                                 value={day.open}
                                 onChange={(e) => update({ open: e.target.value })}
-                                className="rounded-lg border border-navy-border bg-[#0E213B] px-2 py-1 font-mono text-[#F8FAFC] focus:border-celeste focus:outline-none"
+                                className="rounded-lg border border-line-strong bg-surface px-2 py-1 font-mono text-ink focus:border-line-strong min-h-11 "
                               />
-                              <span className="text-celeste-soft">a</span>
+                              <span className="text-ink-soft">a</span>
                               <input
                                 type="time"
                                 aria-label={`${DAY_NAMES[dow]} cierre`}
                                 value={day.close}
                                 onChange={(e) => update({ close: e.target.value })}
-                                className="rounded-lg border border-navy-border bg-[#0E213B] px-2 py-1 font-mono text-[#F8FAFC] focus:border-celeste focus:outline-none"
+                                className="rounded-lg border border-line-strong bg-surface px-2 py-1 font-mono text-ink focus:border-line-strong min-h-11 "
                               />
                               {day.close <= day.open && (
-                                <span className="text-[11px] text-celeste-soft">(cierra al día siguiente)</span>
+                                <span className="text-xs text-ink-soft">(cierra al día siguiente)</span>
                               )}
                             </>
                           ) : (
-                            <span className="text-celeste-soft">Cerrado</span>
+                            <span className="text-ink-soft">Cerrado</span>
                           )}
                         </div>
                       );
@@ -1846,7 +1948,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
                       settingsDirtyRef.current = true;
                       setScheduleInput(suggestScheduleLabel(weeklyInput));
                     }}
-                    className="mt-3 text-xs font-bold text-celeste underline underline-offset-2 hover:text-[#F8FAFC]"
+                    className="mt-3 text-xs font-bold text-orange-deep underline underline-offset-2 hover:text-ink min-h-11"
                   >
                     Usar estos horarios como texto de la tienda
                   </button>
@@ -1855,7 +1957,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
                 <div>
                   <label
                     htmlFor="cfg-closed-msg"
-                    className="mb-1 block text-xs font-bold text-celeste-soft"
+                    className="mb-1 block text-xs font-bold text-ink-soft"
                   >
                     Mensaje mostrado en la tienda cuando el local está cerrado
                   </label>
@@ -1868,14 +1970,14 @@ export function AdminClient({ initialState }: AdminClientProps) {
                       setClosedMessageInput(e.target.value);
                     }}
                     placeholder="Ej: Abrimos Miércoles a Domingos de 20:30 a 23:30 hs. ¡Te esperamos!"
-                    className="w-full resize-none rounded-xl border border-navy-border bg-[#071426] px-3.5 py-2.5 text-sm text-[#F8FAFC] focus:border-celeste focus:outline-none"
+                    className="w-full resize-none rounded-xl border border-line-strong bg-white px-3.5 py-2.5 text-sm text-ink focus:border-line-strong "
                   />
                 </div>
 
                 <div className="max-w-sm">
                   <label
                     htmlFor="cfg-pin"
-                    className="mb-1 block text-xs font-bold text-celeste-soft"
+                    className="mb-1 block text-xs font-bold text-ink-soft"
                   >
                     Cambiar PIN de acceso /admin (mín. 4 dígitos)
                   </label>
@@ -1889,12 +1991,12 @@ export function AdminClient({ initialState }: AdminClientProps) {
                       setPinConfigInput(e.target.value);
                     }}
                     placeholder="Dejar vacío para mantener el actual (mínimo 6 caracteres)"
-                    className="w-full rounded-xl border border-navy-border bg-[#071426] px-3.5 py-2.5 font-mono text-sm text-[#F8FAFC] placeholder:text-celeste-soft/50 focus:border-celeste focus:outline-none"
+                    className="w-full rounded-xl border border-line-strong bg-white px-3.5 py-2.5 font-mono text-sm text-ink placeholder:text-ink-muted focus:border-line-strong min-h-11 "
                   />
                 </div>
 
                 {settingsError && (
-                  <p className="rounded-xl border border-red-400/50 bg-red-950/60 p-3 text-xs font-semibold text-red-100">
+                  <p className="rounded-xl border border-danger bg-danger-tint p-3 text-xs font-semibold text-danger">
                     {settingsError}
                   </p>
                 )}
@@ -1902,12 +2004,12 @@ export function AdminClient({ initialState }: AdminClientProps) {
                 <div className="flex items-center gap-3 pt-2">
                   <button
                     type="submit"
-                    className="rounded-xl bg-gold px-5 py-2.5 text-sm font-extrabold text-navy-deep hover:bg-gold-hover"
+                    className="rounded-xl bg-orange px-5 py-2.5 text-sm font-extrabold text-ink hover:bg-orange-hover min-h-11"
                   >
                     Guardar cambios
                   </button>
                   {settingsSaved && (
-                    <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-300">
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-done">
                       <Check className="h-4 w-4" />
                       Guardado en vivo
                     </span>
@@ -1917,14 +2019,14 @@ export function AdminClient({ initialState }: AdminClientProps) {
             </section>
 
             {/* Gestor de Categorías con Deshacer */}
-            <section id="cfg-categorias" className="rounded-2xl border border-navy-border bg-[#0E213B] p-5">
-              <div className="flex items-center gap-2 border-b border-navy-border pb-3">
-                <FolderPlus className="h-5 w-5 text-celeste" />
+            <section id="cfg-categorias" className="rounded-2xl border border-line bg-surface p-5">
+              <div className="flex items-center gap-2 border-b border-line pb-3">
+                <FolderPlus className="h-5 w-5 text-orange-deep" />
                 <div>
-                  <h2 className="text-lg font-extrabold text-[#F8FAFC]">
+                  <h2 className="text-lg font-extrabold text-ink">
                     Categorías de la carta
                   </h2>
-                  <p className="text-xs text-celeste-soft">
+                  <p className="text-xs text-ink-soft">
                     Ordená las secciones con las flechas. Al quitar una categoría sus platos se conservan.
                   </p>
                 </div>
@@ -1948,7 +2050,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
                   return (
                     <div
                       key={cat.id}
-                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-navy-border bg-[#071426] px-3.5 py-2.5"
+                      className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-paper px-3.5 py-2.5"
                     >
                       <div className="flex items-center gap-2.5">
                         <div className="flex flex-col gap-1">
@@ -1958,7 +2060,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
                             onClick={() => void handleMoveCategory(index, -1)}
                             aria-label={`Subir ${cat.name}`}
                             title="Subir posición"
-                            className="flex h-6 w-6 items-center justify-center rounded border border-navy-border bg-[#0E213B] text-celeste-soft hover:border-celeste hover:text-[#F8FAFC] disabled:opacity-35"
+                            className="flex h-11 w-11 items-center justify-center rounded border border-line bg-surface text-ink-soft hover:border-line-strong hover:text-ink disabled:opacity-35"
                           >
                             <ArrowUp className="h-3.5 w-3.5" />
                           </button>
@@ -1968,7 +2070,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
                             onClick={() => void handleMoveCategory(index, 1)}
                             aria-label={`Bajar ${cat.name}`}
                             title="Bajar posición"
-                            className="flex h-6 w-6 items-center justify-center rounded border border-navy-border bg-[#0E213B] text-celeste-soft hover:border-celeste hover:text-[#F8FAFC] disabled:opacity-35"
+                            className="flex h-11 w-11 items-center justify-center rounded border border-line bg-surface text-ink-soft hover:border-line-strong hover:text-ink disabled:opacity-35"
                           >
                             <ArrowDown className="h-3.5 w-3.5" />
                           </button>
@@ -1976,19 +2078,19 @@ export function AdminClient({ initialState }: AdminClientProps) {
 
                         <div>
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="text-sm font-extrabold text-[#F8FAFC]">
+                            <span className="text-sm font-extrabold text-ink">
                               {cat.name}
                             </span>
                             {cat.is_system ? (
-                              <span className="rounded-md border border-celeste/40 bg-celeste/15 px-2 py-0.5 text-[10px] font-bold uppercase text-celeste">
+                              <span className="rounded-md border border-line-strong bg-orange-tint px-2 py-0.5 text-xs font-bold uppercase text-orange-deep">
                                 Fija
                               </span>
                             ) : null}
-                            <span className="rounded-md border border-navy-border bg-[#0E213B] px-2 py-0.5 text-[11px] font-semibold text-celeste-soft">
+                            <span className="rounded-md border border-line bg-surface px-2 py-0.5 text-xs font-semibold text-ink-soft">
                               {cat.pricing_mode === "single" ? "Precio único" : "Simple a Cuádruple"}
                             </span>
                           </div>
-                          <p className="mt-0.5 text-[11px] text-celeste-soft tabular-nums">
+                          <p className="mt-0.5 text-xs text-ink-soft tabular-nums">
                             {dishCount} {dishCount === 1 ? "plato cargado" : "platos cargados"}
                           </p>
                         </div>
@@ -2002,7 +2104,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
                                 type="button"
                                 disabled={catBusy}
                                 onClick={() => void handleDeleteCategory(cat.id)}
-                                className="rounded-lg border border-red-400/60 bg-red-500/20 px-2.5 py-1.5 text-[11px] font-extrabold text-red-100 hover:bg-red-500/30 disabled:opacity-50"
+                                className="rounded-lg border border-danger bg-danger-tint px-2.5 py-1.5 text-xs font-extrabold text-danger hover:bg-danger-tint disabled:opacity-50 min-h-11"
                               >
                                 Quitar categoría (conserva platos)
                               </button>
@@ -2010,7 +2112,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
                                 type="button"
                                 disabled={catBusy}
                                 onClick={() => setConfirmDeleteCatId(null)}
-                                className="rounded-lg border border-navy-border bg-[#0E213B] px-2.5 py-1.5 text-[11px] font-bold text-celeste-soft hover:text-[#F8FAFC]"
+                                className="rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-bold text-ink-soft hover:text-ink min-h-11"
                               >
                                 Cancelar
                               </button>
@@ -2019,7 +2121,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
                             <button
                               type="button"
                               onClick={() => setConfirmDeleteCatId(cat.id)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-navy-border bg-[#0E213B] px-2.5 py-1.5 text-xs font-bold text-celeste-soft transition hover:border-red-400/60 hover:text-red-200"
+                              className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1.5 text-xs font-bold text-ink-soft transition hover:border-danger hover:text-danger min-h-11"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                               Eliminar
@@ -2034,13 +2136,13 @@ export function AdminClient({ initialState }: AdminClientProps) {
 
               <form
                 onSubmit={handleCreateCategory}
-                className="mt-4 space-y-3 border-t border-navy-border pt-4"
+                className="mt-4 space-y-3 border-t border-line pt-4"
               >
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <label
                       htmlFor="new-cat-name"
-                      className="mb-1 block text-xs font-bold text-celeste-soft"
+                      className="mb-1 block text-xs font-bold text-ink-soft"
                     >
                       Nombre nueva categoría
                     </label>
@@ -2051,14 +2153,14 @@ export function AdminClient({ initialState }: AdminClientProps) {
                       value={newCatName}
                       onChange={(e) => setNewCatName(e.target.value)}
                       placeholder="Ej: Bebidas o Sánguches de Milanesa"
-                      className="w-full rounded-xl border border-navy-border bg-[#071426] px-3 py-2 text-sm text-[#F8FAFC] placeholder:text-celeste-soft/50 focus:border-celeste focus:outline-none"
+                      className="w-full rounded-xl border border-line-strong bg-white px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-line-strong min-h-11 "
                     />
                   </div>
 
                   <div>
                     <label
                       htmlFor="new-cat-mode"
-                      className="mb-1 block text-xs font-bold text-celeste-soft"
+                      className="mb-1 block text-xs font-bold text-ink-soft"
                     >
                       Formato de precios
                     </label>
@@ -2066,7 +2168,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
                       id="new-cat-mode"
                       value={newCatMode}
                       onChange={(e) => setNewCatMode(e.target.value as CategoryPricingMode)}
-                      className="w-full rounded-xl border border-navy-border bg-[#071426] px-3 py-2 text-sm text-[#F8FAFC] focus:border-celeste focus:outline-none"
+                      className="w-full rounded-xl border border-line-strong bg-white px-3 py-2 text-sm text-ink focus:border-line-strong min-h-11 "
                     >
                       <option value="single">Precio único (Bebidas, Sánguches, Papas)</option>
                       <option value="burgers">Por medallones: Simple a Cuádruple</option>
@@ -2075,7 +2177,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
                 </div>
 
                 {catError && (
-                  <p className="rounded-xl border border-red-400/50 bg-red-950/60 p-3 text-xs font-semibold text-red-100">
+                  <p className="rounded-xl border border-danger bg-danger-tint p-3 text-xs font-semibold text-danger">
                     {catError}
                   </p>
                 )}
@@ -2083,17 +2185,26 @@ export function AdminClient({ initialState }: AdminClientProps) {
                 <button
                   type="submit"
                   disabled={catBusy || !newCatName.trim()}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-navy-elevated px-4 py-2.5 text-xs font-extrabold text-[#F8FAFC] ring-1 ring-celeste/40 transition hover:bg-gold hover:text-navy-deep hover:ring-gold disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-sunken px-4 py-2.5 text-xs font-extrabold text-ink ring-1 ring-line-strong transition hover:bg-orange hover:text-ink hover:ring-orange-deep disabled:opacity-50 min-h-11"
                 >
                   <Plus className="h-4 w-4" />
                   {catBusy ? "Guardando..." : "Crear categoría"}
                 </button>
               </form>
             </section>
+            <div id="cfg-agregados">
+              <AddonsEditor settings={settings} onSaved={() => void refresh()} onUnauthorized={handleUnauthorized} />
+            </div>
+            <div id="cfg-mesas">
+              <TablesEditor settings={settings} onSaved={() => void refresh()} onUnauthorized={handleUnauthorized} />
+            </div>
+            <div id="cfg-mozo">
+              <WaiterPinField onSaved={() => void refresh()} onUnauthorized={handleUnauthorized} />
+            </div>
           </div>
         )}
 
-        <footer className="mt-10 border-t border-navy-border pt-4 text-center">
+        <footer className="mt-10 border-t border-line pt-4 text-center">
           <DeveloperCredit />
         </footer>
       </main>
@@ -2107,7 +2218,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
         onClose={() => setReportDialog({ open: false })}
         surface="panel"
         section={
-          { orders: "Pedidos", menu: "Carta y Precios", earnings: "Ganancias", settings: "Configuración" }[
+          { orders: "Pedidos", tables: "Mesas", menu: "Carta y Precios", earnings: "Ganancias", settings: "Configuración" }[
             activeTab
           ]
         }
@@ -2147,7 +2258,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
 
       <CloseCashDialog
         open={closeCashOpen}
-        orders={unclosedDeliveredOrders}
+        cash={cash}
         inFlight={inFlightForClosure}
         products={products}
         onClose={() => setCloseCashOpen(false)}
@@ -2164,7 +2275,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
 
 function EmptyColumn({ text }: { text: string }) {
   return (
-    <div className="rounded-xl border border-dashed border-navy-border bg-[#071426]/60 p-5 text-center text-xs leading-relaxed text-celeste-soft">
+    <div className="rounded-xl border border-dashed border-line bg-paper p-5 text-center text-xs leading-relaxed text-ink-soft">
       {text}
     </div>
   );
@@ -2181,7 +2292,7 @@ function ExpandAllToggle({ ids }: { ids: string[] }) {
       onClick={() => setCardsExpanded(ids, !allExpanded)}
       title={allExpanded ? "Contraer todas las tarjetas" : "Expandir todas las tarjetas"}
       aria-label={allExpanded ? "Contraer todas las tarjetas de la columna" : "Expandir todas las tarjetas de la columna"}
-      className="inline-flex items-center gap-1 rounded-md border border-navy-border px-1.5 py-0.5 text-[10px] font-bold text-celeste-soft transition hover:border-celeste hover:text-[#F8FAFC]"
+      className="inline-flex items-center gap-1 rounded-md border border-line px-1.5 py-0.5 text-xs font-bold text-ink-soft transition hover:border-line-strong hover:text-ink min-h-11 min-w-11 justify-center"
     >
       {allExpanded ? <ChevronsDownUp className="h-3 w-3" /> : <ChevronsUpDown className="h-3 w-3" />}
       {allExpanded ? "Contraer" : "Expandir"}
@@ -2209,7 +2320,9 @@ function OrderCard({
   onDelete,
   onPrint,
   onReport,
+  readOnly,
 }: {
+  readOnly?: boolean;
   order: Order;
   /** Alias de transferencia: se agrega a los mensajes de WhatsApp si el cliente paga por transferencia. */
   transferAlias?: string;
@@ -2249,11 +2362,11 @@ function OrderCard({
   const waitTone =
     isWspFlow && !order.wsp_confirmed
       ? waitMinutes >= 10
-        ? "font-bold text-red-300"
+        ? "font-bold text-danger"
         : waitMinutes >= 5
-          ? "font-bold text-amber-300"
-          : "text-celeste-soft/80"
-      : "text-celeste-soft/80";
+          ? "font-bold text-warn"
+          : "text-ink-soft"
+      : "text-ink-soft";
   const orderPatties = getOrderTotalPatties(order);
   const cashChange =
     order.payment_method === "cash" && order.cash_tendered && order.cash_tendered > order.total
@@ -2282,7 +2395,6 @@ function OrderCard({
         `${item.quantity}x ${item.name}${!item.combo_items?.length && item.patties > 0 ? ` (${item.variantLabel})` : ""}`
     )
     .join(" + ");
-  const paymentLabel = order.payment_method === "transfer" ? "Transferencia" : "Efectivo";
 
   const confirmLabel = hasPhone ? "Enviar seguimiento al cliente" : "Marcar venta confirmada";
 
@@ -2294,7 +2406,7 @@ function OrderCard({
           <button
             type="button"
             onClick={() => setCardsExpanded([order.id], true)}
-            className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-gold/60 bg-gold/10 px-3 py-2 text-xs font-extrabold text-gold transition hover:bg-gold/20"
+            className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-orange-deep bg-orange-tint px-3 py-2 text-xs font-extrabold text-orange-deep transition hover:bg-orange-tint"
           >
             <MapPin className="h-4 w-4" />
             Elegir zona de envío
@@ -2308,7 +2420,7 @@ function OrderCard({
             type="button"
             disabled={busy}
             onClick={onConfirmSale ?? onToggleWsp}
-            className="inline-flex items-center gap-1.5 py-1 text-xs font-bold text-[#25D366] underline underline-offset-2 hover:text-[#4ADE80] disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 py-1 text-xs font-bold text-orange-deep underline underline-offset-2 hover:text-orange-deep-hover disabled:opacity-50 min-h-11"
           >
             <MessageCircle className="h-3.5 w-3.5" />
             {confirmLabel}
@@ -2320,7 +2432,7 @@ function OrderCard({
           type="button"
           disabled={busy}
           onClick={onConfirmSale ?? onToggleWsp}
-          className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-red-400/50 bg-red-500/15 px-3 py-2 text-xs font-extrabold text-red-100 transition hover:bg-red-500/25 disabled:opacity-50"
+          className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-danger bg-danger-tint px-3 py-2 text-xs font-extrabold text-danger transition hover:bg-danger-tint disabled:opacity-50"
         >
           <Check className="h-4 w-4" />
           {confirmLabel}
@@ -2335,7 +2447,7 @@ function OrderCard({
               type="button"
               disabled={busy}
               onClick={onAdvance}
-              className="min-h-[44px] flex-1 rounded-xl bg-gold px-3 py-2 text-xs font-extrabold text-navy-deep transition hover:bg-gold-hover disabled:opacity-60"
+              className="min-h-[44px] flex-1 rounded-xl bg-orange px-3 py-2 text-xs font-extrabold text-ink transition hover:bg-orange-hover disabled:opacity-60"
             >
               {advanceLabel}
             </button>
@@ -2345,7 +2457,7 @@ function OrderCard({
               type="button"
               disabled={busy}
               onClick={onQuickAdvance}
-              className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-3 py-2 text-xs font-extrabold text-emerald-200 transition hover:bg-emerald-500/25 disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-xl border border-done bg-done-tint px-3 py-2 text-xs font-extrabold text-done transition hover:bg-done-tint disabled:opacity-50"
             >
               <Check className="h-3.5 w-3.5" />
               {quickAdvanceLabel}
@@ -2359,12 +2471,12 @@ function OrderCard({
 
   return (
     <article
-      className={`rounded-lg bg-[#0E213B] p-3 ${fresh ? "cb-fresh" : ""} ${
+      className={`rounded-lg bg-surface p-3 ${fresh ? "cb-fresh" : ""} ${
         isWspFlow
           ? order.wsp_confirmed
-            ? "border-[3px] border-emerald-400/50"
-            : "border-[3px] border-red-400/50"
-          : "border border-navy-border"
+            ? "border-[3px] border-done"
+            : "border-[3px] border-danger"
+          : "border border-line"
       }`}
     >
       {/* Resumen (siempre visible): tocarlo despliega u oculta el detalle */}
@@ -2373,83 +2485,83 @@ function OrderCard({
         onClick={toggleExpanded}
         aria-expanded={expanded}
         aria-controls={bodyId}
-        className="block w-full rounded-md text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-celeste"
+        className="block w-full rounded-md text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink min-h-11"
       >
         <div className="flex items-start justify-between gap-2">
           <div className="flex min-w-0 flex-wrap items-center gap-1.5">
             {queuePosition !== undefined && (
               <span
                 title={`Llegada #${queuePosition} en fila`}
-                className="inline-flex items-center rounded bg-amber-400 px-1.5 py-0.5 font-mono text-xs font-extrabold text-navy-deep tabular-nums"
+                className="inline-flex items-center rounded bg-amber px-1.5 py-0.5 font-mono text-xs font-extrabold text-ink tabular-nums"
               >
                 #{queuePosition}
               </span>
             )}
-            <span className="font-mono text-sm font-extrabold text-gold tabular-nums">#{order.code}</span>
-            <span className="min-w-0 truncate text-sm font-bold text-[#F8FAFC]">{order.customer_name}</span>
+            <span className="font-mono text-sm font-extrabold text-orange-deep tabular-nums">#{order.code}</span>
+            <span className="min-w-0 truncate text-sm font-bold text-ink">{order.customer_name}</span>
           </div>
           <div className="flex shrink-0 items-center gap-1.5">
-            <span className={`text-[11px] tabular-nums ${waitTone}`}>{minutesAgo(order.created_at)}</span>
+            <span className={`text-xs tabular-nums ${waitTone}`}>{minutesAgo(order.created_at)}</span>
             <ChevronDown
-              className={`h-4 w-4 text-celeste transition-transform ${expanded ? "rotate-180" : ""}`}
+              className={`h-4 w-4 text-orange-deep transition-transform ${expanded ? "rotate-180" : ""}`}
               aria-hidden="true"
             />
           </div>
         </div>
 
-        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[11px]">
-          <span className="inline-flex items-center gap-1 rounded border border-navy-border bg-[#071426] px-1.5 py-0.5 font-semibold text-celeste-soft">
+        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+          <span className="inline-flex items-center gap-1 rounded border border-line bg-paper px-1.5 py-0.5 font-semibold text-ink-soft">
             {order.fulfillment_type === "delivery" ? (
               <>
-                <Truck className="h-3 w-3 text-celeste" />
+                <Truck className="h-3 w-3 text-orange-deep" />
                 Delivery
               </>
             ) : (
               <>
-                <Store className="h-3 w-3 text-celeste" />
+                <Store className="h-3 w-3 text-orange-deep" />
                 Retiro
               </>
             )}
           </span>
           {order.fulfillment_type === "delivery" &&
             (shippingPending ? (
-              <span className="font-bold text-gold">Envío a confirmar</span>
+              <span className="font-bold text-orange-deep">Envío a confirmar</span>
             ) : (
-              <span className="font-semibold text-celeste">
+              <span className="font-semibold text-orange-deep">
                 {order.delivery_zone_name ?? "Envío"} · {formatARS(order.delivery_fee)}
               </span>
             ))}
           {orderPatties > 0 && (
-            <span className="rounded border border-navy-border bg-[#071426] px-1.5 py-0.5 font-bold text-celeste tabular-nums">
+            <span className="rounded border border-line bg-paper px-1.5 py-0.5 font-bold text-orange-deep tabular-nums">
               {orderPatties} med.
             </span>
           )}
           {!hasPhone && (
-            <span className="rounded border border-celeste/35 bg-celeste/10 px-1.5 py-0.5 text-[10px] font-bold uppercase text-celeste">
+            <span className="rounded border border-line-strong bg-orange-tint px-1.5 py-0.5 text-xs font-bold uppercase text-orange-deep">
               Local
             </span>
           )}
         </div>
 
-        <p className="mt-1 line-clamp-1 text-xs text-[#F8FAFC]">{itemsSummary}</p>
+        <p className="mt-1 line-clamp-1 text-xs text-ink">{itemsSummary}</p>
 
-        <div className="mt-1 flex items-center justify-between gap-2 text-xs tabular-nums">
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-xs tabular-nums">
           {hasComments ? (
-            <span className="inline-flex items-center gap-1 font-bold text-amber-200">
+            <span className="inline-flex items-center gap-1 font-bold text-warn">
               <MessageSquareWarning className="h-3.5 w-3.5" />
               Tiene comentarios
             </span>
           ) : (
             <span />
           )}
-          <span className="shrink-0">
-            <span className="font-semibold text-celeste-soft">{paymentLabel} · </span>
-            <span className="font-extrabold text-gold">{formatARS(order.total)}</span>
+          <span className="ml-auto shrink-0">
+            <PaymentChip method={order.payment_method} />{" "}
+            <span className="font-extrabold text-orange-deep">{formatARS(order.total)}</span>
           </span>
         </div>
       </button>
 
-      {!expanded && isWspFlow && order.wsp_confirmed && order.source === "pos" && hasPhone && (() => {
+      {!readOnly && !expanded && isWspFlow && order.wsp_confirmed && order.source === "pos" && hasPhone && (() => {
         // Mostrador: nunca recibió el pedido por la web, así que se le manda la confirmación completa.
         // En pedidos web el cliente ya fue avisado al enviar el seguimiento, por eso no hay link acá.
         const url = buildCustomerWhatsappUrl(order, { confirmed: true, transferAlias });
@@ -2463,7 +2575,7 @@ function OrderCard({
                 wspClick(e, url, order.customer_name);
                 setTrackingSent(true);
               }}
-              className="inline-flex items-center gap-1.5 py-1 text-xs font-bold text-[#25D366] underline underline-offset-2 hover:text-[#4ADE80]"
+              className="inline-flex items-center gap-1.5 py-1 text-xs font-bold text-orange-deep underline underline-offset-2 hover:text-orange-deep-hover min-h-11"
             >
               {trackingSent ? <Check className="h-3.5 w-3.5" /> : <MessageCircle className="h-3.5 w-3.5" />}
               {trackingSent ? "Cliente avisado · avisar de nuevo" : "Avisar al cliente"}
@@ -2472,7 +2584,7 @@ function OrderCard({
         );
       })()}
 
-      {!expanded && canNotifyOnTheWay && (
+      {!readOnly && !expanded && canNotifyOnTheWay && (
         <div className="mt-2 flex">
           <a
             href={buildOnTheWayWhatsappUrl(order)}
@@ -2482,7 +2594,7 @@ function OrderCard({
               wspClick(e, buildOnTheWayWhatsappUrl(order), order.customer_name);
               setOnTheWaySent(true);
             }}
-            className="inline-flex items-center gap-1.5 py-1 text-xs font-bold text-[#25D366] underline underline-offset-2 hover:text-[#4ADE80]"
+            className="inline-flex items-center gap-1.5 py-1 text-xs font-bold text-orange-deep underline underline-offset-2 hover:text-orange-deep-hover min-h-11"
           >
             {onTheWaySent ? <Check className="h-3.5 w-3.5" /> : <MessageCircle className="h-3.5 w-3.5" />}
             {onTheWaySent ? "Cliente avisado · avisar de nuevo" : "Avisar al cliente"}
@@ -2490,18 +2602,18 @@ function OrderCard({
         </div>
       )}
 
-      {!expanded && <div className="mt-2.5">{renderPrimaryAction()}</div>}
+      {!readOnly && !expanded && <div className="mt-2.5">{renderPrimaryAction()}</div>}
 
       {expanded && (
         <div id={bodyId}>
-          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-navy-border/70 pt-2.5">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-celeste-soft tabular-nums">
+          <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-2.5">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-ink-soft tabular-nums">
               <span className="inline-flex items-center gap-1">
                 <Clock className="h-3 w-3" />
                 {formatTimeAR(order.created_at)}
               </span>
               {hasPhone && <span>{order.customer_phone}</span>}
-              {hasPhone && !isWspFlow && (
+              {!readOnly && hasPhone && !isWspFlow && (
                 <a
                   href={buildCustomerWhatsappUrl(order, { transferAlias })}
                   target="_blank"
@@ -2509,23 +2621,23 @@ function OrderCard({
                   onClick={(e) => wspClick(e, buildCustomerWhatsappUrl(order, { transferAlias }), order.customer_name)}
                   title={`Abrir WhatsApp con ${order.customer_name}`}
                   aria-label={`Abrir chat de WhatsApp con ${order.customer_name}`}
-                  className="inline-flex items-center gap-1 rounded border border-emerald-400/45 bg-emerald-500/15 px-2 py-0.5 text-[11px] font-bold text-emerald-200 transition hover:bg-emerald-500/25"
+                  className="inline-flex items-center gap-1 rounded border border-done bg-done-tint px-2 py-0.5 text-xs font-bold text-done transition hover:bg-done-tint min-h-11"
                 >
                   <MessageCircle className="h-3 w-3" />
                   WSP
                 </a>
               )}
             </div>
-            <div className="flex items-center gap-1">
+            {!readOnly && <div className="flex items-center gap-1">
               <button
                 type="button"
                 disabled={busy}
                 onClick={onEdit}
                 title={`Editar pedido ${order.code}`}
                 aria-label={`Editar pedido ${order.code}`}
-                className="inline-flex items-center gap-1 rounded-md border border-navy-border bg-[#071426] px-2 py-1 text-[11px] font-bold text-celeste-soft transition hover:border-celeste hover:text-[#F8FAFC] disabled:opacity-50"
+                className="inline-flex items-center gap-1 rounded-md border border-line bg-paper px-2 py-1 text-xs font-bold text-ink-soft transition hover:border-line-strong hover:text-ink disabled:opacity-50 min-h-11"
               >
-                <Pencil className="h-3 w-3 text-celeste" />
+                <Pencil className="h-3 w-3 text-orange-deep" />
                 Editar
               </button>
               {onReport && (
@@ -2534,7 +2646,7 @@ function OrderCard({
                   onClick={onReport}
                   title={`Reportar un problema con el pedido ${order.code}`}
                   aria-label={`Reportar un problema con el pedido ${order.code}`}
-                  className="inline-flex items-center justify-center rounded-md border border-navy-border bg-[#071426] p-1 text-celeste-soft transition hover:border-celeste hover:text-[#F8FAFC]"
+                  className="inline-flex items-center justify-center rounded-md border border-line bg-paper p-1 text-ink-soft transition hover:border-line-strong hover:text-ink min-h-11 min-w-11"
                 >
                   <Flag className="h-3.5 w-3.5" />
                 </button>
@@ -2545,57 +2657,57 @@ function OrderCard({
                 onClick={onDelete}
                 title={`Eliminar pedido ${order.code}`}
                 aria-label={`Eliminar pedido ${order.code}`}
-                className="inline-flex items-center justify-center rounded-md border border-navy-border bg-[#071426] p-1 text-celeste-soft transition hover:border-red-400/60 hover:text-red-300 disabled:opacity-50"
+                className="inline-flex items-center justify-center rounded-md border border-line bg-paper p-1 text-ink-soft transition hover:border-danger hover:text-danger disabled:opacity-50 min-h-11 min-w-11"
               >
                 <Trash2 className="h-3.5 w-3.5" />
               </button>
-            </div>
+            </div>}
           </div>
 
         {/* Dirección y Zona de envío visibles en todos los estados */}
         {order.fulfillment_type === "delivery" ? (
-          <div className="mt-2.5 flex items-start gap-2 rounded-lg border border-celeste/45 bg-celeste/10 px-2.5 py-2 text-xs">
-            <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-celeste" />
+          <div className="mt-2.5 flex items-start gap-2 rounded-lg border border-line-strong bg-orange-tint px-2.5 py-2 text-xs">
+            <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-orange-deep" />
             <div className="min-w-0">
               {order.delivery_zone_name && (
-                <p className="text-[11px] font-extrabold text-celeste">
+                <p className="text-xs font-extrabold text-orange-deep">
                   Zona: {order.delivery_zone_name} ({formatARS(order.delivery_fee)})
                 </p>
               )}
-              <p className="font-bold text-[#F8FAFC]">
+              <p className="font-bold text-ink">
                 {order.address?.trim() || "Sin dirección cargada — tocá Editar"}
               </p>
               {order.address_notes?.trim() ? (
-                <p className="mt-0.5 text-[11px] text-celeste-soft">
+                <p className="mt-0.5 text-xs text-ink-soft">
                   Ref: {order.address_notes.trim()}
                 </p>
               ) : null}
             </div>
           </div>
         ) : (
-          <div className="mt-2.5 flex items-center gap-1.5 rounded-lg border border-navy-border bg-[#071426] px-2.5 py-1.5 text-xs text-celeste-soft">
-            <Store className="h-3.5 w-3.5 shrink-0 text-celeste" />
+          <div className="mt-2.5 flex items-center gap-1.5 rounded-lg border border-line bg-paper px-2.5 py-1.5 text-xs text-ink-soft">
+            <Store className="h-3.5 w-3.5 shrink-0 text-orange-deep" />
             <span>Retira en local / mostrador</span>
           </div>
         )}
 
         {/* Ítems y comentarios destacados */}
-        <ul className="mt-2.5 space-y-2 border-t border-navy-border/70 pt-2.5">
+        <ul className="mt-2.5 space-y-2 border-t border-line pt-2.5">
           {order.items.map((item, idx) => (
             <li key={`${item.productId}-${idx}`} className="text-xs">
-              <div className="flex items-baseline justify-between gap-2 font-bold text-[#F8FAFC] tabular-nums">
+              <div className="flex items-baseline justify-between gap-2 font-bold text-ink tabular-nums">
                 <span>
                   {item.quantity}x {item.name}{" "}
                   {!item.combo_items?.length && item.patties > 0 && (
-                    <span className="text-celeste">({item.variantLabel})</span>
+                    <span className="text-orange-deep">({item.variantLabel})</span>
                   )}
                 </span>
-                <span className="tabular-nums text-celeste-soft">
+                <span className="tabular-nums text-ink-soft">
                   {formatARS(item.unitPrice * item.quantity)}
                 </span>
               </div>
               {item.combo_items?.length ? (
-                <p className="mt-0.5 text-[11px] text-celeste-soft tabular-nums">
+                <p className="mt-0.5 text-xs text-ink-soft tabular-nums">
                   {item.combo_items
                     .map(
                       (sub) =>
@@ -2605,7 +2717,7 @@ function OrderCard({
                 </p>
               ) : null}
               {item.comment.trim() && (
-                <p className="mt-1 rounded-lg border border-amber-400/50 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-200">
+                <p className="mt-1 rounded-lg border border-warn bg-warn-tint px-2.5 py-1 text-xs font-semibold text-warn">
                   Comentario: {item.comment.trim()}
                 </p>
               )}
@@ -2613,29 +2725,27 @@ function OrderCard({
           ))}
         </ul>
 
-        <div className="mt-3 flex items-center justify-between gap-2 border-t border-navy-border/70 pt-2.5 text-xs tabular-nums">
-          <span className="font-semibold text-celeste-soft">
-            {order.payment_method === "transfer"
-              ? "Transferencia"
-              : cashChange > 0 && order.cash_tendered
-                ? `Efectivo (paga ${formatARS(order.cash_tendered)} · Vuelto ${formatARS(cashChange)})`
-                : "Efectivo"}
+        <div className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-2.5 text-xs tabular-nums">
+          <span className="font-semibold text-ink-soft">
+            {cashChange > 0 && order.cash_tendered
+              ? `Efectivo (paga ${formatARS(order.cash_tendered)} · Vuelto ${formatARS(cashChange)})`
+              : PAYMENT_LABELS[order.payment_method]}
           </span>
-          <span className="shrink-0 text-sm font-extrabold text-gold">{formatARS(order.total)}</span>
+          <span className="shrink-0 text-sm font-extrabold text-orange-deep">{formatARS(order.total)}</span>
         </div>
 
-        {isWspFlow && (
+        {!readOnly && isWspFlow && (
           <div
             className={`mt-3 rounded-lg border p-2.5 ${
               order.wsp_confirmed
-                ? "border-emerald-400/40 bg-emerald-500/10"
-                : "border-red-400/40 bg-red-500/10"
+                ? "border-done bg-done-tint"
+                : "border-danger bg-danger-tint"
             }`}
           >
-            <p className="mb-2 flex items-center justify-between gap-2 text-[11px] font-extrabold uppercase tracking-wide">
+            <p className="mb-2 flex items-center justify-between gap-2 text-xs font-extrabold uppercase tracking-wide">
               {order.wsp_confirmed ? (
                 <>
-                  <span className="inline-flex items-center gap-1 text-emerald-200">
+                  <span className="inline-flex items-center gap-1 text-done">
                     <Check className="h-3.5 w-3.5" />
                     Venta concretada · Seguimiento enviado
                   </span>
@@ -2643,20 +2753,20 @@ function OrderCard({
                     type="button"
                     disabled={busy}
                     onClick={onToggleWsp}
-                    className="text-[11px] font-bold normal-case text-celeste-soft underline-offset-2 hover:text-[#F8FAFC] hover:underline disabled:opacity-50"
+                    className="text-xs font-bold normal-case text-ink-soft underline-offset-2 hover:text-ink hover:underline disabled:opacity-50 min-h-11"
                   >
                     Desmarcar
                   </button>
                 </>
               ) : (
-                <span className="text-red-200">Esperando confirmación y comprobante del cliente</span>
+                <span className="text-danger">Esperando confirmación y comprobante del cliente</span>
               )}
             </p>
 
             <div className="space-y-2">
               {needsShippingStep && (
-                <div className="rounded-lg border border-gold/40 bg-gold/10 p-2">
-                  <p className="mb-1.5 text-[11px] font-extrabold uppercase tracking-wide text-gold">
+                <div className="rounded-lg border border-orange-deep bg-orange-tint p-2">
+                  <p className="mb-1.5 text-xs font-extrabold uppercase tracking-wide text-orange-deep">
                     Elegir zona de envío
                   </p>
                   <div className="flex flex-wrap items-center gap-1.5">
@@ -2667,7 +2777,7 @@ function OrderCard({
                         if (e.target.value) onSetShipping?.({ zoneId: e.target.value });
                       }}
                       aria-label="Zona de envío"
-                      className="min-w-0 flex-1 basis-40 rounded-lg border border-navy-border bg-[#071426] px-2 py-1.5 text-xs font-bold text-[#F8FAFC] focus:border-gold focus:outline-none disabled:opacity-50"
+                      className="min-w-0 flex-1 basis-40 rounded-lg border border-line-strong bg-white px-2 py-1.5 text-xs font-bold text-ink focus:border-line-strong  disabled:opacity-50 min-h-11"
                     >
                       <option value="">Elegir zona…</option>
                       {(zones ?? []).map((zone) => (
@@ -2692,12 +2802,12 @@ function OrderCard({
                         inputMode="numeric"
                         placeholder="Otro monto ($)"
                         aria-label="Monto de envío manual"
-                        className="min-w-0 flex-1 rounded-lg border border-navy-border bg-[#071426] px-2 py-1.5 text-xs text-[#F8FAFC] placeholder:text-celeste-soft/60"
+                        className="min-w-0 flex-1 rounded-lg border border-line-strong bg-white px-2 py-1.5 text-xs text-ink placeholder:text-ink-muted min-h-11"
                       />
                       <button
                         type="submit"
                         disabled={busy || manualShipping.trim() === ""}
-                        className="rounded-lg border border-gold/60 px-2.5 py-1.5 text-xs font-extrabold text-gold disabled:opacity-40"
+                        className="rounded-lg border border-orange-deep px-2.5 py-1.5 text-xs font-extrabold text-orange-deep disabled:opacity-40 min-h-11"
                       >
                         Fijar
                       </button>
@@ -2713,7 +2823,7 @@ function OrderCard({
                   onClick={(e) =>
                     wspClick(e, buildCustomerWhatsappUrl(order, { confirmed: true, trackingOnly: true }), order.customer_name)
                   }
-                  className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-emerald-400/60 bg-emerald-500 px-3 py-2 text-xs font-extrabold text-navy-deep transition hover:bg-emerald-400"
+                  className="flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border border-done bg-done px-3 py-2 text-xs font-extrabold text-white transition hover:bg-done"
                 >
                   <Check className="h-4 w-4" />
                   Reenviar link de seguimiento
@@ -2725,8 +2835,8 @@ function OrderCard({
                   onClick={order.wsp_confirmed ? undefined : (onConfirmSale ?? onToggleWsp)}
                   className={`flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-extrabold transition disabled:opacity-50 ${
                     order.wsp_confirmed
-                      ? "border-emerald-400/60 bg-emerald-500 text-navy-deep"
-                      : "border-red-400/50 bg-red-500/15 text-red-100 hover:bg-red-500/25"
+                      ? "border-done bg-done text-white"
+                      : "border-danger bg-danger-tint text-danger hover:bg-danger-tint"
                   }`}
                 >
                   <Check className="h-4 w-4" />
@@ -2737,7 +2847,7 @@ function OrderCard({
           </div>
         )}
 
-        {canNotifyOnTheWay && (
+        {!readOnly && canNotifyOnTheWay && (
           <a
             href={buildOnTheWayWhatsappUrl(order)}
             target="_blank"
@@ -2748,8 +2858,8 @@ function OrderCard({
             }}
             className={`mt-3 flex min-h-[44px] w-full items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-extrabold transition ${
               onTheWaySent
-                ? "border-emerald-400/50 bg-emerald-500/20 text-emerald-100 hover:bg-emerald-500/30"
-                : "border-emerald-400/60 bg-transparent text-emerald-200 hover:bg-emerald-500/15"
+                ? "border-done bg-done-tint text-done hover:bg-done-tint"
+                : "border-done bg-transparent text-done hover:bg-done-tint"
             }`}
           >
             {onTheWaySent ? <Check className="h-4 w-4" /> : <Truck className="h-4 w-4" />}
@@ -2758,38 +2868,38 @@ function OrderCard({
         )}
 
         <div className="mt-3 flex flex-wrap gap-2">
-          {onRevert && revertLabel && (
+          {!readOnly && onRevert && revertLabel && (
             <button
               type="button"
               disabled={busy}
               onClick={onRevert}
               title={revertLabel}
               aria-label={revertLabel}
-              className="inline-flex items-center justify-center gap-1 rounded-xl border border-navy-border bg-[#071426] px-2.5 py-2 text-xs font-bold text-celeste-soft transition hover:border-celeste hover:text-[#F8FAFC] disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-1 rounded-xl border border-line bg-paper px-2.5 py-2 text-xs font-bold text-ink-soft transition hover:border-line-strong hover:text-ink disabled:opacity-50 min-h-11"
             >
               <Undo2 className="h-3.5 w-3.5" />
               <span>Atrás</span>
             </button>
           )}
 
-          {onAdvance && advanceLabel && (
+          {!readOnly && onAdvance && advanceLabel && (
             <button
               type="button"
               disabled={busy || Boolean(advanceDisabledReason)}
               onClick={onAdvance}
               title={advanceDisabledReason}
-              className="min-h-[44px] flex-1 rounded-xl bg-gold px-3 py-2 text-xs font-extrabold text-navy-deep transition hover:bg-gold-hover disabled:cursor-not-allowed disabled:bg-navy-elevated disabled:text-celeste-soft disabled:opacity-70"
+              className="min-h-[44px] flex-1 rounded-xl bg-orange px-3 py-2 text-xs font-extrabold text-ink transition hover:bg-orange-hover disabled:cursor-not-allowed disabled:bg-sunken disabled:text-ink-soft disabled:opacity-70"
             >
               {advanceLabel}
             </button>
           )}
 
-          {onQuickAdvance && quickAdvanceLabel && (
+          {!readOnly && onQuickAdvance && quickAdvanceLabel && (
             <button
               type="button"
               disabled={busy}
               onClick={onQuickAdvance}
-              className="inline-flex items-center justify-center gap-1 rounded-xl border border-emerald-400/50 bg-emerald-500/15 px-3 py-2 text-xs font-extrabold text-emerald-200 transition hover:bg-emerald-500/25 disabled:opacity-50"
+              className="inline-flex items-center justify-center gap-1 rounded-xl border border-done bg-done-tint px-3 py-2 text-xs font-extrabold text-done transition hover:bg-done-tint disabled:opacity-50 min-h-11"
             >
               <Check className="h-3.5 w-3.5" />
               {quickAdvanceLabel}
@@ -2799,14 +2909,14 @@ function OrderCard({
           <button
             type="button"
             onClick={onPrint}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-celeste/45 bg-celeste/15 px-3 py-2 text-xs font-bold text-[#F8FAFC] transition hover:bg-celeste/25"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-line-strong bg-orange-tint px-3 py-2 text-xs font-bold text-ink transition hover:bg-orange-tint min-h-11"
           >
-            <Printer className="h-3.5 w-3.5 text-celeste" />
+            <Printer className="h-3.5 w-3.5 text-orange-deep" />
             Comanda
           </button>
         </div>
-        {advanceDisabledReason && (
-          <p className="mt-1.5 text-[11px] font-semibold text-celeste-soft">
+        {!readOnly && advanceDisabledReason && (
+          <p className="mt-1.5 text-xs font-semibold text-ink-soft">
             {advanceDisabledReason}.
           </p>
         )}
@@ -2898,47 +3008,47 @@ function ConfirmDeleteOrderDialog({
       {...({ closedby: "any" } as Record<string, string>)}
       aria-labelledby={titleId}
       onClose={onClose}
-      className="m-auto w-full max-w-md rounded-2xl border border-navy-border bg-[#0E213B] p-0 text-[#F8FAFC] shadow-2xl"
+      className="m-auto w-full max-w-md rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl"
     >
       {order && (
         <div className="flex flex-col">
-          <div className="flex items-center justify-between border-b border-navy-border px-5 py-4">
-            <h2 id={titleId} className="text-base font-extrabold text-[#F8FAFC]">
-              Eliminar comanda <span className="font-mono text-gold">#{order.code}</span>
+          <div className="flex items-center justify-between border-b border-line px-5 py-4">
+            <h2 id={titleId} className="text-base font-extrabold text-ink">
+              Eliminar comanda <span className="font-mono text-orange-deep">#{order.code}</span>
             </h2>
             <button
               type="button"
               onClick={onClose}
               aria-label="Cerrar confirmación de borrado"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-navy-border bg-[#071426] text-[#F8FAFC] hover:border-celeste"
+              className="flex h-11 w-11 items-center justify-center rounded-lg border border-line bg-paper text-ink hover:border-line-strong"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
 
-          <div className="space-y-3 px-5 py-4 text-xs text-celeste-soft">
+          <div className="space-y-3 px-5 py-4 text-xs text-ink-soft">
             <p>
               ¿Seguro que querés eliminar el pedido de{" "}
-              <strong className="text-[#F8FAFC]">{order.customer_name}</strong> por{" "}
-              <strong className="text-gold tabular-nums">{formatARS(order.total)}</strong>?
+              <strong className="text-ink">{order.customer_name}</strong> por{" "}
+              <strong className="text-orange-deep tabular-nums">{formatARS(order.total)}</strong>?
             </p>
             <p>
-              Luego de eliminarlo tendrás el botón <strong className="text-[#F8FAFC]">Deshacer</strong>{" "}
+              Luego de eliminarlo tendrás el botón <strong className="text-ink">Deshacer</strong>{" "}
               arriba del tablero si fue un toque accidental.
             </p>
 
             {errorMsg && (
-              <p className="rounded-xl border border-red-400/50 bg-red-950/60 p-3 font-semibold text-red-100">
+              <p className="rounded-xl border border-danger bg-danger-tint p-3 font-semibold text-danger">
                 {errorMsg}
               </p>
             )}
           </div>
 
-          <div className="flex items-center justify-end gap-2 border-t border-navy-border px-5 py-3.5">
+          <div className="flex items-center justify-end gap-2 border-t border-line px-5 py-3.5">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-navy-border bg-[#071426] px-4 py-2.5 text-xs font-bold text-celeste-soft hover:text-[#F8FAFC]"
+              className="rounded-xl border border-line bg-paper px-4 py-2.5 text-xs font-bold text-ink-soft hover:text-ink min-h-11"
             >
               Cancelar
             </button>
@@ -2946,7 +3056,7 @@ function ConfirmDeleteOrderDialog({
               type="button"
               disabled={deleting}
               onClick={() => void handleConfirm()}
-              className="rounded-xl border border-red-400/60 bg-red-500/25 px-4 py-2.5 text-xs font-extrabold text-red-100 hover:bg-red-500/35 disabled:opacity-50"
+              className="rounded-xl border border-danger bg-danger-tint px-4 py-2.5 text-xs font-extrabold text-danger hover:bg-danger-tint disabled:opacity-50 min-h-11"
             >
               {deleting ? "Eliminando..." : "Sí, eliminar comanda"}
             </button>
@@ -2960,11 +3070,13 @@ function ConfirmDeleteOrderDialog({
 function MenuEditor({
   products,
   categories,
+  addons,
   onSaved,
   onUnauthorized,
 }: {
   products: Product[];
   categories: CategoryConfig[];
+  addons: StoreSettings["addons"];
   onSaved: () => void;
   onUnauthorized: () => void;
 }) {
@@ -3114,10 +3226,10 @@ function MenuEditor({
     <section className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-lg font-extrabold text-[#F8FAFC] tabular-nums">
+          <h2 className="text-lg font-extrabold text-ink tabular-nums">
             Control rápido de stock, receta modular y combos ({products.length} ítems)
           </h2>
-          <p className="text-xs text-celeste-soft">
+          <p className="text-xs text-ink-soft">
             Los combos aparecen primeros en la tienda. Todos los cambios impactan en vivo.
           </p>
         </div>
@@ -3126,7 +3238,7 @@ function MenuEditor({
           <button
             type="button"
             onClick={() => setNewComboOpen(true)}
-            className="inline-flex items-center gap-2 rounded-xl border border-gold/55 bg-gold/15 px-4 py-2.5 text-xs font-extrabold text-gold transition hover:bg-gold hover:text-navy-deep"
+            className="inline-flex items-center gap-2 rounded-xl border border-orange-deep bg-orange-tint px-4 py-2.5 text-xs font-extrabold text-orange-deep transition hover:bg-orange hover:text-ink min-h-11"
           >
             <Sparkles className="h-4 w-4" />
             Crear combo
@@ -3135,7 +3247,7 @@ function MenuEditor({
           <button
             type="button"
             onClick={() => setNewDishOpen(true)}
-            className="inline-flex items-center gap-2 rounded-xl bg-gold px-4 py-2.5 text-xs font-extrabold text-navy-deep transition hover:bg-gold-hover"
+            className="inline-flex items-center gap-2 rounded-xl bg-orange px-4 py-2.5 text-xs font-extrabold text-ink transition hover:bg-orange-hover min-h-11"
           >
             <Plus className="h-4 w-4" />
             Cargar plato
@@ -3158,10 +3270,10 @@ function MenuEditor({
         <button
           type="button"
           onClick={() => setCategoryFilter("all")}
-          className={`rounded-full border px-3 py-1.5 text-xs font-bold transition tabular-nums ${
+          className={`rounded-full border px-3 py-1.5 text-xs font-bold transition tabular-nums min-h-11 ${
             categoryFilter === "all"
-              ? "border-celeste bg-celeste/20 text-[#F8FAFC]"
-              : "border-navy-border bg-[#0E213B] text-celeste-soft hover:border-celeste/50"
+              ? "border-orange-deep bg-orange-tint text-ink"
+              : "border-line bg-surface text-ink-soft hover:border-line-strong"
           }`}
         >
           Todas ({products.length})
@@ -3171,10 +3283,10 @@ function MenuEditor({
           <button
             type="button"
             onClick={() => setCategoryFilter("combos")}
-            className={`rounded-full border px-3 py-1.5 text-xs font-bold transition tabular-nums ${
+            className={`rounded-full border px-3 py-1.5 text-xs font-bold transition tabular-nums min-h-11 ${
               categoryFilter === "combos"
-                ? "border-gold bg-gold/20 text-[#F8FAFC]"
-                : "border-navy-border bg-[#0E213B] text-gold hover:border-gold/50"
+                ? "border-orange-deep bg-orange-tint text-ink"
+                : "border-line bg-surface text-orange-deep hover:border-line-strong"
             }`}
           >
             Combos ({comboProducts.length})
@@ -3188,10 +3300,10 @@ function MenuEditor({
               key={cat.id}
               type="button"
               onClick={() => setCategoryFilter(cat.id)}
-              className={`rounded-full border px-3 py-1.5 text-xs font-bold transition tabular-nums ${
+              className={`rounded-full border px-3 py-1.5 text-xs font-bold transition tabular-nums min-h-11 ${
                 categoryFilter === cat.id
-                  ? "border-celeste bg-celeste/20 text-[#F8FAFC]"
-                  : "border-navy-border bg-[#0E213B] text-celeste-soft hover:border-celeste/50"
+                  ? "border-orange-deep bg-orange-tint text-ink"
+                  : "border-line bg-surface text-ink-soft hover:border-line-strong"
               }`}
             >
               {cat.name} ({count})
@@ -3203,10 +3315,10 @@ function MenuEditor({
           <button
             type="button"
             onClick={() => setCategoryFilter("__uncategorized__")}
-            className={`rounded-full border px-3 py-1.5 text-xs font-bold transition tabular-nums ${
+            className={`rounded-full border px-3 py-1.5 text-xs font-bold transition tabular-nums min-h-11 ${
               categoryFilter === "__uncategorized__"
-                ? "border-amber-400 bg-amber-500/20 text-amber-100"
-                : "border-amber-400/45 bg-amber-500/10 text-amber-200"
+                ? "border-warn bg-warn-tint text-warn"
+                : "border-warn bg-warn-tint text-warn"
             }`}
           >
             Sin categoría ({uncategorizedProducts.length})
@@ -3229,7 +3341,7 @@ function MenuEditor({
           return (
             <div
               key={product.id}
-              className="rounded-2xl border border-navy-border bg-[#0E213B] p-4"
+              className="rounded-2xl border border-line bg-surface p-4"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
@@ -3240,9 +3352,9 @@ function MenuEditor({
                   />
                   <div>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <h3 className="text-sm font-extrabold text-[#F8FAFC]">{product.name}</h3>
+                      <h3 className="text-sm font-extrabold text-ink">{product.name}</h3>
                       {isCombo && (
-                        <span className="rounded border border-gold/45 bg-gold/15 px-1.5 py-0.5 text-[10px] font-extrabold uppercase text-gold">
+                        <span className="rounded border border-orange-deep bg-orange-tint px-1.5 py-0.5 text-xs font-extrabold uppercase text-orange-deep">
                           Combo
                         </span>
                       )}
@@ -3250,7 +3362,7 @@ function MenuEditor({
                     {isCombo ? (
                       <div className="mt-0.5 space-y-0.5 text-xs">
                         {product.combo_items?.length ? (
-                          <p className="font-semibold text-celeste tabular-nums">
+                          <p className="font-semibold text-orange-deep tabular-nums">
                             Incluye: {formatComboSummary(product.combo_items, 1, products)}
                           </p>
                         ) : null}
@@ -3258,7 +3370,7 @@ function MenuEditor({
                           product.description,
                           product.combo_items,
                           products
-                        ) && <p className="text-celeste-soft">{product.description}</p>}
+                        ) && <p className="text-ink-soft">{product.description}</p>}
                       </div>
                     ) : (
                       <div className="mt-1 flex flex-wrap items-center gap-2">
@@ -3266,7 +3378,7 @@ function MenuEditor({
                           aria-label={`Categoría de ${product.name}`}
                           value={isOrphan ? "" : product.category}
                           onChange={(e) => void handleChangeCategory(product, e.target.value)}
-                          className="rounded-lg border border-navy-border bg-[#071426] px-2 py-1 text-[11px] font-bold text-celeste-soft focus:border-celeste focus:outline-none"
+                          className="rounded-lg border border-line-strong bg-white px-2 py-1 text-xs font-bold text-ink-soft focus:border-line-strong min-h-11 "
                         >
                           {isOrphan && (
                             <option value="" disabled>
@@ -3279,7 +3391,7 @@ function MenuEditor({
                             </option>
                           ))}
                         </select>
-                        <span className="text-[11px] text-celeste-soft tabular-nums">
+                        <span className="text-xs text-ink-soft tabular-nums">
                           {product.bread ? `· ${product.bread}` : "· Sin pan"}
                           {cheddarMod ? ` · ${cheddarMod.quantity} cheddar/med.` : ""}
                           {includesFries ? " · Con papas" : ""}
@@ -3293,18 +3405,18 @@ function MenuEditor({
                   <button
                     type="button"
                     onClick={() => setEditingProduct(product)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-celeste/40 bg-[#071426] px-2.5 py-1.5 text-xs font-bold text-[#F8FAFC] transition hover:border-celeste"
+                    className="inline-flex items-center gap-1 rounded-lg border border-line-strong bg-paper px-2.5 py-1.5 text-xs font-bold text-ink transition hover:border-line-strong min-h-11"
                   >
-                    <Pencil className="h-3.5 w-3.5 text-celeste" />
+                    <Pencil className="h-3.5 w-3.5 text-orange-deep" />
                     Editar
                   </button>
                   <button
                     type="button"
                     onClick={() => void handleToggleAvailable(product)}
-                    className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition ${
+                    className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition min-h-11 ${
                       product.is_available
-                        ? "border-emerald-400/45 bg-emerald-500/15 text-emerald-200"
-                        : "border-red-400/45 bg-red-500/15 text-red-200"
+                        ? "border-done bg-done-tint text-done"
+                        : "border-danger bg-danger-tint text-danger"
                     }`}
                   >
                     {product.is_available ? "Disponible" : "Pausado"}
@@ -3317,7 +3429,7 @@ function MenuEditor({
                   {productModules.map((modItem) => (
                     <span
                       key={modItem.id}
-                      className="rounded-md border border-navy-border bg-[#071426] px-2 py-0.5 text-[10px] font-semibold text-celeste-soft tabular-nums"
+                      className="rounded-md border border-line bg-paper px-2 py-0.5 text-xs font-semibold text-ink-soft tabular-nums"
                     >
                       {modItem.isCheddarSlices
                         ? `${modItem.quantity}x Cheddar/med.`
@@ -3331,9 +3443,9 @@ function MenuEditor({
                 {variants.map((v) => (
                   <label
                     key={v.id}
-                    className="flex flex-col gap-1 rounded-xl border border-navy-border bg-[#071426] p-2.5 text-xs"
+                    className="flex flex-col gap-1 rounded-xl border border-line bg-paper p-2.5 text-xs"
                   >
-                    <span className="font-bold text-celeste-soft">{v.label}</span>
+                    <span className="font-bold text-ink-soft">{v.label}</span>
                     <input
                       type="number"
                       min={0}
@@ -3341,7 +3453,7 @@ function MenuEditor({
                       value={v.price === 0 ? "" : v.price}
                       placeholder="0"
                       onChange={(e) => handlePriceChange(product, v.id, Number(e.target.value))}
-                      className="w-full rounded-lg border border-navy-border bg-[#0E213B] px-2.5 py-1.5 font-mono text-sm font-bold text-[#F8FAFC] focus:border-celeste focus:outline-none tabular-nums"
+                      className="w-full rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 font-mono text-sm font-bold text-ink focus:border-line-strong  tabular-nums min-h-11"
                     />
                   </label>
                 ))}
@@ -3355,7 +3467,7 @@ function MenuEditor({
                         type="button"
                         disabled={deletingId === product.id}
                         onClick={() => void handleDeleteDish(product)}
-                        className="rounded-lg border border-red-400/60 bg-red-500/20 px-2.5 py-1.5 text-[11px] font-extrabold text-red-100 hover:bg-red-500/30 disabled:opacity-50"
+                        className="rounded-lg border border-danger bg-danger-tint px-2.5 py-1.5 text-xs font-extrabold text-danger hover:bg-danger-tint disabled:opacity-50 min-h-11"
                       >
                         {deletingId === product.id ? "Borrando..." : "Confirmar borrado"}
                       </button>
@@ -3363,7 +3475,7 @@ function MenuEditor({
                         type="button"
                         disabled={deletingId === product.id}
                         onClick={() => setConfirmDeleteId(null)}
-                        className="rounded-lg border border-navy-border bg-[#071426] px-2.5 py-1.5 text-[11px] font-bold text-celeste-soft hover:text-[#F8FAFC]"
+                        className="rounded-lg border border-line bg-paper px-2.5 py-1.5 text-xs font-bold text-ink-soft hover:text-ink min-h-11"
                       >
                         Cancelar
                       </button>
@@ -3372,7 +3484,7 @@ function MenuEditor({
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteId(product.id)}
-                      className="inline-flex items-center gap-1 rounded-lg border border-navy-border bg-[#071426] px-2.5 py-1.5 text-xs font-bold text-celeste-soft transition hover:border-red-400/60 hover:text-red-200"
+                      className="inline-flex items-center gap-1 rounded-lg border border-line bg-paper px-2.5 py-1.5 text-xs font-bold text-ink-soft transition hover:border-danger hover:text-danger min-h-11"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                       {isCombo ? "Borrar combo" : "Borrar plato"}
@@ -3382,7 +3494,7 @@ function MenuEditor({
 
                 <div className="flex items-center gap-3">
                   {savedId === product.id && (
-                    <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-300">
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-done">
                       <Check className="h-3.5 w-3.5" />
                       Precio actualizado
                     </span>
@@ -3390,7 +3502,7 @@ function MenuEditor({
                   <button
                     type="button"
                     onClick={() => void handleSavePrices(product)}
-                    className="rounded-xl bg-navy-elevated px-3.5 py-2 text-xs font-bold text-[#F8FAFC] ring-1 ring-celeste/35 transition hover:bg-gold hover:text-navy-deep hover:ring-gold"
+                    className="rounded-xl bg-sunken px-3.5 py-2 text-xs font-bold text-ink ring-1 ring-line-strong transition hover:bg-orange hover:text-ink hover:ring-orange-deep min-h-11"
                   >
                     Guardar precios
                   </button>
@@ -3402,6 +3514,7 @@ function MenuEditor({
       </div>
 
       <NewDishDialog
+        addons={addons}
         open={newDishOpen}
         categories={categories}
         onClose={() => setNewDishOpen(false)}
@@ -3418,6 +3531,7 @@ function MenuEditor({
       />
 
       <EditProductDialog
+        addons={addons}
         product={editingProduct}
         allProducts={products}
         categories={categories}
@@ -3435,248 +3549,5 @@ function MenuEditor({
         onUnauthorized={onUnauthorized}
       />
     </section>
-  );
-}
-
-function CloseCashDialog({
-  open,
-  orders,
-  inFlight,
-  products,
-  onClose,
-  onClosed,
-  onUnauthorized,
-}: {
-  open: boolean;
-  orders: Order[];
-  inFlight: { preparing: number; delivering: number; readyPickup: number };
-  products: Product[];
-  onClose: () => void;
-  onClosed: () => void;
-  onUnauthorized: () => void;
-}) {
-  const dialogRef = useRef<HTMLDialogElement>(null);
-  const titleId = useId();
-  const [submitting, setSubmitting] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if (open) {
-      setErrorMsg(null);
-      if (!dialog.open) dialog.showModal();
-    } else if (dialog.open) {
-      dialog.close();
-    }
-  }, [open]);
-
-  // Fallback obligatorio (modern-web-guidance: light-dismiss-a-dialog)
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-    if ("closedBy" in HTMLDialogElement.prototype) return;
-
-    const handleBackdropClick = (event: MouseEvent) => {
-      if (event.target !== dialog) return;
-      const rect = dialog.getBoundingClientRect();
-      const isDialogContent =
-        rect.top <= event.clientY &&
-        event.clientY <= rect.top + rect.height &&
-        rect.left <= event.clientX &&
-        event.clientX <= rect.left + rect.width;
-      if (isDialogContent) return;
-      dialog.close();
-    };
-
-    dialog.addEventListener("click", handleBackdropClick);
-    return () => dialog.removeEventListener("click", handleBackdropClick);
-  }, []);
-
-  const total = orders.reduce((s, o) => s + o.total, 0);
-  const deliveryFeesTotal = orders.reduce((s, o) => s + (o.delivery_fee || 0), 0);
-  const cashTotal = orders
-    .filter((o) => o.payment_method === "cash")
-    .reduce((s, o) => s + o.total, 0);
-  const transferTotal = orders
-    .filter((o) => o.payment_method === "transfer")
-    .reduce((s, o) => s + o.total, 0);
-  const supplies = useMemo(
-    () => calculateSuppliesSummary(orders, products),
-    [orders, products]
-  );
-  const itemsSummary = useMemo(() => buildItemsSummaryFromOrders(orders), [orders]);
-
-  const handleConfirm = async () => {
-    setSubmitting(true);
-    setErrorMsg(null);
-    try {
-      const res = await fetch("/api/cash-closures", {
-        method: "POST",
-        headers: {
-        },
-      });
-      if (res.status === 401) {
-        onUnauthorized();
-        return;
-      }
-      const data = (await res.json()) as { error?: string };
-      if (!res.ok) {
-        throw new Error(data.error || "No se pudo cerrar la caja.");
-      }
-      onClosed();
-    } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Error al cerrar la caja.");
-    } finally {
-      setSubmitting(false);
-    }
-  };
-
-  return (
-    <dialog
-      ref={dialogRef}
-      {...({ closedby: "any" } as Record<string, string>)}
-      aria-labelledby={titleId}
-      onClose={onClose}
-      className="m-auto w-full max-w-lg rounded-2xl border border-navy-border bg-[#0E213B] p-0 text-[#F8FAFC] shadow-2xl"
-    >
-      <div className="flex max-h-[90dvh] flex-col">
-        <div className="flex items-center justify-between border-b border-navy-border px-5 py-4">
-          <h2 id={titleId} className="text-base font-extrabold text-[#F8FAFC]">
-            Confirmar cierre de caja
-          </h2>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar confirmación de caja"
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-navy-border bg-[#071426] text-[#F8FAFC] hover:border-celeste"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
-
-        <div className="space-y-3 overflow-y-auto px-5 py-4 text-sm">
-          <p className="text-xs text-celeste-soft tabular-nums">
-            Se archivarán en <strong className="text-[#F8FAFC]">Ganancias</strong> todos los
-            pedidos entregados acumulados hasta este momento ({orders.length}{" "}
-            {orders.length === 1 ? "pedido" : "pedidos"}) y se limpiará Entregados.
-          </p>
-
-          {(inFlight.readyPickup > 0 || inFlight.delivering > 0 || inFlight.preparing > 0) && (
-            <div className="rounded-xl border border-amber-400/45 bg-amber-500/10 p-3 text-xs text-amber-100 tabular-nums">
-              <p className="font-extrabold text-amber-200">
-                Hay pedidos todavía en curso que no ingresan en este cierre:
-              </p>
-              <p className="mt-1 text-amber-100/90">
-                {[
-                  inFlight.readyPickup > 0
-                    ? `${inFlight.readyPickup} por entregar en local`
-                    : null,
-                  inFlight.delivering > 0 ? `${inFlight.delivering} en reparto` : null,
-                  inFlight.preparing > 0 ? `${inFlight.preparing} en preparación` : null,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-                .
-              </p>
-            </div>
-          )}
-
-          {/* Resumen financiero idéntico al cierre en Ganancias */}
-          <div className="space-y-2 rounded-xl border border-navy-border bg-[#071426] p-3.5 text-xs tabular-nums">
-            <div className="flex justify-between">
-              <span className="text-celeste-soft">Transferencia</span>
-              <span className="font-bold text-celeste">{formatARS(transferTotal)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-celeste-soft">Efectivo</span>
-              <span className="font-bold text-emerald-300">{formatARS(cashTotal)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-celeste-soft">Envíos incluidos</span>
-              <span className="font-semibold text-[#F8FAFC]">{formatARS(deliveryFeesTotal)}</span>
-            </div>
-            <div className="flex justify-between border-t border-navy-border pt-2 text-base font-extrabold">
-              <span>Total acumulado</span>
-              <span className="text-gold">{formatARS(total)}</span>
-            </div>
-          </div>
-
-          {/* Conteo exclusivo de Panes, Medallones y Fetas de Cheddar */}
-          <div className="space-y-2 rounded-xl border border-navy-border bg-[#071426] p-3.5 text-xs tabular-nums">
-            <p className="font-extrabold uppercase tracking-wider text-celeste">
-              Panes, medallones y cheddar vendidos
-            </p>
-            <div className="flex justify-between">
-              <span className="text-celeste-soft">Medallones smash</span>
-              <span className="font-mono font-extrabold text-gold">
-                {supplies.total_patties} u.
-              </span>
-            </div>
-            {supplies.breads.map((breadItem) => (
-              <div key={breadItem.name} className="flex justify-between">
-                <span className="text-celeste-soft">{breadItem.name}</span>
-                <span className="font-mono font-bold text-[#F8FAFC]">
-                  {breadItem.quantity} u.
-                </span>
-              </div>
-            ))}
-            <div className="flex justify-between">
-              <span className="text-celeste-soft">Fetas de cheddar</span>
-              <span className="font-mono font-extrabold text-gold">
-                {supplies.total_cheddar_slices ?? 0} u.
-              </span>
-            </div>
-          </div>
-
-          {/* Detalle de lo vendido (incluyendo bandejas de papas y burgers, 1:1 con Ganancias) */}
-          {itemsSummary.length > 0 && (
-            <div className="space-y-2 rounded-xl border border-navy-border bg-[#071426] p-3.5 text-xs tabular-nums">
-              <p className="font-extrabold uppercase tracking-wider text-celeste">
-                Detalle de lo vendido (burgers, combos y papas)
-              </p>
-              <div className="space-y-1.5">
-                {itemsSummary.map((item, idx) => (
-                  <div
-                    key={`${item.name}-${item.variantLabel}-${idx}`}
-                    className="flex items-center justify-between gap-2 border-b border-navy-border/50 pb-1 last:border-b-0 last:pb-0"
-                  >
-                    <span className="font-bold text-[#F8FAFC]">
-                      {item.quantity}x {item.name}{" "}
-                      <span className="font-semibold text-celeste">({item.variantLabel})</span>
-                    </span>
-                    <span className="font-bold text-gold">{formatARS(item.revenue)}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {errorMsg && (
-            <p className="rounded-xl border border-red-400/50 bg-red-950/60 p-3 text-xs font-semibold text-red-100">
-              {errorMsg}
-            </p>
-          )}
-        </div>
-
-        <div className="flex items-center justify-end gap-2 border-t border-navy-border px-5 py-3.5">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-xl border border-navy-border bg-[#071426] px-4 py-2.5 text-xs font-bold text-celeste-soft hover:text-[#F8FAFC]"
-          >
-            Cancelar
-          </button>
-          <button
-            type="button"
-            disabled={submitting || orders.length === 0}
-            onClick={() => void handleConfirm()}
-            className="rounded-xl bg-gold px-4 py-2.5 text-xs font-extrabold text-navy-deep hover:bg-gold-hover disabled:opacity-50"
-          >
-            {submitting ? "Cerrando..." : "Cerrar caja y guardar"}
-          </button>
-        </div>
-      </div>
-    </dialog>
   );
 }

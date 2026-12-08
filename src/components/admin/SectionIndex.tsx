@@ -10,7 +10,9 @@ export interface SectionIndexItem {
 
 function headerBottom(): number {
   const header = document.querySelector("header");
-  return header ? header.getBoundingClientRect().bottom : 0;
+  // En celular la cabecera no es fija: no tapa nada.
+  if (!header || getComputedStyle(header).position !== "sticky") return 0;
+  return header.getBoundingClientRect().bottom;
 }
 
 /**
@@ -63,7 +65,8 @@ export function SectionIndex({ items, ariaLabel }: { items: SectionIndexItem[]; 
     const el = document.getElementById(id);
     if (!el) return;
     const top = el.getBoundingClientRect().top + window.scrollY - (headerBottom() + 16);
-    window.scrollTo({ top: Math.max(0, top), behavior: "smooth" });
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    window.scrollTo({ top: Math.max(0, top), behavior: calm ? "auto" : "smooth" });
     setActiveId(id);
   }, []);
 
@@ -72,9 +75,9 @@ export function SectionIndex({ items, ariaLabel }: { items: SectionIndexItem[]; 
   return (
     <nav
       aria-label={ariaLabel}
-      className="fixed left-1.5 top-1/2 z-20 max-h-[70vh] -translate-y-1/2 overflow-y-auto py-2 pr-2 [scrollbar-width:none] xl:left-4 [&::-webkit-scrollbar]:hidden"
+      className="fixed left-1.5 top-1/2 z-20 max-h-[70vh] -translate-y-1/2 overflow-y-auto py-2 pr-2 [scrollbar-width:none] lg:left-4 [&::-webkit-scrollbar]:hidden"
     >
-      <ul className="flex flex-col gap-3.5">
+      <ul className="flex flex-col">
         {items.map((item) => {
           const active = item.id === activeId;
           return (
@@ -83,23 +86,23 @@ export function SectionIndex({ items, ariaLabel }: { items: SectionIndexItem[]; 
                 type="button"
                 onClick={() => goTo(item.id)}
                 aria-current={active ? "location" : undefined}
-                className="group flex items-center gap-2.5 text-left"
+                className="group flex min-h-11 min-w-11 items-center gap-2.5 text-left"
               >
                 {/* El tamaño cambia de verdad (no con scale) para que el texto nunca quede recortado */}
                 <span className="flex h-4 w-4 shrink-0 items-center justify-center">
                   <span
                     className={`rounded-full transition-all duration-200 ease-out ${
                       active
-                        ? "h-4 w-4 bg-celeste shadow-[0_0_0_3px_rgba(56,189,248,0.25)]"
-                        : "h-2 w-2 bg-slate-500 group-hover:h-3 group-hover:w-3 group-hover:bg-celeste-soft"
+                        ? "h-4 w-4 bg-orange-deep shadow-[0_0_0_3px_rgba(255,84,38,0.3)]"
+                        : "h-2 w-2 bg-line-strong group-hover:h-3 group-hover:w-3 group-hover:bg-line-strong"
                     }`}
                   />
                 </span>
                 <span
                   className={`whitespace-nowrap rounded-md transition-all duration-200 ease-out ${
                     active
-                      ? "bg-[#0A192F]/90 px-1.5 py-0.5 text-sm font-extrabold text-[#F8FAFC] xl:bg-transparent xl:px-0 xl:py-0"
-                      : "hidden bg-[#0A192F]/90 px-1.5 py-0.5 text-[11px] font-bold text-celeste-soft group-hover:inline group-hover:text-xs group-hover:text-[#F8FAFC] xl:inline xl:bg-transparent xl:px-0 xl:py-0"
+                      ? "bg-surface px-1.5 py-0.5 text-sm font-extrabold text-ink lg:bg-transparent lg:px-0 lg:py-0"
+                      : "hidden bg-surface px-1.5 py-0.5 text-xs font-bold text-ink-soft group-hover:inline group-hover:text-xs group-hover:text-ink lg:inline lg:bg-transparent lg:px-0 lg:py-0"
                   }`}
                 >
                   {item.label}

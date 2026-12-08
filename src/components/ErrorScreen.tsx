@@ -25,26 +25,14 @@ export function ErrorScreen({
     rememberClientError(error);
   }, [error]);
 
-  const t =
-    surface === "panel"
-      ? {
-          main: "bg-navy-deep text-[#F8FAFC]",
-          card: "border-navy-border bg-navy-surface",
-          title: "text-xl font-extrabold",
-          text: "text-celeste-soft",
-          primary:
-            "flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gold px-4 py-3 text-sm font-extrabold text-navy-deep transition hover:bg-gold-hover",
-          secondary:
-            "flex min-h-11 w-full items-center justify-center gap-2 rounded-xl border border-navy-border px-4 py-2.5 text-sm font-bold text-celeste-soft transition hover:border-celeste hover:text-[#F8FAFC]",
-        }
-      : {
-          main: "bg-paper text-ink",
-          card: "border-line bg-surface",
-          title: "mood-name text-[1.875rem]",
-          text: "text-ink-soft",
-          primary: "mood-btn w-full",
-          secondary: "mood-btn-2 w-full",
-        };
+  const t = {
+    main: "bg-paper text-ink",
+    card: "border-line bg-surface",
+    title: "mood-name text-[1.875rem]",
+    text: "text-ink-soft",
+    primary: "mood-btn w-full",
+    secondary: "mood-btn-2 w-full",
+  };
 
   return (
     <main className={`flex min-h-screen flex-col items-center justify-center gap-4 px-5 text-center ${t.main}`}>

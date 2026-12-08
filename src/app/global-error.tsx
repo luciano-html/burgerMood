@@ -9,9 +9,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
   return (
     <html lang="es-AR">
       <body className="min-h-screen antialiased">
-        <div className={isPanel ? "admin-theme" : undefined}>
-          <ErrorScreen error={error} reset={reset} surface={isPanel ? "panel" : "tienda"} />
-        </div>
+        <ErrorScreen error={error} reset={reset} surface={isPanel ? "panel" : "tienda"} />
       </body>
     </html>
   );

@@ -195,48 +195,24 @@ export function ReportProblemDialog({
     }
   };
 
-  // Mismo formulario, con el aspecto de donde se abre (el panel cambia en la Etapa 3)
-  const t = isPanel
-    ? {
-        dialog:
-          "m-auto mb-0 w-full max-w-md rounded-t-3xl border border-navy-border bg-navy-surface p-0 text-[#F8FAFC] shadow-2xl sm:mb-auto sm:rounded-2xl",
-        head: "border-navy-border",
-        title: "text-lg font-extrabold",
-        close:
-          "flex h-11 w-11 items-center justify-center rounded-full border border-navy-border bg-navy-elevated text-[#F8FAFC] transition hover:border-celeste",
-        label: "text-xs font-bold text-celeste-soft",
-        muted: "text-celeste-soft",
-        input:
-          "w-full rounded-xl border border-navy-border bg-navy-deep px-3.5 py-3 text-sm text-[#F8FAFC] placeholder:text-celeste-soft/70 focus:border-celeste focus:outline-none",
-        chip: "min-h-11 rounded-xl border px-3 py-2 text-xs font-bold transition",
-        chipOn: "border-celeste bg-celeste/15 text-[#F8FAFC]",
-        chipOff: "border-navy-border bg-navy-deep text-celeste-soft hover:border-celeste/60",
-        success: "border-emerald-400/40 bg-emerald-500/10",
-        successTitle: "text-emerald-200",
-        whatsapp:
-          "flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-3 text-sm font-extrabold text-navy-deep transition hover:bg-emerald-400",
-        error: "rounded-lg border border-red-400/40 bg-red-500/10 px-3 py-2 text-xs font-semibold text-red-200",
-        submit:
-          "flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-gold px-4 py-3 text-sm font-extrabold text-navy-deep transition hover:bg-gold-hover disabled:opacity-60",
-      }
-    : {
-        dialog:
-          "m-auto mb-0 w-full max-w-full rounded-t-2xl border-0 bg-paper p-0 text-ink shadow-sheet sm:mb-auto sm:max-w-md sm:rounded-2xl",
-        head: "border-line",
-        title: "mood-name text-[1.375rem]",
-        close: "mood-icon-btn",
-        label: "text-sm font-bold",
-        muted: "text-ink-soft",
-        input: "mood-field",
-        chip: "min-h-11 rounded-full border-2 px-4 py-2 text-sm font-bold",
-        chipOn: "border-orange-deep bg-orange-tint",
-        chipOff: "border-line bg-surface hover:bg-sunken",
-        success: "border-done bg-done-tint",
-        successTitle: "text-done",
-        whatsapp: "mood-btn w-full",
-        error: "mood-error",
-        submit: "mood-btn w-full",
-      };
+  const t = {
+    dialog:
+      "m-auto mb-0 w-full max-w-full rounded-t-2xl border-0 bg-paper p-0 text-ink shadow-sheet sm:mb-auto sm:max-w-md sm:rounded-2xl",
+    head: "border-line",
+    title: "mood-name text-[1.375rem]",
+    close: "mood-icon-btn",
+    label: "text-sm font-bold",
+    muted: "text-ink-soft",
+    input: "mood-field",
+    chip: "min-h-11 rounded-full border-2 px-4 py-2 text-sm font-bold",
+    chipOn: "border-orange-deep bg-orange-tint",
+    chipOff: "border-line bg-surface hover:bg-sunken",
+    success: "border-done bg-done-tint",
+    successTitle: "text-done",
+    whatsapp: "mood-btn w-full",
+    error: "mood-error",
+    submit: "mood-btn w-full",
+  };
   const chipClass = (active: boolean) => `${t.chip} ${active ? t.chipOn : t.chipOff}`;
 
   return (
@@ -360,9 +336,9 @@ export function ReportProblemDialog({
               <div>
                 <label
                   htmlFor={fileId}
-                  className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-navy-border px-3 py-2.5 text-xs font-bold text-celeste-soft transition hover:border-celeste"
+                  className="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-line-strong px-3 py-2.5 text-xs font-bold text-ink-soft transition hover:bg-sunken"
                 >
-                  <Camera className="h-4 w-4 text-celeste" />
+                  <Camera className="h-4 w-4 text-orange-deep" />
                   {screenshot ? "Captura adjunta · cambiar" : "Adjuntar captura de pantalla (opcional)"}
                 </label>
                 <input
@@ -375,11 +351,11 @@ export function ReportProblemDialog({
                 {screenshot && (
                   <div className="mt-2 flex items-start gap-2">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={screenshot} alt="Vista previa de la captura" className="max-h-32 rounded-lg border border-navy-border" />
+                    <img src={screenshot} alt="Vista previa de la captura" className="max-h-32 rounded-lg border border-line-strong" />
                     <button
                       type="button"
                       onClick={() => setScreenshot(null)}
-                      className="text-xs font-bold text-celeste-soft underline hover:text-[#F8FAFC]"
+                      className="text-xs font-bold text-ink-soft underline hover:text-ink"
                     >
                       Quitar
                     </button>

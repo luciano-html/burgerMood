@@ -2,12 +2,16 @@
 
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Check, ImagePlus, Minus, Plus, Sparkles, X } from "lucide-react";
+import { ProductStockFields } from "@/components/admin/ProductStockFields";
 import {
   buildDescriptionFromModules,
   PRESET_INGREDIENT_MODULES,
 } from "@/lib/burger-modules";
 import { STANDARD_BREAD_OPTIONS } from "@/lib/supplies";
 import type {
+  AddonConfig,
+  CheeseType,
+  PattyType,
   CategoryConfig,
   ProductCategory,
   ProductIngredientModule,
@@ -15,6 +19,7 @@ import type {
 } from "@/types/domain";
 
 interface NewDishDialogProps {
+  addons?: AddonConfig[];
   open: boolean;
   categories: CategoryConfig[];
   onClose: () => void;
@@ -23,6 +28,7 @@ interface NewDishDialogProps {
 }
 
 export function NewDishDialog({
+  addons = [],
   open,
   categories,
   onClose,
@@ -40,6 +46,9 @@ export function NewDishDialog({
   const fileId = useId();
 
   const [name, setName] = useState("");
+  const [pattyType, setPattyType] = useState<PattyType>("carne");
+  const [hiddenAddons, setHiddenAddons] = useState<string[]>([]);
+  const [cheeseByModule, setCheeseByModule] = useState<Record<string, CheeseType | null>>({});
   const [category, setCategory] = useState<ProductCategory>(categories[0]?.id ?? "titulares");
   const [bread, setBread] = useState("Pan Brioche");
   const [includesFries, setIncludesFries] = useState(true);
@@ -123,11 +132,11 @@ export function NewDishDialog({
     }
     for (const preset of nonCheddarPresets) {
       if (selectedModuleIds.includes(preset.id)) {
-        list.push({ ...preset });
+        list.push({ ...preset, ...(cheeseByModule[preset.id] ? { cheese_type: cheeseByModule[preset.id] } : {}) });
       }
     }
     return list;
-  }, [isSinglePrice, cheddarPerPatty, nonCheddarPresets, selectedModuleIds]);
+  }, [isSinglePrice, cheddarPerPatty, nonCheddarPresets, selectedModuleIds, cheeseByModule]);
 
   const handleCategorySelect = (nextCat: string) => {
     setCategory(nextCat);
@@ -175,6 +184,9 @@ export function NewDishDialog({
 
   const resetForm = () => {
     setName("");
+    setPattyType("carne");
+    setHiddenAddons([]);
+    setCheeseByModule({});
     setCategory(categories[0]?.id ?? "titulares");
     setBread("Pan Brioche");
     setIncludesFries(true);
@@ -229,6 +241,7 @@ export function NewDishDialog({
           bread: isSinglePrice ? null : bread.trim() || null,
           includes_fries: isSinglePrice ? false : includesFries,
           ingredients: isSinglePrice ? [] : builtModules,
+          ...(isSinglePrice ? {} : { patty_type: pattyType, hidden_addons: hiddenAddons }),
           trays_per_unit: category === "papas" ? 1 : 0,
           description: finalDesc,
           imageDataUrl,
@@ -259,18 +272,18 @@ export function NewDishDialog({
       {...({ closedby: "any" } as Record<string, string>)}
       aria-labelledby={titleId}
       onClose={onClose}
-      className="m-auto w-full max-w-xl rounded-2xl border border-navy-border bg-[#0E213B] p-0 text-[#F8FAFC] shadow-2xl"
+      className="m-auto w-full max-w-xl rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl"
     >
       <form onSubmit={handleSubmit} className="flex max-h-[90dvh] flex-col">
-        <div className="flex items-center justify-between border-b border-navy-border px-5 py-4">
-          <h2 id={titleId} className="text-base font-extrabold text-[#F8FAFC]">
+        <div className="flex items-center justify-between border-b border-line px-5 py-4">
+          <h2 id={titleId} className="text-base font-extrabold text-ink">
             Cargar nuevo plato modular
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="Cerrar cargar plato"
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-navy-border bg-[#071426] text-[#F8FAFC] hover:border-celeste"
+            className="flex h-11 w-11 items-center justify-center rounded-lg border border-line bg-paper text-ink hover:border-line-strong"
           >
             <X className="h-4 w-4" />
           </button>
@@ -279,7 +292,7 @@ export function NewDishDialog({
         <div className="space-y-4 overflow-y-auto px-5 py-4">
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
-              <label htmlFor={nameId} className="mb-1 block text-xs font-bold text-celeste-soft">
+              <label htmlFor={nameId} className="mb-1 block text-xs font-bold text-ink-soft">
                 Nombre del plato
               </label>
               <input
@@ -289,19 +302,19 @@ export function NewDishDialog({
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Ej: Dybala o Sánguche de Milanesa"
-                className="w-full rounded-xl border border-navy-border bg-[#071426] px-3 py-2 text-sm text-[#F8FAFC] placeholder:text-celeste-soft/50 focus:border-celeste focus:outline-none"
+                className="w-full rounded-xl border border-line-strong bg-white px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-line-strong min-h-11 "
               />
             </div>
 
             <div>
-              <label htmlFor={catId} className="mb-1 block text-xs font-bold text-celeste-soft">
+              <label htmlFor={catId} className="mb-1 block text-xs font-bold text-ink-soft">
                 Categoría
               </label>
               <select
                 id={catId}
                 value={category}
                 onChange={(e) => handleCategorySelect(e.target.value)}
-                className="w-full rounded-xl border border-navy-border bg-[#071426] px-3 py-2 text-sm text-[#F8FAFC] focus:border-celeste focus:outline-none"
+                className="w-full rounded-xl border border-line-strong bg-white px-3 py-2 text-sm text-ink focus:border-line-strong min-h-11 "
               >
                 {categories.map((cat) => (
                   <option key={cat.id} value={cat.id}>
@@ -313,9 +326,9 @@ export function NewDishDialog({
           </div>
 
           {!isSinglePrice && (
-            <div className="space-y-3 rounded-xl border border-navy-border bg-[#071426] p-3.5">
+            <div className="space-y-3 rounded-xl border border-line bg-paper p-3.5">
               <div>
-                <label htmlFor={breadId} className="mb-1.5 block text-xs font-bold text-celeste-soft">
+                <label htmlFor={breadId} className="mb-1.5 block text-xs font-bold text-ink-soft">
                   1. Pan de la burger (para conteo de cierre)
                 </label>
                 <div className="mb-2 flex flex-wrap gap-1.5">
@@ -324,10 +337,10 @@ export function NewDishDialog({
                       key={option}
                       type="button"
                       onClick={() => setBread(option)}
-                      className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                      className={`rounded-lg border px-2.5 py-1 text-xs font-bold transition min-h-11 ${
                         bread.trim().toLowerCase() === option.toLowerCase()
-                          ? "border-celeste bg-celeste/20 text-[#F8FAFC]"
-                          : "border-navy-border bg-[#0E213B] text-celeste-soft hover:border-celeste/50"
+                          ? "border-orange-deep bg-orange-tint text-ink"
+                          : "border-line bg-surface text-ink-soft hover:border-line-strong"
                       }`}
                     >
                       {option}
@@ -340,35 +353,35 @@ export function NewDishDialog({
                   value={bread}
                   onChange={(e) => setBread(e.target.value)}
                   placeholder="Pan Brioche / Pan Artesano Bimbo"
-                  className="w-full rounded-xl border border-navy-border bg-[#0E213B] px-3 py-2 text-xs text-[#F8FAFC] placeholder:text-celeste-soft/50 focus:border-celeste focus:outline-none"
+                  className="w-full rounded-xl border border-line-strong bg-surface px-3 py-2 text-xs text-ink placeholder:text-ink-muted focus:border-line-strong min-h-11 "
                 />
               </div>
 
               <div className="grid gap-2 sm:grid-cols-2">
-                <div className="flex items-center justify-between gap-2 rounded-xl border border-navy-border bg-[#0E213B] px-3 py-2">
+                <div className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-2">
                   <div>
-                    <span className="block text-xs font-bold text-[#F8FAFC]">
+                    <span className="block text-xs font-bold text-ink">
                       Fetas cheddar / med.
                     </span>
-                    <span className="text-[10px] text-celeste-soft">Para cierre de caja</span>
+                    <span className="text-xs text-ink-soft">Para cierre de caja</span>
                   </div>
-                  <div className="flex items-center rounded-lg border border-navy-border bg-[#071426]">
+                  <div className="flex items-center rounded-lg border border-line bg-paper">
                     <button
                       type="button"
                       onClick={() => setCheddarPerPatty((n) => Math.max(0, n - 1))}
                       aria-label="Restar cheddar"
-                      className="flex h-7 w-7 items-center justify-center text-celeste-soft hover:text-[#F8FAFC]"
+                      className="flex h-11 w-11 items-center justify-center text-ink-soft hover:text-ink"
                     >
                       <Minus className="h-3 w-3" />
                     </button>
-                    <span className="w-6 text-center font-mono text-xs font-extrabold text-gold tabular-nums">
+                    <span className="w-6 text-center font-mono text-xs font-extrabold text-orange-deep tabular-nums">
                       {cheddarPerPatty}
                     </span>
                     <button
                       type="button"
                       onClick={() => setCheddarPerPatty((n) => Math.min(8, n + 1))}
                       aria-label="Sumar cheddar"
-                      className="flex h-7 w-7 items-center justify-center text-celeste-soft hover:text-[#F8FAFC]"
+                      className="flex h-11 w-11 items-center justify-center text-ink-soft hover:text-ink"
                     >
                       <Plus className="h-3 w-3" />
                     </button>
@@ -378,19 +391,19 @@ export function NewDishDialog({
                 <button
                   type="button"
                   onClick={() => setIncludesFries((v) => !v)}
-                  className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs font-bold ${
+                  className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs font-bold min-h-11 ${
                     includesFries
-                      ? "border-emerald-400/50 bg-emerald-500/15 text-[#F8FAFC]"
-                      : "border-navy-border bg-[#0E213B] text-celeste-soft"
+                      ? "border-done bg-done-tint text-done"
+                      : "border-line bg-surface text-ink-soft"
                   }`}
                 >
                   <span>Incluye porción de papas</span>
-                  {includesFries && <Check className="h-3.5 w-3.5 text-emerald-300" />}
+                  {includesFries && <Check className="h-3.5 w-3.5 text-done" />}
                 </button>
               </div>
 
               <div>
-                <span className="mb-1.5 block text-xs font-bold text-celeste-soft">
+                <span className="mb-1.5 block text-xs font-bold text-ink-soft">
                   2. Elegí los módulos propios de la burger
                 </span>
                 <div className="flex flex-wrap gap-1.5">
@@ -401,13 +414,13 @@ export function NewDishDialog({
                         key={preset.id}
                         type="button"
                         onClick={() => togglePreset(preset.id)}
-                        className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                        className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition min-h-11 ${
                           selected
-                            ? "border-celeste bg-celeste/20 text-[#F8FAFC]"
-                            : "border-navy-border bg-[#0E213B] text-celeste-soft hover:border-celeste/45"
+                            ? "border-orange-deep bg-orange-tint text-ink"
+                            : "border-line bg-surface text-ink-soft hover:border-line-strong"
                         }`}
                       >
-                        {selected && <Check className="h-3 w-3 text-celeste" />}
+                        {selected && <Check className="h-3 w-3 text-orange-deep" />}
                         {preset.name}
                       </button>
                     );
@@ -417,16 +430,28 @@ export function NewDishDialog({
             </div>
           )}
 
+          {!isSinglePrice && (
+            <ProductStockFields
+              pattyType={pattyType}
+              onPattyType={setPattyType}
+              addons={addons}
+              hidden={hiddenAddons}
+              onHidden={setHiddenAddons}
+              modules={builtModules}
+              onCheese={(id, value) => setCheeseByModule((prev) => ({ ...prev, [id]: value }))}
+            />
+          )}
+
           <div>
             <div className="mb-1 flex items-center justify-between gap-2">
-              <label htmlFor={descId} className="text-xs font-bold text-celeste-soft">
+              <label htmlFor={descId} className="text-xs font-bold text-ink-soft">
                 Descripción (si la dejás vacía en burgers se arma sola con los módulos)
               </label>
               {!isSinglePrice && (
                 <button
                   type="button"
                   onClick={handleGenerateDescription}
-                  className="inline-flex items-center gap-1 text-[11px] font-bold text-celeste hover:underline"
+                  className="inline-flex items-center gap-1 text-xs font-bold text-orange-deep hover:underline min-h-11"
                 >
                   <Sparkles className="h-3 w-3" />
                   Autocompletar
@@ -440,7 +465,7 @@ export function NewDishDialog({
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               placeholder="Pan brioche, blend smash, cheddar fundido, cebolla crispy..."
-              className="w-full resize-none rounded-xl border border-navy-border bg-[#071426] px-3 py-2 text-sm text-[#F8FAFC] placeholder:text-celeste-soft/50 focus:border-celeste focus:outline-none"
+              className="w-full resize-none rounded-xl border border-line-strong bg-white px-3 py-2 text-sm text-ink placeholder:text-ink-muted focus:border-line-strong "
             />
           </div>
 
@@ -448,7 +473,7 @@ export function NewDishDialog({
             <div>
               <label
                 htmlFor={singlePriceId}
-                className="mb-1 block text-xs font-bold text-celeste-soft"
+                className="mb-1 block text-xs font-bold text-ink-soft"
               >
                 Precio único (ARS)
               </label>
@@ -460,12 +485,12 @@ export function NewDishDialog({
                 required
                 value={singlePrice}
                 onChange={(e) => setSinglePrice(e.target.value)}
-                className="w-full rounded-xl border border-navy-border bg-[#071426] px-3 py-2 font-mono text-sm font-bold text-gold focus:border-celeste focus:outline-none tabular-nums"
+                className="w-full rounded-xl border border-line-strong bg-white px-3 py-2 font-mono text-sm font-bold text-orange-deep focus:border-line-strong  tabular-nums min-h-11"
               />
             </div>
           ) : (
             <div className="space-y-1.5">
-              <span className="block text-xs font-bold text-celeste-soft">
+              <span className="block text-xs font-bold text-ink-soft">
                 Precios por tamaño (dejá en 0 si no aplica esa variante)
               </span>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -477,16 +502,16 @@ export function NewDishDialog({
                 ].map((slot) => (
                   <label
                     key={slot.label}
-                    className="flex flex-col gap-1 rounded-xl border border-navy-border bg-[#071426] p-2.5 text-xs"
+                    className="flex flex-col gap-1 rounded-xl border border-line bg-paper p-2.5 text-xs"
                   >
-                    <span className="font-bold text-celeste-soft">{slot.label}</span>
+                    <span className="font-bold text-ink-soft">{slot.label}</span>
                     <input
                       type="number"
                       min={0}
                       step="any"
                       value={slot.value}
                       onChange={(e) => slot.set(e.target.value)}
-                      className="w-full rounded-lg border border-navy-border bg-[#0E213B] px-2 py-1 font-mono text-sm font-bold text-gold focus:border-celeste focus:outline-none tabular-nums"
+                      className="w-full rounded-lg border border-line-strong bg-surface px-2 py-1 font-mono text-sm font-bold text-orange-deep focus:border-line-strong  tabular-nums min-h-11"
                     />
                   </label>
                 ))}
@@ -497,7 +522,7 @@ export function NewDishDialog({
           <div>
             <label
               htmlFor={fileId}
-              className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-celeste/45 bg-[#071426]/60 p-4 text-center transition hover:border-celeste"
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-line-strong bg-paper p-4 text-center transition hover:border-line-strong"
             >
               {imageDataUrl ? (
                 <img
@@ -506,12 +531,12 @@ export function NewDishDialog({
                   className="h-28 w-28 rounded-xl object-cover"
                 />
               ) : (
-                <ImagePlus className="h-6 w-6 text-celeste" />
+                <ImagePlus className="h-6 w-6 text-orange-deep" />
               )}
-              <span className="text-xs font-bold text-[#F8FAFC]">
+              <span className="text-xs font-bold text-ink">
                 {imageDataUrl ? "Cambiar foto seleccionada" : "Seleccionar foto HD del plato"}
               </span>
-              <span className="text-[11px] text-celeste-soft">
+              <span className="text-xs text-ink-soft">
                 JPG, PNG o WebP (si no cargás una, usa foto por defecto)
               </span>
               <input
@@ -525,24 +550,24 @@ export function NewDishDialog({
           </div>
 
           {errorMsg && (
-            <p className="rounded-xl border border-red-400/50 bg-red-950/60 p-3 text-xs font-semibold text-red-100">
+            <p className="rounded-xl border border-danger bg-danger-tint p-3 text-xs font-semibold text-danger">
               {errorMsg}
             </p>
           )}
         </div>
 
-        <div className="flex items-center justify-end gap-2 border-t border-navy-border px-5 py-3.5">
+        <div className="flex items-center justify-end gap-2 border-t border-line px-5 py-3.5">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl border border-navy-border bg-[#071426] px-4 py-2.5 text-xs font-bold text-celeste-soft hover:text-[#F8FAFC]"
+            className="rounded-xl border border-line bg-paper px-4 py-2.5 text-xs font-bold text-ink-soft hover:text-ink min-h-11"
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={saving}
-            className="rounded-xl bg-gold px-4 py-2.5 text-xs font-extrabold text-navy-deep hover:bg-gold-hover disabled:opacity-50"
+            className="rounded-xl bg-orange px-4 py-2.5 text-xs font-extrabold text-ink hover:bg-orange-hover disabled:opacity-50 min-h-11"
           >
             {saving ? "Guardando..." : "Publicar plato en la carta"}
           </button>

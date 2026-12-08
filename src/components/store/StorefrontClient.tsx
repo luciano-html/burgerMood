@@ -239,7 +239,7 @@ export function StorefrontClient({ initialState }: { initialState: AppStateSnaps
               ¿Algo no funciona? Avisanos
             </button>
           </p>
-          <DeveloperCredit tone="store" className="mt-2" />
+          <DeveloperCredit className="mt-2" />
         </div>
       </footer>
 

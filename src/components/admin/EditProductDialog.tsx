@@ -2,6 +2,7 @@
 
 import React, { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Check, ImagePlus, Minus, Package, Plus, Sparkles, Trash2, Wand2, X } from "lucide-react";
+import { ProductStockFields } from "@/components/admin/ProductStockFields";
 import { UndoBanner } from "@/components/UndoBanner";
 import {
   buildDescriptionFromModules,
@@ -13,6 +14,8 @@ import {
 import { formatARS } from "@/lib/format";
 import { STANDARD_BREAD_OPTIONS } from "@/lib/supplies";
 import type {
+  AddonConfig,
+  PattyType,
   CategoryConfig,
   ComboComponentItem,
   Product,
@@ -29,6 +32,7 @@ interface DraftVariant {
 }
 
 interface EditProductDialogProps {
+  addons?: AddonConfig[];
   product: Product | null;
   allProducts: Product[];
   categories: CategoryConfig[];
@@ -38,6 +42,7 @@ interface EditProductDialogProps {
 }
 
 export function EditProductDialog({
+  addons = [],
   product,
   allProducts,
   categories,
@@ -56,6 +61,8 @@ export function EditProductDialog({
   const customModId = useId();
 
   const [name, setName] = useState("");
+  const [pattyType, setPattyType] = useState<PattyType>("carne");
+  const [hiddenAddons, setHiddenAddons] = useState<string[]>([]);
   const [category, setCategory] = useState("");
   const [description, setDescription] = useState("");
   const [bread, setBread] = useState("");
@@ -93,6 +100,8 @@ export function EditProductDialog({
     if (initializedProductIdRef.current !== product.id) {
       initializedProductIdRef.current = product.id;
       setName(product.name);
+      setPattyType(product.patty_type ?? "carne");
+      setHiddenAddons(product.hidden_addons ?? []);
       setCategory(product.category);
       setDescription(product.description);
       setBread(product.bread ?? "");
@@ -424,6 +433,10 @@ export function EditProductDialog({
           bread: isCombo ? null : bread.trim() || null,
           includes_fries: isCombo ? null : includesFries,
           ingredients: isCombo ? null : modules,
+          // Solo las burgers (productos con medallones) llevan tipo y agregados
+          ...(!isCombo && variants.some((v) => Number(v.pattiesInput) > 0)
+            ? { patty_type: pattyType, hidden_addons: hiddenAddons }
+            : {}),
           variants: validVariants,
           ...(isCombo ? { combo_items: comboItems } : {}),
           ...(newImageDataUrl ? { imageDataUrl: newImageDataUrl } : {}),
@@ -455,16 +468,16 @@ export function EditProductDialog({
       {...({ closedby: "any" } as Record<string, string>)}
       aria-labelledby={titleId}
       onClose={onClose}
-      className="m-auto w-full max-w-2xl rounded-2xl border border-navy-border bg-[#0E213B] p-0 text-[#F8FAFC] shadow-2xl"
+      className="m-auto w-full max-w-2xl rounded-2xl border border-line bg-surface p-0 text-ink shadow-2xl"
     >
       {product && (
         <form onSubmit={handleSubmit} className="flex max-h-[92dvh] flex-col">
-          <div className="flex items-center justify-between border-b border-navy-border px-5 py-4">
+          <div className="flex items-center justify-between border-b border-line px-5 py-4">
             <div>
-              <h2 id={titleId} className="text-base font-extrabold text-[#F8FAFC]">
+              <h2 id={titleId} className="text-base font-extrabold text-ink">
                 Editar {isCombo ? "combo" : "burger / producto"}: {product.name}
               </h2>
-              <p className="text-xs text-celeste-soft">
+              <p className="text-xs text-ink-soft">
                 Armado modular de panes, medallones, fetas de cheddar e ingredientes quitables por el cliente.
               </p>
             </div>
@@ -472,7 +485,7 @@ export function EditProductDialog({
               type="button"
               onClick={onClose}
               aria-label="Cerrar edición de producto"
-              className="flex h-8 w-8 items-center justify-center rounded-lg border border-navy-border bg-[#071426] text-[#F8FAFC] hover:border-celeste"
+              className="flex h-11 w-11 items-center justify-center rounded-lg border border-line bg-paper text-ink hover:border-line-strong"
             >
               <X className="h-4 w-4" />
             </button>
@@ -492,14 +505,14 @@ export function EditProductDialog({
             <div className="grid gap-3 sm:grid-cols-[96px,1fr]">
               <label
                 htmlFor={fileId}
-                className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-celeste/45 bg-[#071426] p-2 text-center transition hover:border-celeste"
+                className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-xl border border-dashed border-line-strong bg-paper p-2 text-center transition hover:border-line-strong"
               >
                 <img
                   src={newImageDataUrl || product.image_url}
                   alt={product.name}
                   className="h-20 w-20 rounded-lg object-cover"
                 />
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold text-celeste">
+                <span className="inline-flex items-center gap-1 text-xs font-bold text-orange-deep">
                   <ImagePlus className="h-3 w-3" />
                   Cambiar foto
                 </span>
@@ -515,7 +528,7 @@ export function EditProductDialog({
               <div className="space-y-3">
                 <div className={`grid gap-3 ${isCombo ? "" : "sm:grid-cols-2"}`}>
                   <div>
-                    <label htmlFor={nameId} className="mb-1 block text-xs font-bold text-celeste-soft">
+                    <label htmlFor={nameId} className="mb-1 block text-xs font-bold text-ink-soft">
                       Nombre
                     </label>
                     <input
@@ -524,20 +537,20 @@ export function EditProductDialog({
                       required
                       value={name}
                       onChange={(e) => setName(e.target.value)}
-                      className="w-full rounded-xl border border-navy-border bg-[#071426] px-3 py-2 text-sm font-bold text-[#F8FAFC] focus:border-celeste focus:outline-none"
+                      className="w-full rounded-xl border border-line-strong bg-white px-3 py-2 text-sm font-bold text-ink focus:border-line-strong min-h-11 "
                     />
                   </div>
 
                   {!isCombo && (
                     <div>
-                      <label htmlFor={catId} className="mb-1 block text-xs font-bold text-celeste-soft">
+                      <label htmlFor={catId} className="mb-1 block text-xs font-bold text-ink-soft">
                         Categoría
                       </label>
                       <select
                         id={catId}
                         value={category}
                         onChange={(e) => setCategory(e.target.value)}
-                        className="w-full rounded-xl border border-navy-border bg-[#071426] px-3 py-2 text-sm text-[#F8FAFC] focus:border-celeste focus:outline-none"
+                        className="w-full rounded-xl border border-line-strong bg-white px-3 py-2 text-sm text-ink focus:border-line-strong min-h-11 "
                       >
                         {!categories.some((c) => c.id === category) && category && (
                           <option value={category}>Sin categoría ({category})</option>
@@ -554,14 +567,14 @@ export function EditProductDialog({
 
                 <div>
                   <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
-                    <label htmlFor={descId} className="text-xs font-bold text-celeste-soft">
+                    <label htmlFor={descId} className="text-xs font-bold text-ink-soft">
                       Descripción en la carta
                     </label>
                     {!isCombo && (
                       <button
                         type="button"
                         onClick={handleSyncDescriptionFromModules}
-                        className="inline-flex items-center gap-1 text-[11px] font-bold text-celeste hover:underline"
+                        className="inline-flex items-center gap-1 text-xs font-bold text-orange-deep hover:underline min-h-11"
                       >
                         <Sparkles className="h-3 w-3" />
                         Redactar desde módulos
@@ -574,18 +587,18 @@ export function EditProductDialog({
                     required
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    className="w-full resize-none rounded-xl border border-navy-border bg-[#071426] px-3 py-2 text-xs leading-relaxed text-[#F8FAFC] focus:border-celeste focus:outline-none"
+                    className="w-full resize-none rounded-xl border border-line-strong bg-white px-3 py-2 text-xs leading-relaxed text-ink focus:border-line-strong "
                   />
                 </div>
               </div>
             </div>
 
             {/* Receta Modular e Insumos para Cierre de Caja */}
-            <div className="space-y-3.5 rounded-xl border border-navy-border bg-[#071426] p-4">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-navy-border pb-2">
+            <div className="space-y-3.5 rounded-xl border border-line bg-paper p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
                 <div className="flex items-center gap-2">
-                  <Package className="h-4 w-4 text-celeste" />
-                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#F8FAFC]">
+                  <Package className="h-4 w-4 text-orange-deep" />
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-ink">
                     {isCombo
                       ? "Componentes incluidos en la promo"
                       : "Receta modular (Pan, Cheddar, Papas e Ingredientes)"}
@@ -596,7 +609,7 @@ export function EditProductDialog({
                   <button
                     type="button"
                     onClick={handleRebuildFromDescription}
-                    className="inline-flex items-center gap-1 rounded-lg border border-celeste/40 bg-[#0E213B] px-2.5 py-1 text-[11px] font-bold text-celeste hover:border-celeste"
+                    className="inline-flex items-center gap-1 rounded-lg border border-line-strong bg-surface px-2.5 py-1 text-xs font-bold text-orange-deep hover:border-line-strong min-h-11"
                   >
                     <Wand2 className="h-3 w-3" />
                     Reconstruir desde descripción
@@ -606,7 +619,7 @@ export function EditProductDialog({
 
               {isCombo ? (
                 <div className="space-y-2.5">
-                  <p className="text-xs text-celeste-soft">
+                  <p className="text-xs text-ink-soft">
                     Al cerrar caja se contabilizan automáticamente los panes, medallones y fetas de cheddar de los platos que integran este combo:
                   </p>
 
@@ -619,7 +632,7 @@ export function EditProductDialog({
                         const found = baseProducts.find((p) => p.id === e.target.value);
                         setNewComboVarId(found?.variants[0]?.id ?? "");
                       }}
-                      className="rounded-lg border border-navy-border bg-[#0E213B] px-2.5 py-1.5 text-xs font-bold text-[#F8FAFC]"
+                      className="rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-xs font-bold text-ink min-h-11"
                     >
                       {baseProducts.map((p) => (
                         <option key={p.id} value={p.id}>
@@ -631,7 +644,7 @@ export function EditProductDialog({
                       aria-label="Tamaño a sumar al combo"
                       value={newComboVarId}
                       onChange={(e) => setNewComboVarId(e.target.value)}
-                      className="rounded-lg border border-navy-border bg-[#0E213B] px-2.5 py-1.5 text-xs font-bold text-[#F8FAFC]"
+                      className="rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-xs font-bold text-ink min-h-11"
                     >
                       {(selectedComboBase?.variants ?? []).map((v) => (
                         <option key={v.id} value={v.id}>
@@ -642,7 +655,7 @@ export function EditProductDialog({
                     <button
                       type="button"
                       onClick={handleAddComboComponent}
-                      className="inline-flex items-center justify-center gap-1 rounded-lg bg-navy-elevated px-3 py-1.5 text-xs font-bold text-[#F8FAFC] ring-1 ring-celeste/35 hover:bg-gold hover:text-navy-deep hover:ring-gold"
+                      className="inline-flex items-center justify-center gap-1 rounded-lg bg-sunken px-3 py-1.5 text-xs font-bold text-ink ring-1 ring-line-strong hover:bg-orange hover:text-ink hover:ring-orange-deep min-h-11"
                     >
                       <Plus className="h-3.5 w-3.5" />
                       Agregar
@@ -653,12 +666,12 @@ export function EditProductDialog({
                     {comboItems.map((ci, idx) => (
                       <div
                         key={`${ci.productId}-${ci.variantId}-${idx}`}
-                        className="flex items-center justify-between gap-2 rounded-lg border border-navy-border bg-[#0E213B] px-3 py-2 text-xs"
+                        className="flex items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-xs"
                       >
-                        <span className="font-bold text-[#F8FAFC] tabular-nums">
+                        <span className="font-bold text-ink tabular-nums">
                           {ci.quantity}x {ci.name}{" "}
                           {ci.patties > 0 && (
-                            <span className="text-celeste">
+                            <span className="text-orange-deep">
                               ({ci.variantLabel} · {ci.patties} med.)
                             </span>
                           )}
@@ -668,7 +681,7 @@ export function EditProductDialog({
                             type="button"
                             onClick={() => handleComboItemQty(idx, -1)}
                             aria-label="Restar componente"
-                            className="flex h-6 w-6 items-center justify-center rounded border border-navy-border bg-[#071426] text-celeste-soft hover:text-[#F8FAFC]"
+                            className="flex h-11 w-11 items-center justify-center rounded border border-line bg-paper text-ink-soft hover:text-ink"
                           >
                             <Minus className="h-3 w-3" />
                           </button>
@@ -679,7 +692,7 @@ export function EditProductDialog({
                             type="button"
                             onClick={() => handleComboItemQty(idx, 1)}
                             aria-label="Sumar componente"
-                            className="flex h-6 w-6 items-center justify-center rounded border border-navy-border bg-[#071426] text-celeste-soft hover:text-[#F8FAFC]"
+                            className="flex h-11 w-11 items-center justify-center rounded border border-line bg-paper text-ink-soft hover:text-ink"
                           >
                             <Plus className="h-3 w-3" />
                           </button>
@@ -692,7 +705,7 @@ export function EditProductDialog({
                 <>
                   {/* Pan utilizado */}
                   <div>
-                    <label htmlFor={breadId} className="mb-1.5 block text-xs font-bold text-celeste-soft">
+                    <label htmlFor={breadId} className="mb-1.5 block text-xs font-bold text-ink-soft">
                       Tipo de pan (contabilizado en el cierre de caja)
                     </label>
                     <div className="mb-2 flex flex-wrap gap-1.5">
@@ -701,10 +714,10 @@ export function EditProductDialog({
                           key={option}
                           type="button"
                           onClick={() => setBread(option)}
-                          className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                          className={`rounded-lg border px-2.5 py-1 text-xs font-bold transition min-h-11 ${
                             bread.trim().toLowerCase() === option.toLowerCase()
-                              ? "border-celeste bg-celeste/20 text-[#F8FAFC]"
-                              : "border-navy-border bg-[#0E213B] text-celeste-soft hover:border-celeste/50"
+                              ? "border-orange-deep bg-orange-tint text-ink"
+                              : "border-line bg-surface text-ink-soft hover:border-line-strong"
                           }`}
                         >
                           {option}
@@ -713,10 +726,10 @@ export function EditProductDialog({
                       <button
                         type="button"
                         onClick={() => setBread("")}
-                        className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                        className={`rounded-lg border px-2.5 py-1 text-xs font-bold transition min-h-11 ${
                           bread.trim() === ""
-                            ? "border-celeste bg-celeste/20 text-[#F8FAFC]"
-                            : "border-navy-border bg-[#0E213B] text-celeste-soft hover:border-celeste/50"
+                            ? "border-orange-deep bg-orange-tint text-ink"
+                            : "border-line bg-surface text-ink-soft hover:border-line-strong"
                         }`}
                       >
                         Sin pan
@@ -729,38 +742,38 @@ export function EditProductDialog({
                       value={bread}
                       onChange={(e) => setBread(e.target.value)}
                       placeholder="Dejar vacío si no usa pan (ej: papas, bebidas)"
-                      className="w-full rounded-xl border border-navy-border bg-[#0E213B] px-3 py-2 text-xs text-[#F8FAFC] placeholder:text-celeste-soft/50 focus:border-celeste focus:outline-none"
+                      className="w-full rounded-xl border border-line-strong bg-surface px-3 py-2 text-xs text-ink placeholder:text-ink-muted focus:border-line-strong min-h-11 "
                     />
                   </div>
 
                   {/* Fetas de cheddar por medallón + Incluye papas */}
-                  <div className="grid gap-3 border-t border-navy-border/60 pt-3 sm:grid-cols-2">
-                    <div className="flex items-center justify-between gap-2 rounded-xl border border-navy-border bg-[#0E213B] px-3 py-2.5">
+                  <div className="grid gap-3 border-t border-line pt-3 sm:grid-cols-2">
+                    <div className="flex items-center justify-between gap-2 rounded-xl border border-line bg-surface px-3 py-2.5">
                       <div>
-                        <span className="block text-xs font-bold text-[#F8FAFC]">
+                        <span className="block text-xs font-bold text-ink">
                           Fetas de cheddar por medallón
                         </span>
-                        <span className="text-[11px] text-celeste-soft">
+                        <span className="text-xs text-ink-soft">
                           Ej: 2 en doble cheddar (Doble = 4 fetas)
                         </span>
                       </div>
-                      <div className="flex items-center rounded-lg border border-navy-border bg-[#071426]">
+                      <div className="flex items-center rounded-lg border border-line bg-paper">
                         <button
                           type="button"
                           onClick={() => handleSetCheddarPerPatty(cheddarPerPatty - 1)}
                           aria-label="Restar feta de cheddar"
-                          className="flex h-8 w-8 items-center justify-center text-celeste-soft hover:text-[#F8FAFC]"
+                          className="flex h-11 w-11 items-center justify-center text-ink-soft hover:text-ink"
                         >
                           <Minus className="h-3.5 w-3.5" />
                         </button>
-                        <span className="w-7 text-center font-mono text-sm font-extrabold text-gold tabular-nums">
+                        <span className="w-7 text-center font-mono text-sm font-extrabold text-orange-deep tabular-nums">
                           {cheddarPerPatty}
                         </span>
                         <button
                           type="button"
                           onClick={() => handleSetCheddarPerPatty(cheddarPerPatty + 1)}
                           aria-label="Sumar feta de cheddar"
-                          className="flex h-8 w-8 items-center justify-center text-celeste-soft hover:text-[#F8FAFC]"
+                          className="flex h-11 w-11 items-center justify-center text-ink-soft hover:text-ink"
                         >
                           <Plus className="h-3.5 w-3.5" />
                         </button>
@@ -770,25 +783,25 @@ export function EditProductDialog({
                     <button
                       type="button"
                       onClick={() => setIncludesFries((v) => !v)}
-                      className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition ${
+                      className={`flex items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left transition min-h-11 ${
                         includesFries
-                          ? "border-emerald-400/50 bg-emerald-500/15 text-[#F8FAFC]"
-                          : "border-navy-border bg-[#0E213B] text-celeste-soft"
+                          ? "border-done bg-done-tint text-done"
+                          : "border-line bg-surface text-ink-soft"
                       }`}
                     >
                       <div>
-                        <span className="block text-xs font-bold text-[#F8FAFC]">
+                        <span className="block text-xs font-bold text-ink">
                           Incluye porción de papas
                         </span>
-                        <span className="text-[11px] text-celeste-soft">
+                        <span className="text-xs text-ink-soft">
                           Muestra el aviso en mobile y desktop
                         </span>
                       </div>
                       <span
                         className={`inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md border ${
                           includesFries
-                            ? "border-emerald-400 bg-emerald-400 text-navy-deep"
-                            : "border-navy-border bg-[#071426]"
+                            ? "border-done bg-done text-white"
+                            : "border-line bg-paper"
                         }`}
                       >
                         {includesFries && <Check className="h-3.5 w-3.5" />}
@@ -797,8 +810,8 @@ export function EditProductDialog({
                   </div>
 
                   {/* Módulos de ingredientes propios de la burger */}
-                  <div className="space-y-2.5 border-t border-navy-border/60 pt-3">
-                    <span className="block text-xs font-bold text-celeste-soft">
+                  <div className="space-y-2.5 border-t border-line pt-3">
+                    <span className="block text-xs font-bold text-ink-soft">
                       Módulos de ingredientes propios (tocá para activar/quitar en esta burger)
                     </span>
                     <div className="flex flex-wrap gap-1.5">
@@ -809,13 +822,13 @@ export function EditProductDialog({
                             key={preset.id}
                             type="button"
                             onClick={() => handleTogglePresetModule(preset)}
-                            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-bold transition ${
+                            className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition min-h-11 ${
                               active
-                                ? "border-celeste bg-celeste/20 text-[#F8FAFC]"
-                                : "border-navy-border bg-[#0E213B] text-celeste-soft hover:border-celeste/45"
+                                ? "border-orange-deep bg-orange-tint text-ink"
+                                : "border-line bg-surface text-ink-soft hover:border-line-strong"
                             }`}
                           >
-                            {active && <Check className="h-3 w-3 text-celeste" />}
+                            {active && <Check className="h-3 w-3 text-orange-deep" />}
                             {preset.name}
                           </button>
                         );
@@ -836,14 +849,14 @@ export function EditProductDialog({
                           }
                         }}
                         placeholder="Otro ingrediente propio (ej: Huevo a la plancha, Rúcula...)"
-                        className="flex-1 rounded-lg border border-navy-border bg-[#0E213B] px-2.5 py-1.5 text-xs text-[#F8FAFC] placeholder:text-celeste-soft/50 focus:border-celeste focus:outline-none"
+                        className="flex-1 rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-xs text-ink placeholder:text-ink-muted focus:border-line-strong min-h-11 "
                       />
                       <button
                         type="button"
                         onClick={handleAddCustomModule}
-                        className="inline-flex items-center gap-1 rounded-lg border border-celeste/40 bg-[#0E213B] px-3 py-1.5 text-xs font-bold text-[#F8FAFC] hover:border-celeste"
+                        className="inline-flex items-center gap-1 rounded-lg border border-line-strong bg-surface px-3 py-1.5 text-xs font-bold text-ink hover:border-line-strong min-h-11"
                       >
-                        <Plus className="h-3.5 w-3.5 text-celeste" />
+                        <Plus className="h-3.5 w-3.5 text-orange-deep" />
                         Sumar módulo
                       </button>
                     </div>
@@ -856,17 +869,17 @@ export function EditProductDialog({
                           return (
                             <div
                               key={m.id}
-                              className="flex items-center justify-between gap-2 rounded-lg border border-navy-border bg-[#0E213B] px-3 py-1.5 text-xs"
+                              className="flex items-center justify-between gap-2 rounded-lg border border-line bg-surface px-3 py-1.5 text-xs"
                             >
-                              <span className="font-bold text-[#F8FAFC]">{m.name}</span>
+                              <span className="font-bold text-ink">{m.name}</span>
                               <div className="flex items-center gap-2">
                                 <button
                                   type="button"
                                   onClick={() => handleToggleModuleRemovable(m.id)}
-                                  className={`rounded border px-2 py-0.5 text-[10px] font-bold transition ${
+                                  className={`rounded border px-2 py-0.5 text-xs font-bold transition min-h-11 ${
                                     isRemovable
-                                      ? "border-celeste/45 bg-celeste/15 text-celeste"
-                                      : "border-navy-border bg-[#071426] text-celeste-soft"
+                                      ? "border-line-strong bg-orange-tint text-orange-deep"
+                                      : "border-line bg-paper text-ink-soft"
                                   }`}
                                 >
                                   {isRemovable
@@ -877,7 +890,7 @@ export function EditProductDialog({
                                   type="button"
                                   onClick={() => handleRemoveModule(m, idx)}
                                   aria-label={`Quitar ${m.name}`}
-                                  className="text-celeste-soft hover:text-red-300"
+                                  className="text-ink-soft hover:text-danger min-h-11"
                                 >
                                   <Trash2 className="h-3.5 w-3.5" />
                                 </button>
@@ -892,17 +905,31 @@ export function EditProductDialog({
               )}
             </div>
 
+            {!isCombo && variants.some((v) => Number(v.pattiesInput) > 0) && (
+              <ProductStockFields
+                pattyType={pattyType}
+                onPattyType={setPattyType}
+                addons={addons}
+                hidden={hiddenAddons}
+                onHidden={setHiddenAddons}
+                modules={modules}
+                onCheese={(id, value) =>
+                  setModules((prev) => prev.map((m) => (m.id === id ? { ...m, cheese_type: value } : m)))
+                }
+              />
+            )}
+
             {/* Variantes, Medallones Smash y Precios */}
-            <div className="space-y-2.5 rounded-xl border border-navy-border bg-[#071426] p-4">
-              <div className="flex items-center justify-between gap-2 border-b border-navy-border pb-2">
-                <h3 className="text-xs font-extrabold uppercase tracking-wider text-[#F8FAFC]">
+            <div className="space-y-2.5 rounded-xl border border-line bg-paper p-4">
+              <div className="flex items-center justify-between gap-2 border-b border-line pb-2">
+                <h3 className="text-xs font-extrabold uppercase tracking-wider text-ink">
                   Tamaños, Medallones Smash y Precios
                 </h3>
                 {!isCombo && (
                   <button
                     type="button"
                     onClick={handleAddVariant}
-                    className="inline-flex items-center gap-1 rounded-lg border border-navy-border bg-[#0E213B] px-2.5 py-1 text-[11px] font-bold text-celeste hover:border-celeste"
+                    className="inline-flex items-center gap-1 rounded-lg border border-line bg-surface px-2.5 py-1 text-xs font-bold text-orange-deep hover:border-line-strong min-h-11"
                   >
                     <Plus className="h-3 w-3" />
                     Agregar variante
@@ -914,20 +941,20 @@ export function EditProductDialog({
                 {variants.map((v, idx) => (
                   <div
                     key={`${v.id}-${idx}`}
-                    className="grid gap-2 rounded-xl border border-navy-border bg-[#0E213B] p-2.5 sm:grid-cols-[1fr,90px,110px,110px,auto]"
+                    className="grid gap-2 rounded-xl border border-line bg-surface p-2.5 sm:grid-cols-[1fr,90px,110px,110px,auto]"
                   >
-                    <label className="text-[11px] font-bold text-celeste-soft">
+                    <label className="text-xs font-bold text-ink-soft">
                       Nombre variante
                       <input
                         type="text"
                         required
                         value={v.label}
                         onChange={(e) => handleVariantChange(idx, "label", e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-navy-border bg-[#071426] px-2.5 py-1.5 text-xs font-bold text-[#F8FAFC] focus:border-celeste focus:outline-none"
+                        className="mt-1 w-full rounded-lg border border-line-strong bg-white px-2.5 py-1.5 text-xs font-bold text-ink focus:border-line-strong min-h-11 "
                       />
                     </label>
 
-                    <label className="text-[11px] font-bold text-celeste-soft">
+                    <label className="text-xs font-bold text-ink-soft">
                       Medallones
                       <input
                         type="number"
@@ -935,11 +962,11 @@ export function EditProductDialog({
                         max={20}
                         value={v.pattiesInput}
                         onChange={(e) => handleVariantChange(idx, "pattiesInput", e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-navy-border bg-[#071426] px-2.5 py-1.5 font-mono text-xs font-bold text-celeste focus:border-celeste focus:outline-none tabular-nums"
+                        className="mt-1 w-full rounded-lg border border-line-strong bg-white px-2.5 py-1.5 font-mono text-xs font-bold text-orange-deep focus:border-line-strong  tabular-nums min-h-11"
                       />
                     </label>
 
-                    <label className="text-[11px] font-bold text-celeste-soft">
+                    <label className="text-xs font-bold text-ink-soft">
                       Precio (ARS)
                       <input
                         type="number"
@@ -948,11 +975,11 @@ export function EditProductDialog({
                         required
                         value={v.priceInput}
                         onChange={(e) => handleVariantChange(idx, "priceInput", e.target.value)}
-                        className="mt-1 w-full rounded-lg border border-navy-border bg-[#071426] px-2.5 py-1.5 font-mono text-xs font-bold text-gold focus:border-celeste focus:outline-none tabular-nums"
+                        className="mt-1 w-full rounded-lg border border-line-strong bg-white px-2.5 py-1.5 font-mono text-xs font-bold text-orange-deep focus:border-line-strong  tabular-nums min-h-11"
                       />
                     </label>
 
-                    <label className="text-[11px] font-bold text-celeste-soft">
+                    <label className="text-xs font-bold text-ink-soft">
                       Antes (opcional)
                       <input
                         type="number"
@@ -963,7 +990,7 @@ export function EditProductDialog({
                         onChange={(e) =>
                           handleVariantChange(idx, "compareAtInput", e.target.value)
                         }
-                        className="mt-1 w-full rounded-lg border border-navy-border bg-[#071426] px-2.5 py-1.5 font-mono text-xs font-bold text-celeste-soft focus:border-celeste focus:outline-none tabular-nums"
+                        className="mt-1 w-full rounded-lg border border-line-strong bg-white px-2.5 py-1.5 font-mono text-xs font-bold text-ink-soft focus:border-line-strong  tabular-nums min-h-11"
                       />
                     </label>
 
@@ -973,7 +1000,7 @@ export function EditProductDialog({
                         disabled={variants.length <= 1}
                         onClick={() => handleRemoveVariant(idx)}
                         aria-label={`Quitar variante ${v.label}`}
-                        className="flex h-8 w-8 items-center justify-center rounded-lg border border-navy-border bg-[#071426] text-celeste-soft hover:border-red-400/60 hover:text-red-300 disabled:opacity-30"
+                        className="flex h-11 w-11 items-center justify-center rounded-lg border border-line bg-paper text-ink-soft hover:border-danger hover:text-danger disabled:opacity-30"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </button>
@@ -984,24 +1011,24 @@ export function EditProductDialog({
             </div>
 
             {errorMsg && (
-              <p className="rounded-xl border border-red-400/50 bg-red-950/60 p-3 text-xs font-semibold text-red-100">
+              <p className="rounded-xl border border-danger bg-danger-tint p-3 text-xs font-semibold text-danger">
                 {errorMsg}
               </p>
             )}
           </div>
 
-          <div className="flex items-center justify-end gap-2 border-t border-navy-border px-5 py-3.5">
+          <div className="flex items-center justify-end gap-2 border-t border-line px-5 py-3.5">
             <button
               type="button"
               onClick={onClose}
-              className="rounded-xl border border-navy-border bg-[#071426] px-4 py-2.5 text-xs font-bold text-celeste-soft hover:text-[#F8FAFC]"
+              className="rounded-xl border border-line bg-paper px-4 py-2.5 text-xs font-bold text-ink-soft hover:text-ink min-h-11"
             >
               Cancelar
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="rounded-xl bg-gold px-5 py-2.5 text-xs font-extrabold text-navy-deep hover:bg-gold-hover disabled:opacity-50"
+              className="rounded-xl bg-orange px-5 py-2.5 text-xs font-extrabold text-ink hover:bg-orange-hover disabled:opacity-50 min-h-11"
             >
               {saving ? "Guardando..." : "Guardar cambios completos"}
             </button>
