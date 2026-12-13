@@ -423,3 +423,17 @@ set tables = '[
     {"id": "mesa-10", "name": "Mesa 10", "code": "10", "area": "Salón", "capacity": 4, "is_active": true}
   ]'::jsonb
 where id = 1 and tables is null;
+
+-- Correcciones de carta: la carta se siembra una sola vez, así que los cambios de
+-- src/data/initial-catalog.ts sobre productos ya cargados se replican acá.
+-- Crispy (carta impresa): medallón de carne, cheddar, cebolla crispy, panceta y salsa crispy.
+update public.products
+set patty_type = 'carne',
+    description = 'Pan de papa, medallón de carne con cheddar, cebolla crispy, panceta y salsa crispy. Incluye porción de papas.',
+    ingredients = '[
+      {"id": "cheddar", "name": "Fetas de cheddar", "quantity": 2, "scaleWithPatties": true, "isCheddarSlices": true, "cheese_type": "cheddar", "removableByCustomer": true},
+      {"id": "cebolla-crispy", "name": "Cebolla crispy", "quantity": 1, "scaleWithPatties": false, "isCheddarSlices": false, "removableByCustomer": true},
+      {"id": "panceta", "name": "Panceta", "quantity": 1, "scaleWithPatties": false, "isCheddarSlices": false, "removableByCustomer": true},
+      {"id": "salsa-crispy", "name": "Salsa crispy", "quantity": 1, "scaleWithPatties": false, "isCheddarSlices": false, "removableByCustomer": true}
+    ]'::jsonb
+where id = 'crispy' and patty_type is distinct from 'carne';
