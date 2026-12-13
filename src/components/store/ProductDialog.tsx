@@ -97,9 +97,6 @@ export function ProductDialog({
                   >
                     <ChevronLeft className="h-5 w-5" />
                   </button>
-                  <p className="text-xs font-bold tabular-nums text-ink-muted">
-                    {position + 1} de {siblings.length}
-                  </p>
                   <button
                     type="button"
                     onClick={() => goTo(1)}
