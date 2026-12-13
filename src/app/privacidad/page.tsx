@@ -1,20 +1,24 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { ArrowLeft } from "lucide-react";
+import { StoreShell } from "@/components/store/StoreShell";
 
 export const metadata: Metadata = {
   title: "Política de privacidad — Burger Mood",
   description: "Qué datos personales pedimos, para qué los usamos y por cuánto tiempo los guardamos.",
 };
 
-const CONTACT_WHATSAPP = "3424365236";
+const CONTACT_WHATSAPP = "3424674766";
 
 export default function PrivacidadPage() {
   return (
-    <main className="mx-auto min-h-screen max-w-2xl px-5 py-6 text-base leading-relaxed text-ink-soft">
+    <StoreShell>
+    <main className="mx-auto max-w-2xl px-5 py-6 text-base leading-relaxed text-ink-soft">
       <Link href="/" className="mood-link text-sm">
-        ← Volver a la carta
+        <ArrowLeft className="h-4 w-4" />
+        Volver a la carta
       </Link>
-      <h1 className="mood-name mt-3 text-[2.5rem] text-ink">Política de privacidad</h1>
+      <h1 className="poster mt-3 text-[2.5rem] leading-none text-ink">Política de privacidad</h1>
       <p className="mt-1 text-sm">Burger Mood · Santo Tomé, Santa Fe</p>
 
       <section className="mt-6 space-y-2">
@@ -61,7 +65,7 @@ export default function PrivacidadPage() {
         <p>
           Podés pedirnos ver, corregir o borrar tus datos cuando quieras (Ley 25.326 de Protección de los
           Datos Personales). Escribinos por WhatsApp al{" "}
-          <a href={`https://wa.me/549${CONTACT_WHATSAPP}`} className="font-bold text-orange-deep underline">
+          <a href={`https://wa.me/549${CONTACT_WHATSAPP}`} className="mood-link">
             {CONTACT_WHATSAPP}
           </a>
           . La Agencia de Acceso a la Información Pública (AAIP) es el organismo que atiende denuncias por
@@ -71,5 +75,6 @@ export default function PrivacidadPage() {
 
       <p className="mt-8 text-xs">Última actualización: diciembre de 2026.</p>
     </main>
+    </StoreShell>
   );
 }

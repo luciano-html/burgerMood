@@ -1,0 +1,66 @@
+"use client";
+
+import React, { useRef } from "react";
+import Link from "next/link";
+import { Check, ChevronDown, LayoutGrid } from "lucide-react";
+import { demoHome, type DemoVersion } from "@/lib/demo-version";
+
+const VERSIONS: { id: DemoVersion; label: string }[] = [
+  { id: "v1", label: "Portada gigante" },
+  { id: "v2", label: "Menú con buscador" },
+  { id: "v3", label: "Con movimiento" },
+];
+
+/**
+ * Selector flotante para comparar las demos. Los encabezados le hacen lugar con
+ * `body:has(.demo-switch)` en `globals.css`. Se borra cuando quede una sola tienda.
+ */
+export function DemoSwitcher({ current }: { current: DemoVersion }) {
+  const panelRef = useRef<HTMLElement>(null);
+  const item = "flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-bold hover:bg-sunken";
+
+  return (
+    <div className="demo-switch">
+      <button
+        type="button"
+        popoverTarget="demo-versiones"
+        aria-label={`Cambiar de versión (estás en la ${current.slice(1)})`}
+        className="fixed left-2 top-2 z-50 flex h-11 items-center gap-0.5 rounded-full border-2 border-surface bg-ink pl-2.5 pr-1.5 text-sm font-extrabold text-surface shadow-float transition-transform active:scale-95 motion-reduce:transition-none"
+      >
+        {current.toUpperCase()}
+        <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+      </button>
+
+      <nav
+        ref={panelRef}
+        id="demo-versiones"
+        popover="auto"
+        aria-label="Versiones de la tienda"
+        className="fixed inset-auto left-2 top-[3.75rem] m-0 w-60 rounded-2xl border border-line-strong bg-surface p-1.5 text-ink shadow-sheet"
+      >
+        <ul>
+          {VERSIONS.map((version) => (
+            <li key={version.id}>
+              <Link
+                href={demoHome(version.id)}
+                onClick={() => panelRef.current?.hidePopover()}
+                aria-current={version.id === current ? "page" : undefined}
+                className={`${item} ${version.id === current ? "bg-orange-tint" : ""}`}
+              >
+                <span className="w-6 shrink-0">{version.id.toUpperCase()}</span>
+                <span className="flex-1 font-medium">{version.label}</span>
+                {version.id === current && <Check className="h-4 w-4 text-orange-deep" aria-hidden="true" />}
+              </Link>
+            </li>
+          ))}
+          <li className="mt-1 border-t border-line pt-1">
+            <Link href="/" className={item}>
+              <LayoutGrid className="h-4 w-6 shrink-0" aria-hidden="true" />
+              <span className="font-medium">Menú de demos</span>
+            </Link>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  );
+}

@@ -1,0 +1,50 @@
+import React from "react";
+import { sectionId } from "@/components/store/CategoryNav";
+import type { MenuGroup } from "@/components/store/hooks/useStorefront";
+import { ProductCard } from "@/components/store/ProductCard";
+import type { Product } from "@/types/domain";
+
+interface MenuSectionProps {
+  group: MenuGroup;
+  number: number;
+  allProducts: Product[];
+  onOpen: (product: Product, group: MenuGroup) => void;
+}
+
+export function MenuSection({ group, number, allProducts, onOpen }: MenuSectionProps) {
+  const id = sectionId(group.id);
+  const count = group.products.length;
+  return (
+    <section id={id} aria-labelledby={`${id}-titulo`} className="scroll-mt-16 pt-10">
+      <div className="flex items-end justify-between gap-3 border-b-2 border-surface pb-2">
+        <h2 id={`${id}-titulo`} className="poster flex items-center gap-3 text-[2rem] leading-none text-surface">
+          <span aria-hidden="true" className="rounded-lg bg-orange px-2 py-1 text-base tabular-nums text-ink">
+            {String(number).padStart(2, "0")}
+          </span>
+          {group.title}
+        </h2>
+        <p className="shrink-0 text-xs font-bold tabular-nums text-night-soft">
+          {count} {count === 1 ? "opción" : "opciones"}
+        </p>
+      </div>
+      {group.note && <p className="mt-2 text-sm text-night-soft">{group.note}</p>}
+      <ul
+        className={`mt-4 grid gap-3 ${
+          group.compact ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5" : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
+        }`}
+      >
+        {group.products.map((product, index) => (
+          <li key={product.id}>
+            <ProductCard
+              product={product}
+              allProducts={allProducts}
+              compact={group.compact}
+              eager={number === 1 && index === 0}
+              onOpen={() => onOpen(product, group)}
+            />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

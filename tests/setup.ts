@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { vi } from "vitest";
 
 // Cada archivo de test usa su propia base local temporal y NUNCA toca Supabase ni los datos reales.
 for (const key of [
@@ -17,3 +18,6 @@ for (const key of [
 process.env.CB_DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "cb-test-"));
 process.env.ADMIN_SESSION_SECRET = "test-secret";
 process.env.CB_PIN_FAIL_DELAY_MS = "0";
+
+// `next/font` solo existe compilado por Next: en los tests alcanza con una fuente vacía.
+vi.mock("next/font/google", () => ({ Lilita_One: () => ({ variable: "" }) }));

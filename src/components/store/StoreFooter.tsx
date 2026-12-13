@@ -1,0 +1,123 @@
+"use client";
+
+import React from "react";
+import Link from "next/link";
+import { ArrowUp, Instagram, MapPin, MessageCircle } from "lucide-react";
+import { Wordmark } from "@/components/BurgerMoodEmblem";
+import { DeveloperCredit } from "@/components/DeveloperCredit";
+import { INSTAGRAM_USER, STORE_NAME } from "@/lib/brand";
+import { getDeliveryFromPrice } from "@/lib/delivery";
+import { formatARS } from "@/lib/format";
+import { buildWhatsappUrl } from "@/lib/whatsapp";
+import type { StoreSettings } from "@/types/domain";
+
+const WEEK = [
+  [1, "Lunes"],
+  [2, "Martes"],
+  [3, "Miércoles"],
+  [4, "Jueves"],
+  [5, "Viernes"],
+  [6, "Sábado"],
+  [0, "Domingo"],
+] as const;
+
+/** Día de la semana en Argentina (UTC-3 fijo, igual que el horario automático). */
+const todayAR = () => new Date(Date.now() - 3 * 60 * 60 * 1000).getUTCDay();
+
+export function StoreFooter({ settings, onReport }: { settings: StoreSettings; onReport: () => void }) {
+  const today = todayAR();
+  const phone = settings.whatsapp_number.replace(/\D/g, "").replace(/^549?/, "");
+  const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(settings.pickup_address)}`;
+  const link = "inline-flex min-h-11 items-center gap-2 font-bold text-surface underline underline-offset-4";
+
+  return (
+    <footer className="on-ink bg-night-deep text-night-soft">
+      <div className="mx-auto grid max-w-[1120px] gap-10 px-4 py-12 md:grid-cols-3">
+        <div>
+          <p>
+            <Wordmark className="text-4xl text-orange" />
+          </p>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <a href="#carta" className="mood-btn">
+              Hacer mi pedido
+              <ArrowUp className="h-4 w-4" />
+            </a>
+            <a
+              href={`https://www.instagram.com/${INSTAGRAM_USER}/`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-12 items-center gap-2 rounded-full border border-night-line px-4 text-sm font-bold text-surface hover:bg-night-raised"
+            >
+              <Instagram className="h-4 w-4" />@{INSTAGRAM_USER}
+            </a>
+          </div>
+        </div>
+
+        <div>
+          <h2 className="text-lg font-bold text-surface">Dónde estamos</h2>
+          <p className="poster mt-2 text-3xl leading-none text-surface">{settings.pickup_address}</p>
+          <a href={mapUrl} target="_blank" rel="noopener noreferrer" className={`${link} mt-2`}>
+            <MapPin className="h-4 w-4" />
+            Cómo llegar
+          </a>
+          <p className="text-sm tabular-nums">
+            Retiro sin cargo · Envío desde {formatARS(getDeliveryFromPrice(settings))}
+          </p>
+          {phone && (
+            <a
+              href={buildWhatsappUrl(settings.whatsapp_number, "")}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${link} tabular-nums`}
+            >
+              <MessageCircle className="h-4 w-4" />
+              WhatsApp {phone}
+            </a>
+          )}
+        </div>
+
+        <div>
+          <h2 className="text-lg font-bold text-surface">Horarios</h2>
+          {settings.auto_schedule && settings.weekly_schedule?.length === 7 ? (
+            <dl className="mt-2 text-sm tabular-nums">
+              {WEEK.map(([day, label]) => {
+                const info = settings.weekly_schedule[day];
+                return (
+                  <div
+                    key={day}
+                    className={`flex justify-between gap-3 border-b border-night-line py-2 ${
+                      day === today ? "font-bold text-orange" : ""
+                    }`}
+                  >
+                    <dt>
+                      {label}
+                      {day === today ? " (hoy)" : ""}
+                    </dt>
+                    <dd>{info.enabled ? `${info.open} a ${info.close}` : "Cerrado"}</dd>
+                  </div>
+                );
+              })}
+            </dl>
+          ) : (
+            <p className="mt-2 tabular-nums">{settings.schedule_label}</p>
+          )}
+        </div>
+      </div>
+
+      <div className="mx-auto max-w-[1120px] border-t border-night-line px-4 py-4 text-sm">
+        <p className="flex flex-wrap items-center gap-x-5">
+          <span>{STORE_NAME} · Santo Tomé</span>
+          <Link href="/privacidad" className={link}>
+            Política de privacidad
+          </Link>
+          <button type="button" onClick={onReport} className={link}>
+            ¿Algo no funciona? Avisanos
+          </button>
+        </p>
+        <div className="[&_a]:!text-orange [&_p]:!text-night-soft">
+          <DeveloperCredit />
+        </div>
+      </div>
+    </footer>
+  );
+}

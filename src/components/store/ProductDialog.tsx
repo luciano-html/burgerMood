@@ -1,27 +1,24 @@
 "use client";
 
-import React, { useEffect, useId, useRef, useState } from "react";
-import { Check, X } from "lucide-react";
+import React, { useEffect, useId, useRef } from "react";
+import { Check, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { AddonPicker } from "@/components/shared/AddonPicker";
 import { Sheet } from "@/components/shared/Sheet";
 import { Stepper } from "@/components/shared/Stepper";
-import { cartUnitPrice, type NewCartItem } from "@/components/store/cart";
-import { ProductBadges, ProductPhoto } from "@/components/store/ProductVisuals";
+import type { NewCartItem } from "@/components/store/cart";
+import { useProductConfigurator } from "@/components/store/hooks/useProductConfigurator";
+import { shortDescription } from "@/components/store/ProductCard";
+import { hasArt, ProductArt, ProductBadges } from "@/components/store/ProductVisuals";
 import { SizePicker } from "@/components/store/SizePicker";
-import { getAvailableAddonsForProduct, resolveOrderItemAddons, type AddonRequest } from "@/lib/addons";
-import {
-  doesProductIncludeFries,
-  getCustomerChipLabel,
-  getEffectiveProductModules,
-} from "@/lib/burger-modules";
-import { hasDistinctComboDescription, resolveComboComponents } from "@/lib/combos";
+import { doesProductIncludeFries, getCustomerChipLabel } from "@/lib/burger-modules";
 import { formatARS } from "@/lib/format";
 import type { Product, StoreSettings } from "@/types/domain";
 
 interface ProductDialogProps {
   product: Product | null;
-  /** Tamaño ya elegido en el escenario. */
-  initialVariantId?: string;
+  /** Productos de la misma sección, para pasar de uno a otro sin cerrar. */
+  siblings: Product[];
+  onNavigate: (productId: string) => void;
   allProducts: Product[];
   settings: StoreSettings;
   onClose: () => void;
@@ -30,81 +27,94 @@ interface ProductDialogProps {
 
 export function ProductDialog({
   product,
-  initialVariantId,
+  siblings,
+  onNavigate,
   allProducts,
   settings,
   onClose,
   onAddToCart,
 }: ProductDialogProps) {
-  const initializedProductIdRef = useRef<string | null>(null);
   const commentId = useId();
-  const [variantId, setVariantId] = useState("");
-  const [removedIds, setRemovedIds] = useState<string[]>([]);
-  const [addons, setAddons] = useState<AddonRequest[]>([]);
-  const [quantity, setQuantity] = useState(1);
-  const [comment, setComment] = useState("");
-
-  // Se reinicia solo al abrir otro producto: el sondeo no pisa lo que el cliente está armando
-  useEffect(() => {
-    if (!product) {
-      initializedProductIdRef.current = null;
-      return;
-    }
-    if (initializedProductIdRef.current === product.id) return;
-    initializedProductIdRef.current = product.id;
-    setVariantId(initialVariantId || product.variants[0]?.id || "");
-    setRemovedIds([]);
-    setAddons([]);
-    setQuantity(1);
-    setComment("");
-  }, [product, initialVariantId]);
-
-  const variant = product?.variants.find((v) => v.id === variantId) ?? product?.variants[0] ?? null;
+  const bodyRef = useRef<HTMLDivElement>(null);
+  const {
+    variant,
+    setVariantId,
+    removable,
+    removedIds,
+    toggleRemoved,
+    comboComponents,
+    available,
+    requested,
+    setAddons,
+    quantity,
+    setQuantity,
+    comment,
+    setComment,
+    lineTotal,
+    showDescription,
+    canOrder,
+    add,
+  } = useProductConfigurator({ product, allProducts, settings, onAdd: onAddToCart });
   const categories = settings.categories;
-  const removable = getEffectiveProductModules(product, categories).filter(
-    (m) => m.removableByCustomer !== false
-  );
-  const comboComponents = product?.combo_items?.length
-    ? resolveComboComponents(product.combo_items, allProducts)
-    : [];
-  const available = product ? getAvailableAddonsForProduct(product, settings.addons, categories) : [];
-  // Un agregado que se agotó con el diálogo abierto deja de contar
-  const requested = addons.filter((a) => available.some((x) => x.id === a.id));
-  const resolvedAddons = product
-    ? resolveOrderItemAddons(product, requested, settings.addons, categories) ?? []
-    : [];
-  const lineTotal = variant ? cartUnitPrice({ variant, addons: resolvedAddons }) * quantity : 0;
-  const showDescription =
-    product &&
-    (!comboComponents.length ||
-      hasDistinctComboDescription(product.description, product.combo_items, allProducts));
-  const canOrder = Boolean(product?.is_available) && settings.is_open;
+
+  useEffect(() => {
+    bodyRef.current?.scrollTo({ top: 0 });
+  }, [product?.id]);
+  const position = siblings.findIndex((p) => p.id === product?.id);
+  const goTo = (step: number) => {
+    const next = siblings[position + step];
+    if (next) onNavigate(next.id);
+  };
 
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
-    if (!product || !variant || !canOrder) return;
-    onAddToCart({
-      product,
-      variant,
-      quantity,
-      comment: comment.trim(),
-      removedIngredients: removable.filter((m) => removedIds.includes(m.id)).map(getCustomerChipLabel),
-      addons: resolvedAddons,
-    });
-    onClose();
+    if (add()) onClose();
   };
 
   return (
     <Sheet open={Boolean(product)} onClose={onClose} title={product?.name ?? ""} closeLabel="Cerrar detalle">
       {product && variant && (
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-          <div className="flex-1 space-y-5 overflow-y-auto px-4 pb-4 pt-3">
+          <div ref={bodyRef} className="flex-1 space-y-5 overflow-y-auto px-4 pb-4 pt-3">
             <div>
-              <ProductPhoto product={product} className="mx-auto h-48 max-w-full" />
+              {hasArt(product, allProducts) && (
+                <ProductArt
+                  key={product.id}
+                  product={product}
+                  allProducts={allProducts}
+                  eager
+                  className="aspect-[4/3] w-full rounded-2xl border border-line"
+                />
+              )}
+              {position >= 0 && siblings.length > 1 && (
+                <div className="mt-2 flex items-center justify-between gap-3">
+                  <button
+                    type="button"
+                    onClick={() => goTo(-1)}
+                    disabled={position === 0}
+                    aria-label="Producto anterior"
+                    className="mood-icon-btn"
+                  >
+                    <ChevronLeft className="h-5 w-5" />
+                  </button>
+                  <p className="text-xs font-bold tabular-nums text-ink-muted">
+                    {position + 1} de {siblings.length}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => goTo(1)}
+                    disabled={position === siblings.length - 1}
+                    aria-label="Producto siguiente"
+                    className="mood-icon-btn"
+                  >
+                    <ChevronRight className="h-5 w-5" />
+                  </button>
+                </div>
+              )}
               <div className="mt-2 flex flex-wrap gap-1.5 empty:hidden">
                 <ProductBadges product={product} />
               </div>
-              {showDescription && <p className="mt-2 text-base text-ink-soft">{product.description}</p>}
+              {showDescription && <p className="mt-2 text-base text-ink-soft">{shortDescription(product)}</p>}
               <p className="mt-1 text-sm font-bold empty:hidden">
                 {[product.bread, doesProductIncludeFries(product, categories) && "Incluye porción de papas"]
                   .filter(Boolean)
@@ -135,7 +145,7 @@ export function ProductDialog({
             {product.variants.length > 1 ? (
               <section>
                 <h3 className="mb-2 text-lg font-bold">Tamaño</h3>
-                <SizePicker variants={product.variants} value={variant.id} onChange={setVariantId} tone="onPaper" />
+                <SizePicker variants={product.variants} value={variant.id} onChange={setVariantId} />
               </section>
             ) : (
               <p className="flex items-baseline gap-2 text-lg font-extrabold tabular-nums">
@@ -161,11 +171,7 @@ export function ProductDialog({
                         type="button"
                         aria-pressed={removed}
                         aria-label={`Sacar ${label.toLowerCase()}`}
-                        onClick={() =>
-                          setRemovedIds((prev) =>
-                            removed ? prev.filter((id) => id !== mod.id) : [...prev, mod.id]
-                          )
-                        }
+                        onClick={() => toggleRemoved(mod.id)}
                         className={`inline-flex min-h-11 items-center gap-1.5 rounded-full border px-3.5 text-sm font-bold transition-colors duration-150 motion-reduce:transition-none ${
                           removed
                             ? "border-danger bg-danger-tint text-danger line-through"

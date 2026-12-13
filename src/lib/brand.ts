@@ -4,6 +4,9 @@
  */
 export const STORE_NAME = "Burger Mood";
 
+/** Usuario de Instagram del local, sin arroba. */
+export const INSTAGRAM_USER = "burger.mood_";
+
 /** Prefijo de los códigos de pedido: `BM-001`. */
 export const ORDER_CODE_PREFIX = "BM";
 

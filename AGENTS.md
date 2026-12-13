@@ -13,7 +13,7 @@ Este documento concentra **todo el contexto funcional, arquitectónico, de dise�
 - **Negocio:** Campeones Burger (`@campeonesbrgr`), hamburguesería nocturna estilo *smash* con temática de la Selección Argentina en **Santo Tomé, Santa Fe** (Miércoles a Domingos de 20:30 a 23:30 hs).
 - **Producción:** Desplegado en Vercel (`https://campeonesbrg.vercel.app/`) conectado a `main` en GitHub (`luciano-html/campeonesBurger`) y a **Supabase** (Postgres + Realtime + Storage).
 - **Superficies de la aplicación:**
-  1. **Tienda del cliente (`/`):** catálogo mobile-first de conversión directa. El cliente elige combos o hamburguesas (con tamaño, quita modular de ingredientes en 1 clic, y notas; no hay papas extra con descuento ni deshacer en la tienda), selecciona Delivery (el costo de envío se informa «Desde $X» y se confirma por WhatsApp; la web no asigna zona) o Retiro en local, método de pago y confirma. El pedido queda guardado en el servidor **antes** de abrir WhatsApp con el mensaje prearmado.
+  1. **Tienda del cliente (`/v1`, `/v2` y `/v3`, tres diseños en prueba; `/` es el menú para elegir, desde 2026-12-12; la lógica compartida está en `src/components/store/hooks/`, así que las reglas se cambian una sola vez):** catálogo mobile-first de conversión directa, con portada, carta con fotos por categoría, detalle en hoja, carrito guardado en el celular (6 h, con Deshacer) y checkout por pasos (rediseño 2026-12-12, ver `DESIGN.md`). El cliente elige combos o hamburguesas (con tamaño, quita modular de ingredientes en 1 clic, y notas; no hay papas extra con descuento ni deshacer en la tienda), selecciona Delivery (el costo de envío se informa «Desde $X» y se confirma por WhatsApp; la web no asigna zona) o Retiro en local, método de pago y confirma. El pedido queda guardado en el servidor **antes** de abrir WhatsApp con el mensaje prearmado.
   2. **Seguimiento público (`/p/[code]/[key]`):** mientras el pedido está sin confirmar (`pending_wsp` y `wsp_confirmed` falso) muestra solo la pantalla de espera «¡Tu pedido se envió con éxito! · Esperando la confirmación del local…» más el **detalle completo del pedido** (datos, ítems, alias de transferencia y totales); al confirmar el empleado, la misma página pasa sola al seguimiento. el link lleva una llave aleatoria de 12 caracteres (los primeros 12 hex del `id` UUID, `shortTrackingKey` en `src/lib/site.ts`) y sin ella no se ve nada. El link viejo `/p/[code]?k=<id>` sigue andando. **Vence 4 horas después de entregado o cancelado** (`isTrackingExpired`, usa `updated_at`): muestra `Este link ya venció` sin datos del cliente. Con el botón `Aviso con sonido` (`useStatusChime`, Web Audio + vibración) suena cuando cambia el estado o se confirma el pedido; el navegador lo habilita recién con el primer toque en la página; vista en vivo (polling cada `2.5s`) del estado del pedido (`#CB-XXX`), desglose completo, alias copiable para transferencia y botón para reenviar/copiar el mensaje de WhatsApp.
      - **Buscador `Mi pedido` en la cabecera de la tienda (`OrderLookupDialog.tsx`):** el cliente ingresa número de pedido + **últimos 4 dígitos del teléfono** y lo lleva a `/p/[code]/[key]`; los pedidos con el seguimiento vencido responden `410`. También lista los últimos 5 pedidos hechos desde ese celular (`localStorage` `cb_recent_orders`, `src/lib/recent-orders.ts`). Los pedidos `cancelled` y los de mostrador sin teléfono no se encuentran.
   3. **Consola operativa (`/admin`):** protegida por PIN (inicial de desarrollo `2022`, mínimo 6 caracteres al cambiarlo, guardado hasheado con scrypt). Al ingresar el servidor entrega una **cookie httpOnly `cb_admin`** (firmada, 6 h, SameSite=Strict); el navegador no guarda el PIN. Incluye:
@@ -111,8 +111,8 @@ src/
     UndoBanner.tsx                        # Banner contextual inline accesible para acciones Deshacer (8s)
     shared/                               # AddonPicker, Sheet (diálogo) y Stepper: tienda hoy, panel en la Etapa 3
     store/
-      StorefrontClient.tsx                # Mostrador: cabecera, grupos de nombres, carrito flotante
-      ProductStage.tsx                    # Escenario con el producto elegido y agregado directo
+      StorefrontClient.tsx                # Orquestador: secciones, carrito guardado y diálogos
+      Hero, Ticker, CategoryNav, MenuSection, ProductCard, StoreFooter, CartBar, StatusPill, StoreShell
       ProductDialog.tsx                   # «Armala»: tamaño, quitas, agregados y comentario
       cart.ts, highlights.ts              # Líneas del carrito; Línea Premium y Best Seller (lista fija)
       CheckoutDialog.tsx                  # Modal de checkout: zonas de envío, pago y redirección a WSP
@@ -153,7 +153,7 @@ src/
 - **En admin:** `EditProductDialog` y `NewDishDialog` permiten editar fetas de cheddar por medallón, si incluye papas, agregar/quitar módulos y autocompletar/reconstruir desde la descripción.
 
 ### 5.3. Combos y Promos (`category === "combos"`)
-- La tienda es un «mostrador»: un **escenario** fijo (`ProductStage.tsx`) con el producto elegido y debajo los nombres agrupados (Promos primero, Línea Premium, Hamburguesas y resto). No hay carrusel de promos ni barra de categorías. En una promo el botón secundario es «Ver qué trae».
+- En la tienda las promos son la primera sección de la carta; su foto se arma con los recortes de sus burgers (`ProductArt`) y el detalle muestra «Qué trae».
 - Los componentes de cada combo (`combo_items`) se detallan en toda la trazabilidad: card, modal, carrito, seguimiento `/p/[code]`, mensaje de WhatsApp, POS, comanda 80mm y cálculo de insumos al cerrar caja.
 
 ### 5.4. Zonas de envío editables (`DeliveryZone[]`)

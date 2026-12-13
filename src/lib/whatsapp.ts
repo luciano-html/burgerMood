@@ -98,7 +98,9 @@ export function buildWhatsappMessage(params: BuildWhatsappMessageParams): string
         : `*Envío:* a confirmar (desde ${formatARS(getDeliveryFromPrice(settings))})`
     );
   }
-  lines.push(`*TOTAL: ${formatARS(total)}*`);
+  // Sin envío fijado el total todavía no está completo: que no se transfiera de menos
+  const feePending = fulfillmentType === "delivery" && !(deliveryFee > 0);
+  lines.push(`*TOTAL${feePending ? " sin envío" : ""}: ${formatARS(total)}*`);
 
   if (paymentMethod === "transfer") {
     lines.push(

@@ -17,6 +17,8 @@ const config: Config = {
         ink: { DEFAULT: "#1d1d1b", soft: "#4f433a", muted: "#6b5d50" },
         orange: { DEFAULT: "#ff5426", hover: "#ff6e45", deep: { DEFAULT: "#b83a12", hover: "#9a2f0c" }, tint: "#ffe6dc" },
         amber: { DEFAULT: "#ffc23d" },
+        // Bloque oscuro de la tienda (carta y pie)
+        night: { DEFAULT: "#1d1d1b", deep: "#151412", raised: "#292623", line: "#453f39", soft: "#d3c8ba" },
         plum: { DEFAULT: "#7a2466", tint: "#f7e3f1" },
         petrol: { DEFAULT: "#0b5563", tint: "#dceff2" },
         veggie: { DEFAULT: "#2f6b3c", tint: "#e3f1df" },
@@ -37,6 +39,7 @@ const config: Config = {
         word: ["var(--font-word)", "Georgia", "serif"],
         name: ["var(--font-name)", "Georgia", "serif"],
         body: ["var(--font-body)", "system-ui", "sans-serif"],
+        poster: ["var(--font-poster)", "var(--font-body)", "sans-serif"],
         mono: ["var(--font-jetbrains-mono)", "monospace"],
       },
     },

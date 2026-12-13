@@ -273,6 +273,17 @@ Zona 1 $2.000 · Zona 2 $2.500 · Zona 3 $3.000 · Zona 4 $3.500 · Zona 5 $4.00
 - **Límites conocidos:** el servidor no informa si ya hay PIN de mozo (el campo arranca vacío); al editar, dos líneas del mismo producto y tamaño toman el precio anterior de la primera; en Supabase el panel recibe los últimos 120 pedidos, así que la vista previa del cierre podría no ver rondas muy viejas (el cierre lo calcula el servidor).
 - **Falta probar en el local:** impresión en la térmica de 80 mm (comanda de mesa y precuenta).
 
+### Tienda rehecha (2026-12-12)
+- La vista del cliente se rehízo con la estructura de `alfajorconpapas.com` y la marca Burger Mood (reemplaza al «Mostrador»). El panel no cambió.
+- Suma: fotos en toda la carta, carrito que sobrevive a recargar, checkout por pasos, «Recibimos tu pedido» con botón para mandar el WhatsApp, «TOTAL sin envío» en el mensaje y contacto de `/privacidad` corregido al del local.
+- **Pendiente:** recortes sin fondo de Crispy, Glitch, Tramposa, Macedonia, Paty Melt e Infantil; fotos de los dips (hoy comparten una) y del postre; probar en un teléfono real desde el navegador de Instagram.
+
+### Dos versiones para elegir (2026-12-12)
+- `/` es un menú de demos; `/v1` es la tienda con portada gigante y `/v2` la de carrito al costado (referencia `pedidos.capyburgers.com`, sin puntos ni cuentas). Mismos pedidos, carrito guardado y panel.
+- **Pendiente:** que el dueño elija; se pone la ganadora en la raíz y se borran la otra, el menú, el selector flotante (`DemoSwitcher`) y la cookie `cb_demo`. No publicar el menú a clientes reales más de lo necesario.
+
+- **Versión 3 (`/v3`):** estructura y animaciones de `kupeburgers.com`, sin club ni puntos. Mismos pedidos y panel.
+
 ### Notas
 - El PIN inicial sigue siendo `2022`: cambiarlo desde Configuración apenas se use en producción (mínimo 6 caracteres).
 - Las recetas de Cheese (triple 4 fetas) y Cheese Bacon (2/3/4) no son lineales en OlaClick; la app cuenta 2 fetas por medallón. Confirmar con el local.

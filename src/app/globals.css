@@ -214,3 +214,28 @@ dialog.cb-dialog[open] {
     box-shadow: 0 0 0 2px rgba(255, 84, 38, 0.55);
   }
 }
+
+/* Demos: el selector flotante (arriba a la izquierda) no tapa los logotipos ni las categorías fijas */
+body:has(.demo-switch) .tienda-v3 header h1 {
+  margin-left: 3.25rem;
+}
+body:has(.demo-switch) .tienda nav[aria-label="Categorías de la carta"] ul {
+  padding-left: 4.25rem;
+}
+@media (max-width: 1260px) {
+  body:has(.demo-switch) .franja-anuncio {
+    padding-left: 4rem;
+  }
+  body:has(.demo-switch) .tienda header h1,
+  body:has(.demo-switch) .tienda-v2 header h1 {
+    margin-left: 3.25rem;
+  }
+}
+@media (max-width: 359px) {
+  body:has(.demo-switch) header h1 svg {
+    display: none;
+  }
+  body:has(.demo-switch) header h1 span {
+    font-size: 1.125rem;
+  }
+}

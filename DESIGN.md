@@ -1,6 +1,6 @@
 ---
 name: "Burger Mood"
-description: "La carta impresa del local hecha app: tienda para pedir desde el celular y panel operativo para caja y mozos."
+description: "Tienda de Burger Mood con fotos grandes para pedir desde el celular, y panel operativo para caja y mozos."
 colors:
   paper: "#fbf4e9"
   surface: "#fffcf6"
@@ -29,6 +29,11 @@ colors:
   indigo-tint: "#ebe7f8"
   void: "#5e544b"
   void-tint: "#ede6dc"
+  night: "#1d1d1b"
+  night-deep: "#151412"
+  night-raised: "#292623"
+  night-line: "#453f39"
+  night-soft: "#d3c8ba"
   plum: "#7a2466"
   plum-tint: "#f7e3f1"
   petrol: "#0b5563"
@@ -36,6 +41,46 @@ colors:
   ticket-paper: "#ffffff"
   ticket-ink: "#000000"
 typography:
+  v3-display:
+    fontFamily: "Bebas Neue, sans-serif"
+    fontSize: "7.5rem"
+    fontWeight: 400
+    lineHeight: 0.88
+  v3-title:
+    fontFamily: "Bebas Neue, sans-serif"
+    fontSize: "3.75rem"
+    fontWeight: 400
+    lineHeight: 0.95
+  v2-display:
+    fontFamily: "Sofia Sans Extra Condensed, sans-serif"
+    fontSize: "5rem"
+    fontWeight: 800
+    lineHeight: 0.95
+  v2-title:
+    fontFamily: "Sofia Sans Extra Condensed, sans-serif"
+    fontSize: "3rem"
+    fontWeight: 800
+    lineHeight: 0.95
+  poster-hero:
+    fontFamily: "Lilita One, sans-serif"
+    fontSize: "6rem"
+    fontWeight: 400
+    lineHeight: 0.9
+  poster-title:
+    fontFamily: "Lilita One, sans-serif"
+    fontSize: "2.75rem"
+    fontWeight: 400
+    lineHeight: 1
+  poster-section:
+    fontFamily: "Lilita One, sans-serif"
+    fontSize: "2rem"
+    fontWeight: 400
+    lineHeight: 1
+  poster-card:
+    fontFamily: "Lilita One, sans-serif"
+    fontSize: "1.5rem"
+    fontWeight: 400
+    lineHeight: 1
   wordmark:
     fontFamily: "Young Serif, Georgia, serif"
     fontSize: "1.5rem"
@@ -186,21 +231,34 @@ components:
 
 ## Overview
 
-**Creative North Star: "El mantel de la casa"**
+**Creative North Star de la tienda: "El cartel de la hamburguesería".** La comida se ve primero: portada crema con una burger recortada gigante, cinta naranja en movimiento, carta sobre un bloque oscuro con fichas de foto crema y letra gorda de cartel en mayúsculas. La estructura y la actitud se tomaron de `alfajorconpapas.com` (decisión del usuario, 2026-12-12); los colores, el logo, los textos y las fotos son de Burger Mood.
 
-La app es la carta que el cliente ya tiene en la mano en el local: papel crema, el naranja del logo, nombres en mayúsculas gordas, los títulos en naranja cocido y la guarda de rombos del mantel. El logo es tinta sobre naranja, y esa pareja manda en toda acción importante.
+**Panel:** "El mantel de la casa", sin cambios: papel, tinta, serif condensada y color reservado para estados.
 
 Hay una sola paleta y dos superficies:
 
-- **Tienda** (`/`, `/p/…`, `/privacidad`): mobile-first, marca expresiva. Fotos recortadas apoyadas sobre el papel, nombres grandes, rombos y Línea Premium.
-- **Panel** (`/admin`): mismo papel y tinta, sin adornos. Denso, legible de un vistazo, con el color reservado para estados y para el próximo paso.
+- **Tienda** (`/`, `/p/…`, `/privacidad`): mobile-first, expresiva. Todo cuelga de `.tienda` (`src/app/tienda.css`, `StoreShell`) para no tocar el panel.
+- **Panel** (`/admin`): denso y legible de un vistazo.
 
 **Key Characteristics:**
-- Fondo claro y cálido; nada de modo oscuro.
-- Naranja de marca como superficie (con tinta encima), no como texto fino.
-- Serif condensada en mayúsculas solo para nombres y títulos; sans para todo lo demás.
-- Guarda de rombos naranjas como única textura.
+- Crema para la portada y las hojas; tinta para la carta y el pie.
+- Naranja de marca como superficie (con tinta encima), no como texto fino sobre claro.
+- En la tienda, Lilita One en mayúsculas para nombres y títulos; Archivo para todo lo demás. En el panel, Noto Serif Display.
 - Cada estado operativo lleva color, ícono y palabra.
+
+## Versión 2 de la tienda (demo)
+
+Mientras el dueño elige, hay dos diseños: `/v1` (el de arriba) y `/v2`; la raíz es un menú para entrar a cada uno. Cuando elija, se pone el ganador en la raíz y se borra el otro.
+
+La versión 2 toma la estructura de `pedidos.capyburgers.com` con la marca Burger Mood: franja naranja con el envío, cabecera fija, portada en tarjeta `sunken` con burger recortada, aros finos y sello «Con papas», buscador, pestañas, tarjetas en dos columnas con «+», carrito y checkout de la versión 3 (botón flotante, panel lateral, dos pasos y sus movimientos, con la letra de la versión 2; pedido del usuario), «Cómo pedir» y seguimiento en línea de tiempo vertical. Todo cuelga de `.tienda-v2` (`src/app/tienda-v2.css`). Títulos en Sofia Sans Extra Condensed; el resto en DM Sans. Radios de 12–16 px; los botones no son píldoras.
+
+El seguimiento (`/p/…`) usa el estilo de la última versión visitada (cookie `cb_demo`).
+
+### Versión 3
+
+Estructura y movimiento de `kupeburgers.com` con la marca Burger Mood (`/v3`, `.tienda-v3`, `src/app/tienda-v3.css`). Los colores de la marca, como las otras versiones: papel crema, naranja con tinta encima en las acciones y la cinta, y tinta en el anuncio y el pie (pedido del usuario: no usar el blanco y negro de la referencia). Bebas Neue y DM Sans. Franja, cabecera, cinta, portada, carta con filtros fijos al bajar, destacados y filas desplegables con «+ / −», «Horarios y ubicación», carrito lateral y checkout en dos pasos.
+
+Movimiento (todo se apaga con `prefers-reduced-motion`): entrada en cascada de la portada, cinta de 20 s, apariciones al bajar (0,7 s), fichas que se elevan y acercan la foto, botón de agregar que salta, filas que se abren (0,4 s) con «+» que se vuelve «−» con rebote, carrito que salta, panel lateral y hojas que entran y salen, aviso «agregado» y pulso en «Continuar». Solo en esta versión: no llevar estos efectos a las otras ni al panel sin pedido.
 
 ## Colors
 
@@ -296,13 +354,20 @@ Todas de Google Fonts, cargadas con `next/font/google` (se auto-hospedan; no sum
 
 Escala de espaciado de 4 px: `4, 8, 12, 16, 24, 32, 48`. Grupos apretados, secciones separadas, y más aire arriba de un título que abajo.
 
-**Tienda («Mostrador»):** cabecera sobre papel, guarda de rombos y, debajo, el **escenario** naranja con el producto elegido (foto, nombre, tamaños y agregar). Queda pegado arriba mientras se recorre la lista de nombres en grilla (2 columnas; 3 desde 640 px). Desde 900 px: escenario de 420 px a la izquierda y lista a la derecha (`max-width: 1040px`). Con menos de 600 px de alto el escenario no queda fijo. Barra de carrito fija abajo, respetando `env(safe-area-inset-bottom)`, solo si hay productos. Sin barra de categorías ni carrusel.
+**Tienda:** ancho máximo 1120 px, en este orden:
+1. Cabecera (logo, estado con horario, «Mi pedido»; en menos de 430 px queda solo el ícono).
+2. Portada: título gigante, burger recortada (`HERO_SLUG`), «Elegí tu burger» y el premio. Desde 768 px, texto a la izquierda y foto a la derecha.
+3. Cinta naranja inclinada con los nombres de las burgers (decorativa).
+4. Carta sobre `night`: píldoras de categoría fijas y secciones numeradas con cantidad de opciones. Burgers, promos y fritas en 1 / 2 / 4 columnas; dips, bebidas y postres en 2 / 3 / 5.
+5. Pie sobre `night-deep`: acciones, dirección, horarios por día y legales.
+
+La barra del carrito flota abajo solo si hay productos y respeta `env(safe-area-inset-bottom)`.
 
 **Panel:** `max-width: 1280px`. PC de caja: kanban de 4 columnas y grillas de mesas. Celular del mozo: una columna, mesas de a 2, acción principal pegada abajo. Sin rombos (solo la pantalla del PIN).
 
 **Breakpoints:** 375 px (base de diseño), `sm` 640, `md` 768, `lg` 1024, `xl` 1280.
 
-**Controles:** 44 × 44 px como mínimo; 48 px los principales y los campos. Separación mínima entre objetivos: 8 px. Si el dibujo es más chico (ícono de cerrar), el área táctil igual mide 44 px.
+**Controles:** 44 × 44 px como mínimo; 48 px los principales y los campos. Separación mínima entre objetivos: 8 px.
 
 ## Elevation & Depth
 
@@ -316,7 +381,7 @@ Papel sobre papel: la profundidad sale del tono (`paper` → `surface`) y de un 
 ### Motion
 - Duraciones: 120 ms (toque), 200 ms (diálogo y selección), 320 ms (barra de carrito).
 - Curva: `cubic-bezier(0.22, 1, 0.36, 1)`.
-- Momento de la tienda: al agregar, el contador del carrito hace un salto y la barra sube la primera vez. Sin animaciones de entrada por sección.
+- Tienda: la burger de la portada llega desde abajo una vez, la cinta avanza sin parar, la foto de la ficha se acerca al pasar el mouse, y el carrito sube y salta al agregar. Sin animaciones de entrada por sección.
 - Panel: solo el borde que late en un pedido recién entrado.
 - Con `prefers-reduced-motion: reduce`: sin desplazamientos ni escalas, sin scroll suave; el pedido nuevo queda con un anillo fijo.
 
@@ -325,9 +390,9 @@ Papel sobre papel: la profundidad sale del tono (`paper` → `surface`) y de un 
 - `sm` 8 px: miniaturas y celdas. `md` 12 px: campos y tarjetas de estado. `lg` 16 px: cards y diálogos.
 - `pill`: botones, chips, badges y títulos de sección.
 - En celular los diálogos suben desde abajo (16 px arriba, 0 abajo); desde `sm` van centrados.
-- **Título de sección de la tienda:** Product en `orange-deep`, alineado a la izquierda, sin píldora.
-- **Rombos:** `orange` sobre `paper`, de 12 px, tocándose por las puntas en dos hileras (guarda de 24 px) bajo la cabecera y sobre el pie de la tienda (referencia: `docs/design-referencias/diamantitos.png`). Es un borde, nunca un fondo detrás de texto.
-- **Destellos** (estrella de 4 puntas del logo): SVG propio, de a uno o dos, solo en la tienda.
+- **Título de sección de la tienda:** número en una placa naranja y nombre en cartel, sobre una regla clara.
+- **Destellos** (estrella de 4 puntas del logo): separan los nombres en la cinta.
+- La guarda de rombos ya no se usa en la tienda.
 - Íconos de línea: `lucide-react`, trazo 2.
 
 ## Components
@@ -350,8 +415,10 @@ Papel sobre papel: la profundidad sale del tono (`paper` → `surface`) y de un 
 - **Con papas:** se dice una vez por sección y en el detalle del producto.
 
 ### Cards
-- **Escenario (tienda):** bloque `orange` con la foto recortada sin marco (enmarcada si trae fondo propio), nombre Display, descripción de hasta 3 líneas, tamaños (elegido en `ink`), «Agregar» en `ink` y «Armala» con borde `ink`.
-- **Nombre de la carta (tienda):** botón `surface` con borde `line` de 2 px, nombre en mayúsculas, «desde $» y badges. Elegido: `orange-tint` con borde `orange-deep`. Promos y Línea Premium son grupos de esta grilla.
+- **Ficha de producto (tienda):** `night-raised`, foto sobre `surface` (4:3; cuadrada en las chicas), nombre en cartel, badges, ingredientes hasta 3 líneas y precio. Toda la ficha abre el detalle. Agotado: foto apagada y etiqueta.
+- **Fotos:** los PNG recortados se apoyan sobre la ficha; una promo se arma con los recortes de sus burgers; una foto con fondo propio llena la ficha; sin foto (logo de relleno) la ficha es solo texto.
+- **Detalle:** foto arriba, flechas para pasar dentro de la sección, tamaños en filas, quitas, agregados, comentario y «Agregar» fijo.
+- **Checkout:** carrito → Entrega → Datos → Dirección (solo envío) → Pago → Revisar, con barra de progreso, volver y errores bajo cada campo.
 - Nunca una card dentro de otra.
 
 ### Sheet / diálogo
@@ -390,7 +457,7 @@ Blanco y negro puros, JetBrains Mono, 72 mm imprimibles, sin grises ni rombos.
 - **Do** usar `orange-deep` para texto y bordes naranjas sobre papel.
 - **Do** acompañar cada estado con ícono y palabra.
 - **Do** mostrar completos los nombres de zonas, mesas y agregados (sin `truncate`).
-- **Do** apoyar las fotos recortadas directo sobre el papel.
+- **Do** apoyar las fotos recortadas sobre la ficha crema, sin marcos ni placas con texto.
 - **Do** escribir los precios entre backticks en Markdown de agentes (`$ 2.000`).
 
 ### Don't:
@@ -399,7 +466,8 @@ Blanco y negro puros, JetBrains Mono, 72 mm imprimibles, sin grises ni rombos.
 - **Don't** poner antetítulos arriba de un encabezado.
 - **Don't** usar franjas de color de un solo lado: borde completo, tinte o ícono.
 - **Don't** usar emojis como íconos.
-- **Don't** meter rombos detrás de texto ni en las pantallas operativas del panel.
+- **Don't** meter rombos en la tienda ni en las pantallas operativas del panel.
+- **Don't** copiar verde, lemas ni fotos de la referencia de la tienda.
 - **Don't** mostrar precios en la comanda de cocina.
 - **Don't** usar grises neutros: todo gris es cálido.
 - **Don't** dejar restos de la marca anterior (azul marino, celeste, dorado, Barlow, emblema de Campeones).

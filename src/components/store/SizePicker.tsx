@@ -1,4 +1,5 @@
 import React from "react";
+import { Check } from "lucide-react";
 import { formatARS } from "@/lib/format";
 import type { ProductVariant } from "@/types/domain";
 
@@ -6,30 +7,32 @@ interface SizePickerProps {
   variants: ProductVariant[];
   value: string;
   onChange: (variantId: string) => void;
-  /** `onOrange`: sobre el escenario naranja. `onPaper`: dentro del diálogo. */
-  tone: "onOrange" | "onPaper";
 }
 
-export function SizePicker({ variants, value, onChange, tone }: SizePickerProps) {
-  const idle = tone === "onOrange" ? "border-transparent bg-surface" : "border-line bg-surface hover:bg-sunken";
-  const active = tone === "onOrange" ? "border-ink bg-ink text-surface" : "border-orange-deep bg-orange-tint";
-
+/** Tamaños en filas: nombre a la izquierda, precio y tilde a la derecha. */
+export function SizePicker({ variants, value, onChange }: SizePickerProps) {
   return (
-    <div role="group" aria-label="Tamaño" className="on-ink grid auto-cols-fr grid-flow-col gap-2">
-      {variants.map((variant) => (
-        <button
-          key={variant.id}
-          type="button"
-          aria-pressed={variant.id === value}
-          onClick={() => onChange(variant.id)}
-          className={`flex min-h-14 flex-col items-center justify-center rounded-xl border-2 px-1 py-1.5 text-sm leading-tight transition-colors duration-200 motion-reduce:transition-none ${
-            variant.id === value ? active : idle
-          }`}
-        >
-          <span className="font-medium">{variant.label}</span>
-          <span className="font-extrabold tabular-nums">{formatARS(variant.price)}</span>
-        </button>
-      ))}
+    <div role="group" aria-label="Tamaño" className="space-y-2">
+      {variants.map((variant) => {
+        const active = variant.id === value;
+        return (
+          <button
+            key={variant.id}
+            type="button"
+            aria-pressed={active}
+            onClick={() => onChange(variant.id)}
+            className={`flex min-h-12 w-full items-center justify-between gap-3 rounded-xl border-2 px-4 text-left transition-colors duration-150 motion-reduce:transition-none ${
+              active ? "border-orange-deep bg-orange-tint" : "border-line bg-surface hover:bg-sunken"
+            }`}
+          >
+            <span className="font-bold">{variant.label}</span>
+            <span className="inline-flex items-center gap-2 font-extrabold tabular-nums">
+              {formatARS(variant.price)}
+              <Check className={`h-4 w-4 ${active ? "" : "invisible"}`} />
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }
