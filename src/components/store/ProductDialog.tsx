@@ -1,7 +1,7 @@
 "use client";
 
-import React, { useEffect, useId, useRef } from "react";
-import { Check, ChevronLeft, ChevronRight, X } from "lucide-react";
+import React, { useId } from "react";
+import { Check, X } from "lucide-react";
 import { AddonPicker } from "@/components/shared/AddonPicker";
 import { Sheet } from "@/components/shared/Sheet";
 import { Stepper } from "@/components/shared/Stepper";
@@ -16,9 +16,6 @@ import type { Product, StoreSettings } from "@/types/domain";
 
 interface ProductDialogProps {
   product: Product | null;
-  /** Productos de la misma sección, para pasar de uno a otro sin cerrar. */
-  siblings: Product[];
-  onNavigate: (productId: string) => void;
   allProducts: Product[];
   settings: StoreSettings;
   onClose: () => void;
@@ -27,15 +24,12 @@ interface ProductDialogProps {
 
 export function ProductDialog({
   product,
-  siblings,
-  onNavigate,
   allProducts,
   settings,
   onClose,
   onAddToCart,
 }: ProductDialogProps) {
   const commentId = useId();
-  const bodyRef = useRef<HTMLDivElement>(null);
   const {
     variant,
     setVariantId,
@@ -57,15 +51,6 @@ export function ProductDialog({
   } = useProductConfigurator({ product, allProducts, settings, onAdd: onAddToCart });
   const categories = settings.categories;
 
-  useEffect(() => {
-    bodyRef.current?.scrollTo({ top: 0 });
-  }, [product?.id]);
-  const position = siblings.findIndex((p) => p.id === product?.id);
-  const goTo = (step: number) => {
-    const next = siblings[position + step];
-    if (next) onNavigate(next.id);
-  };
-
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
     if (add()) onClose();
@@ -75,7 +60,7 @@ export function ProductDialog({
     <Sheet open={Boolean(product)} onClose={onClose} title={product?.name ?? ""} closeLabel="Cerrar detalle">
       {product && variant && (
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-          <div ref={bodyRef} className="flex-1 space-y-5 overflow-y-auto px-4 pb-4 pt-3">
+          <div className="flex-1 space-y-5 overflow-y-auto px-4 pb-4 pt-3">
             <div>
               {hasArt(product, allProducts) && (
                 <ProductArt
@@ -85,28 +70,6 @@ export function ProductDialog({
                   eager
                   className="aspect-[4/3] w-full rounded-2xl border border-line"
                 />
-              )}
-              {position >= 0 && siblings.length > 1 && (
-                <div className="mt-2 flex items-center justify-between gap-3">
-                  <button
-                    type="button"
-                    onClick={() => goTo(-1)}
-                    disabled={position === 0}
-                    aria-label="Producto anterior"
-                    className="mood-icon-btn"
-                  >
-                    <ChevronLeft className="h-5 w-5" />
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => goTo(1)}
-                    disabled={position === siblings.length - 1}
-                    aria-label="Producto siguiente"
-                    className="mood-icon-btn"
-                  >
-                    <ChevronRight className="h-5 w-5" />
-                  </button>
-                </div>
               )}
               <div className="mt-2 flex flex-wrap gap-1.5 empty:hidden">
                 <ProductBadges product={product} />

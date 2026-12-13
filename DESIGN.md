@@ -417,7 +417,7 @@ Papel sobre papel: la profundidad sale del tono (`paper` → `surface`) y de un 
 ### Cards
 - **Ficha de producto (tienda):** `night-raised`, foto sobre `surface` (4:3; cuadrada en las chicas), nombre en cartel, badges, ingredientes hasta 3 líneas y precio. Toda la ficha abre el detalle. Agotado: foto apagada y etiqueta.
 - **Fotos:** los PNG recortados se apoyan sobre la ficha; una promo se arma con los recortes de sus burgers; una foto con fondo propio llena la ficha; sin foto (logo de relleno) la ficha es solo texto.
-- **Detalle:** foto arriba, flechas para pasar dentro de la sección, tamaños en filas, quitas, agregados, comentario y «Agregar» fijo.
+- **Detalle:** foto arriba, tamaños en filas, quitas, agregados, comentario y «Agregar» fijo.
 - **Checkout:** carrito → Entrega → Datos → Dirección (solo envío) → Pago → Revisar, con barra de progreso, volver y errores bajo cada campo.
 - Nunca una card dentro de otra.
 

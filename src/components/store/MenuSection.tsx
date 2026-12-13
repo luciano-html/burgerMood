@@ -8,7 +8,7 @@ interface MenuSectionProps {
   group: MenuGroup;
   number: number;
   allProducts: Product[];
-  onOpen: (product: Product, group: MenuGroup) => void;
+  onOpen: (product: Product) => void;
 }
 
 export function MenuSection({ group, number, allProducts, onOpen }: MenuSectionProps) {
@@ -40,7 +40,7 @@ export function MenuSection({ group, number, allProducts, onOpen }: MenuSectionP
               allProducts={allProducts}
               compact={group.compact}
               eager={number === 1 && index === 0}
-              onOpen={() => onOpen(product, group)}
+              onOpen={() => onOpen(product)}
             />
           </li>
         ))}

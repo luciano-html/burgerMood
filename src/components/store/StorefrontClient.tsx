@@ -6,14 +6,14 @@ import { CartBar } from "@/components/store/CartBar";
 import { CategoryNav } from "@/components/store/CategoryNav";
 import { CheckoutDialog } from "@/components/store/CheckoutDialog";
 import { Hero } from "@/components/store/Hero";
-import { useStorefront, type MenuGroup } from "@/components/store/hooks/useStorefront";
+import { useStorefront } from "@/components/store/hooks/useStorefront";
 import { MenuSection } from "@/components/store/MenuSection";
 import { OrderLookupDialog } from "@/components/store/OrderLookupDialog";
 import { ProductDialog } from "@/components/store/ProductDialog";
 import { StoreFooter } from "@/components/store/StoreFooter";
 import { StoreShell } from "@/components/store/StoreShell";
 import { Ticker } from "@/components/store/Ticker";
-import type { AppStateSnapshot, Product } from "@/types/domain";
+import type { AppStateSnapshot } from "@/types/domain";
 
 export function StorefrontClient({ initialState }: { initialState: AppStateSnapshot }) {
   const {
@@ -32,7 +32,7 @@ export function StorefrontClient({ initialState }: { initialState: AppStateSnaps
     restoreItem,
     completeOrder,
   } = useStorefront(initialState, "v1");
-  const [detail, setDetail] = useState<{ productId: string; groupId: string } | null>(null);
+  const [detailId, setDetailId] = useState<string | null>(null);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [lookupOpen, setLookupOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
@@ -40,11 +40,7 @@ export function StorefrontClient({ initialState }: { initialState: AppStateSnaps
   const tickerNames = groups
     .filter((g) => g.id === "premium" || g.id === "titulares")
     .flatMap((g) => g.products.map((p) => p.name));
-  const detailProduct = products.find((p) => p.id === detail?.productId) ?? null;
-  const siblings = groups.find((g) => g.id === detail?.groupId)?.products ?? [];
-
-  const openDetail = (product: Product, group: MenuGroup) =>
-    setDetail({ productId: product.id, groupId: group.id });
+  const detailProduct = products.find((p) => p.id === detailId) ?? null;
 
   return (
     <StoreShell className={cartCount > 0 ? "pb-24" : ""}>
@@ -69,7 +65,7 @@ export function StorefrontClient({ initialState }: { initialState: AppStateSnaps
                   group={group}
                   number={index + 1}
                   allProducts={products}
-                  onOpen={openDetail}
+                  onOpen={(product) => setDetailId(product.id)}
                 />
               ))}
             </div>
@@ -87,11 +83,9 @@ export function StorefrontClient({ initialState }: { initialState: AppStateSnaps
       <OrderLookupDialog open={lookupOpen} onClose={() => setLookupOpen(false)} />
       <ProductDialog
         product={detailProduct}
-        siblings={siblings}
-        onNavigate={(productId) => setDetail((current) => current && { ...current, productId })}
         allProducts={products}
         settings={settings}
-        onClose={() => setDetail(null)}
+        onClose={() => setDetailId(null)}
         onAddToCart={addToCart}
       />
       <CheckoutDialog
