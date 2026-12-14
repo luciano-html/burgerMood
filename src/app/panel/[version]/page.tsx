@@ -20,7 +20,7 @@ export default async function Page({ params }: { params: Promise<{ version: stri
   return (
     <>
       <Panel initialState={initialState} />
-      <DemoSwitcher current={`p${version}` as DemoCurrent} placement="bottom" />
+      <DemoSwitcher current={`p${version}` as DemoCurrent} />
     </>
   );
 }

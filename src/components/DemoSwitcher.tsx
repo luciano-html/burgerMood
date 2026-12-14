@@ -17,8 +17,7 @@ const VERSIONS: { id: DemoVersion; label: string }[] = [
  * Selector flotante para comparar las cartas online y los paneles de gestión. Los encabezados le hacen lugar con
  * `body:has(.demo-switch)` en `globals.css`. Se borra cuando quede una sola tienda.
  */
-export function DemoSwitcher({ current, placement = "top" }: { current: DemoCurrent; placement?: "top" | "bottom" }) {
-  const bottom = placement === "bottom";
+export function DemoSwitcher({ current }: { current: DemoCurrent }) {
   const panelRef = useRef<HTMLElement>(null);
   const item = "flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-bold hover:bg-sunken";
 
@@ -28,7 +27,7 @@ export function DemoSwitcher({ current, placement = "top" }: { current: DemoCurr
         type="button"
         popoverTarget="demo-versiones"
         aria-label={`Cambiar de versión (estás en ${current.toUpperCase()})`}
-        className={`fixed left-2 z-50 flex ${bottom ? "bottom-[4.5rem] lg:bottom-2" : "top-2"} h-11 items-center gap-0.5 rounded-full border-2 border-surface bg-ink pl-2.5 pr-1.5 text-sm font-extrabold text-surface shadow-float transition-transform active:scale-95 motion-reduce:transition-none`}
+        className={`fixed left-2 top-2 z-50 flex h-11 items-center gap-0.5 rounded-full border-2 border-surface bg-ink pl-2.5 pr-1.5 text-sm font-extrabold text-surface shadow-float transition-transform active:scale-95 motion-reduce:transition-none`}
       >
         {current.toUpperCase()}
         <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
@@ -39,7 +38,7 @@ export function DemoSwitcher({ current, placement = "top" }: { current: DemoCurr
         id="demo-versiones"
         popover="auto"
         aria-label="Versiones de las demos"
-        className={`fixed inset-auto left-2 m-0 ${bottom ? "bottom-32 lg:bottom-16" : "top-[3.75rem]"} w-60 rounded-2xl border border-line-strong bg-surface p-1.5 text-ink shadow-sheet`}
+        className={`fixed inset-auto left-2 top-[3.75rem] m-0 w-60 rounded-2xl border border-line-strong bg-surface p-1.5 text-ink shadow-sheet`}
       >
         <ul>
           <li>
