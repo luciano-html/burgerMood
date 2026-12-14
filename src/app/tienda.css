@@ -40,16 +40,6 @@
   }
 }
 
-/* La burger de la portada llega desde abajo, una sola vez */
-.tienda .hero-burger {
-  animation: hero-burger 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-@keyframes hero-burger {
-  from {
-    transform: translate3d(0, 28px, 0) scale(0.92);
-  }
-}
-
 .tienda .tarjeta-foto img {
   transition: transform 320ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -58,8 +48,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tienda .cinta-pista,
-  .tienda .hero-burger {
+  .tienda .cinta-pista {
     animation: none;
   }
   .tienda .tarjeta-foto img {

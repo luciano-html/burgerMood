@@ -8,6 +8,7 @@ import { shortDescription } from "@/components/store/ProductCard";
 import { StuckWatermark, useStuck } from "@/components/store/StuckWatermark";
 import { hasArt, ProductArt, ProductBadges } from "@/components/store/ProductVisuals";
 import { formatARS } from "@/lib/format";
+import { Reveal } from "@/components/store/v3/Reveal";
 import type { Product } from "@/types/domain";
 
 /** Búsqueda sin distinguir mayúsculas ni tildes. */
@@ -130,18 +131,18 @@ export function MenuV2({ groups, allProducts, isOpen, onOpen, onPlus }: MenuV2Pr
 
       {visible.map((group) => (
         <section key={group.id} id={sectionId(group.id)} aria-labelledby={`${sectionId(group.id)}-t`} className="scroll-mt-32 pt-5">
-          <div className="flex items-baseline justify-between gap-3">
+          <Reveal className="flex items-baseline justify-between gap-3">
             <h3 id={`${sectionId(group.id)}-t`} className="text-lg font-extrabold uppercase text-ink dark:text-surface">
               {group.title}
             </h3>
             <p className="shrink-0 text-xs text-ink-muted dark:text-night-soft tabular-nums">
               {group.products.length} {group.products.length === 1 ? "opción" : "opciones"}
             </p>
-          </div>
+          </Reveal>
           {group.note && <p className="text-sm text-ink-soft dark:text-night-soft">{group.note}</p>}
           <ul className="mt-3 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4 xl:gap-4">
-            {group.products.map((product) => (
-              <li key={product.id}>
+            {group.products.map((product, index) => (
+              <Reveal as="li" key={product.id} delay={(index % 4) * 90}>
                 <Card
                   product={product}
                   allProducts={allProducts}
@@ -149,7 +150,7 @@ export function MenuV2({ groups, allProducts, isOpen, onOpen, onPlus }: MenuV2Pr
                   onOpen={() => onOpen(product)}
                   onPlus={() => onPlus(product)}
                 />
-              </li>
+              </Reveal>
             ))}
           </ul>
         </section>

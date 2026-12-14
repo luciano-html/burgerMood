@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowUp, Instagram, MapPin, MessageCircle } from "lucide-react";
 import { Wordmark } from "@/components/BurgerMoodEmblem";
 import { DeveloperCredit } from "@/components/DeveloperCredit";
+import { Reveal } from "@/components/store/v3/Reveal";
 import { INSTAGRAM_USER, STORE_NAME } from "@/lib/brand";
 import { getDeliveryFromPrice } from "@/lib/delivery";
 import { formatARS } from "@/lib/format";
@@ -32,7 +33,7 @@ export function StoreFooter({ settings, onReport }: { settings: StoreSettings; o
 
   return (
     <footer className="on-ink bg-night-deep text-night-soft">
-      <div className="mx-auto grid max-w-[1120px] gap-10 px-4 py-12 md:grid-cols-3">
+      <Reveal className="mx-auto grid max-w-[1120px] gap-10 px-4 py-12 md:grid-cols-3">
         <div>
           <p>
             <Wordmark className="text-4xl text-orange" />
@@ -102,7 +103,7 @@ export function StoreFooter({ settings, onReport }: { settings: StoreSettings; o
             <p className="mt-2 tabular-nums">{settings.schedule_label}</p>
           )}
         </div>
-      </div>
+      </Reveal>
 
       <div className="mx-auto max-w-[1120px] border-t border-night-line px-4 py-4 text-sm">
         <p className="flex flex-wrap items-center gap-x-5">

@@ -22,13 +22,13 @@
 }
 
 /* ---------- Entrada de la portada ---------- */
-.tienda-v3 .v3-up {
+:is(.tienda, .tienda-v2, .tienda-v3) .v3-up {
   animation: v3-up 0.5s ease both;
 }
-.tienda-v3 .v3-up-1 {
+:is(.tienda, .tienda-v2, .tienda-v3) .v3-up-1 {
   animation-delay: 0.1s;
 }
-.tienda-v3 .v3-up-2 {
+:is(.tienda, .tienda-v2, .tienda-v3) .v3-up-2 {
   animation-delay: 0.2s;
 }
 @keyframes v3-up {
@@ -37,7 +37,7 @@
     transform: translateY(20px);
   }
 }
-.tienda-v3 .v3-hero-img {
+:is(.tienda, .tienda-v2, .tienda-v3) .v3-hero-img {
   animation: v3-hero-img 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 @keyframes v3-hero-img {
@@ -63,12 +63,12 @@
 }
 
 /* ---------- Apariciones al bajar ---------- */
-.tienda-v3 .v3-reveal {
+:is(.tienda, .tienda-v2, .tienda-v3) .v3-reveal {
   transition:
     opacity 0.7s ease,
     transform 0.7s ease;
 }
-.tienda-v3 .v3-reveal.is-waiting {
+:is(.tienda, .tienda-v2, .tienda-v3) .v3-reveal.is-waiting {
   opacity: 0;
   transform: translateY(24px);
 }
@@ -233,5 +233,13 @@
   .tienda-v3 .v3-dish:hover,
   .tienda-v3 .v3-dish:hover .tarjeta-foto img {
     transform: none;
+  }
+}
+
+/* Las entradas también corren en las versiones 1 y 2: se apagan igual */
+@media (prefers-reduced-motion: reduce) {
+  :is(.tienda, .tienda-v2) :is(.v3-up, .v3-hero-img, .v3-reveal) {
+    animation: none !important;
+    transition: none !important;
   }
 }

@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { BurgerMoodEmblem, Wordmark } from "@/components/BurgerMoodEmblem";
 import { DeveloperCredit } from "@/components/DeveloperCredit";
+import { Reveal } from "@/components/store/v3/Reveal";
 import { INSTAGRAM_USER } from "@/lib/brand";
 import { buildWhatsappUrl } from "@/lib/whatsapp";
 import type { StoreSettings } from "@/types/domain";
@@ -13,7 +14,7 @@ export function FooterV2({ settings, onReport }: { settings: StoreSettings; onRe
   const mapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(settings.pickup_address)}`;
   return (
     <footer className="mt-10 border-t border-line py-8 text-sm text-ink-soft">
-      <div className="flex flex-wrap items-start justify-between gap-6">
+      <Reveal className="flex flex-wrap items-start justify-between gap-6">
         <p className="flex items-center gap-2">
           <BurgerMoodEmblem className="h-9 w-9" />
           <Wordmark className="text-xl text-ink" />
@@ -46,7 +47,7 @@ export function FooterV2({ settings, onReport }: { settings: StoreSettings; onRe
             </a>
           </p>
         </div>
-      </div>
+      </Reveal>
       <p className="mt-4 flex flex-wrap items-center gap-x-5">
         <Link href="/privacidad" className="mood-link">
           Política de privacidad

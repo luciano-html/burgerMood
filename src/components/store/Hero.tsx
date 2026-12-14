@@ -47,7 +47,7 @@ export function Hero({ product, rawSettings, isOpen, onLookup }: HeroProps) {
       )}
 
       <div className="grid gap-x-8 pt-3 md:min-h-[520px] md:grid-cols-2 md:grid-rows-[1fr,auto,auto,1fr] md:pt-0">
-        <p className="poster text-[clamp(4rem,17vw,7.5rem)] leading-[0.88] md:row-start-2 md:self-end">
+        <p className="v3-up poster text-[clamp(4rem,17vw,7.5rem)] leading-[0.88] md:row-start-2 md:self-end">
           Pedí tu
           <br />
           mood.
@@ -60,12 +60,12 @@ export function Hero({ product, rawSettings, isOpen, onLookup }: HeroProps) {
               src={product.image_url}
               alt={`Hamburguesa ${product.name}`}
               fetchPriority="high"
-              className="hero-burger h-[min(340px,38vh)] w-full object-contain md:h-[460px]"
+              className="v3-hero-img h-[min(340px,38vh)] w-full object-contain md:h-[460px]"
             />
           )}
         </div>
 
-        <div className="md:row-start-3 md:mt-8">
+        <div className="v3-up v3-up-2 md:row-start-3 md:mt-8">
           <a
             href="#carta"
             onClick={(event) => {

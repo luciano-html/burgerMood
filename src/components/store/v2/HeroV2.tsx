@@ -24,20 +24,20 @@ export function HeroV2({ product, rawSettings, isOpen, allWithFries }: HeroV2Pro
       )}
       <section className="relative grid grid-cols-[1.1fr,1fr] items-center gap-2 overflow-hidden rounded-2xl bg-sunken p-4 sm:p-8 md:grid-cols-2">
         <div>
-          <p className="v2-display text-[clamp(2.5rem,10vw,5rem)]">
+          <p className="v2-display v3-up text-[clamp(2.5rem,10vw,5rem)]">
             Hoy pinta <span className="text-orange-deep">burger.</span>
           </p>
-          <p className="mt-2 max-w-sm text-sm text-ink-soft sm:text-base">
+          <p className="v3-up v3-up-1 mt-2 max-w-sm text-sm text-ink-soft sm:text-base">
             Elegí, armala a tu gusto y mandá el pedido por WhatsApp.
           </p>
           <a
             href="#menu"
-            className="mt-4 inline-flex min-h-12 items-center gap-2 rounded-xl bg-ink px-5 font-bold text-surface hover:bg-ink-soft"
+            className="v3-up v3-up-2 mt-4 inline-flex min-h-12 items-center gap-2 rounded-xl bg-ink px-5 font-bold text-surface hover:bg-ink-soft"
           >
             Ver el menú
             <ArrowDown className="h-4 w-4" />
           </a>
-          <div className="mt-4">
+          <div className="v3-up v3-up-2 mt-4">
             <StatusPill settings={rawSettings} />
           </div>
         </div>
@@ -51,7 +51,7 @@ export function HeroV2({ product, rawSettings, isOpen, allWithFries }: HeroV2Pro
               src={product.image_url}
               alt={`Hamburguesa ${product.name}`}
               fetchPriority="high"
-              className="relative h-full w-full object-contain [scale:1.08]"
+              className="v3-hero-img relative h-full w-full object-contain [scale:1.08]"
             />
           )}
           {allWithFries && (
@@ -64,7 +64,7 @@ export function HeroV2({ product, rawSettings, isOpen, allWithFries }: HeroV2Pro
         </div>
       </section>
 
-      <ul className="grid grid-cols-2 gap-3 py-4 text-sm sm:flex sm:justify-center sm:gap-10">
+      <ul className="v3-up v3-up-2 grid grid-cols-2 gap-3 py-4 text-sm sm:flex sm:justify-center sm:gap-10">
         <li className="flex items-center gap-2">
           <ShoppingBag className="h-5 w-5 shrink-0 text-orange-deep" />
           <span>
