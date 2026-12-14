@@ -1,13 +1,12 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React from "react";
 import { Armchair } from "lucide-react";
 import { StateChip } from "@/components/admin/status";
-import { OpenTableDialog, TableSessionSheet } from "@/components/admin/TableSessionSheet";
-import { panelFetch } from "@/components/admin/panel-api";
+import { useTables } from "@/components/admin/hooks/useTables";
+import { TableDialogs } from "@/components/admin/TableDialogs";
 import { formatARS, minutesAgo } from "@/lib/format";
 import type { TableSessionDetail } from "@/lib/tables";
-import { isSessionActive } from "@/lib/tables-config";
 import type { Order, Product, StoreSettings, TableConfig, TableSession } from "@/types/domain";
 
 interface TablesPanelProps {
@@ -19,77 +18,10 @@ interface TablesPanelProps {
   onUnauthorized: () => void;
 }
 
-/**
- * Total y rondas en cocina salen de GET /api/tables/[id]. Se vuelve a pedir solo cuando el polling
- * trae un cambio en esa cuenta (en la sesión o en sus rondas).
- */
-function useTableDetails(sessions: TableSession[], orders: Order[], onUnauthorized: () => void) {
-  const [details, setDetails] = useState<Record<string, TableSessionDetail>>({});
-  const seenRef = useRef<Record<string, string>>({});
-  const unauthorizedRef = useRef(onUnauthorized);
-  unauthorizedRef.current = onUnauthorized;
-
-  const load = useCallback(async (id: string) => {
-    try {
-      const detail = await panelFetch<TableSessionDetail>(`/api/tables/${id}`, {
-        onUnauthorized: () => unauthorizedRef.current(),
-      });
-      setDetails((prev) => ({ ...prev, [id]: detail }));
-    } catch {
-      delete seenRef.current[id]; // se reintenta en el próximo cambio
-    }
-  }, []);
-
-  useEffect(() => {
-    for (const session of sessions) {
-      const signature = [
-        session.updated_at,
-        session.status,
-        ...orders.filter((o) => o.table_session_id === session.id).map((o) => `${o.code}:${o.status}`),
-      ].join("|");
-      if (seenRef.current[session.id] !== signature) {
-        seenRef.current[session.id] = signature;
-        void load(session.id);
-      }
-    }
-  }, [sessions, orders, load]);
-
-  return { details, load };
-}
-
 export function TablesPanel({ settings, sessions, orders, products, onRefresh, onUnauthorized }: TablesPanelProps) {
-  const [opening, setOpening] = useState<TableConfig | null>(null);
-  const [sessionId, setSessionId] = useState<string | null>(null);
-
-  const active = useMemo(() => sessions.filter(isSessionActive), [sessions]);
-  const { details, load } = useTableDetails(active, orders, onUnauthorized);
-  const byTable = useMemo(() => new Map(active.map((s) => [s.table_id, s])), [active]);
-
-  // Mesas activas más las que tienen una cuenta abierta aunque se hayan desactivado o borrado
-  const tables = useMemo(() => {
-    const configured = (settings.tables ?? []).filter((t) => t.is_active || byTable.has(t.id));
-    const known = new Set(configured.map((t) => t.id));
-    const orphans: TableConfig[] = active
-      .filter((s) => !known.has(s.table_id))
-      .map((s) => ({ id: s.table_id, name: s.table_name, code: "", area: "Otras", capacity: 0, is_active: false }));
-    return [...configured, ...orphans];
-  }, [settings.tables, active, byTable]);
-
-  const areas = useMemo(() => {
-    const map = new Map<string, TableConfig[]>();
-    for (const table of tables) {
-      const area = table.area || "Salón";
-      map.set(area, [...(map.get(area) ?? []), table]);
-    }
-    return [...map];
-  }, [tables]);
-
-  const freeTables = tables.filter((t) => t.is_active && !byTable.has(t.id));
-
-  const changed = async () => {
-    await onRefresh();
-    if (sessionId) await load(sessionId);
-  };
+  const tablesState = useTables({ settings, sessions, orders, onRefresh, onUnauthorized });
+  const { tables, areas, active, freeTables, details, setOpening, setSessionId } = tablesState;
+  const byTable = new Map(active.map((s) => [s.table_id, s]));
 
   return (
     <div className="space-y-6">
@@ -129,28 +61,7 @@ export function TablesPanel({ settings, sessions, orders, products, onRefresh, o
         </section>
       ))}
 
-      <OpenTableDialog
-        table={opening}
-        onClose={() => setOpening(null)}
-        onUnauthorized={onUnauthorized}
-        onOpened={(id) => {
-          setOpening(null);
-          void onRefresh().then(() => load(id));
-          setSessionId(id);
-          void load(id);
-        }}
-      />
-
-      <TableSessionSheet
-        sessionId={sessionId}
-        detail={sessionId ? (details[sessionId] ?? null) : null}
-        freeTables={freeTables}
-        products={products}
-        settings={settings}
-        onClose={() => setSessionId(null)}
-        onChanged={changed}
-        onUnauthorized={onUnauthorized}
-      />
+      <TableDialogs tables={tablesState} products={products} settings={settings} />
     </div>
   );
 }
