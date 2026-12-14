@@ -2,7 +2,7 @@ import React from "react";
 import { ShoppingBag } from "lucide-react";
 import { formatARS } from "@/lib/format";
 
-/** Botón flotante del carrito. Lo usan las versiones 2 y 3; va dentro de un ámbito `.tienda-v3`. */
+/** Botón flotante del carrito. Lo usan las versiones 2 y 3; va dentro de un ámbito `.tienda-comun`. */
 export function CartButton({ count, total, onOpen }: { count: number; total: number; onOpen: () => void }) {
   if (count === 0) return null;
   return (
@@ -13,7 +13,7 @@ export function CartButton({ count, total, onOpen }: { count: number; total: num
         type="button"
         onClick={onOpen}
         aria-haspopup="dialog"
-        className="mood-btn v3-pop mx-auto flex min-h-14 w-full max-w-lg justify-center gap-3 shadow-float"
+        className="mood-btn tc-pop mx-auto flex min-h-14 w-full max-w-lg justify-center gap-3 shadow-float"
       >
         <ShoppingBag className="h-5 w-5" />
         <span className="tabular-nums">

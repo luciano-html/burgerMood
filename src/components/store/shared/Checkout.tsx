@@ -9,7 +9,7 @@ import { Field, FulfillmentToggle } from "@/components/store/v2/fields";
 import { formatARS } from "@/lib/format";
 import type { StoreSettings } from "@/types/domain";
 
-interface CheckoutV3Props {
+interface CheckoutFlowProps {
   open: boolean;
   onClose: () => void;
   cart: CartItem[];
@@ -22,7 +22,7 @@ const STEPS: { title: string; fields: CheckoutField[] }[] = [
   { title: "Entrega y pago", fields: ["address", "cash"] },
 ];
 
-export function CheckoutV3({ open, onClose, cart, checkout, settings }: CheckoutV3Props) {
+export function CheckoutFlow({ open, onClose, cart, checkout, settings }: CheckoutFlowProps) {
   const [step, setStep] = useState(0);
   const wasOpenRef = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
@@ -66,7 +66,7 @@ export function CheckoutV3({ open, onClose, cart, checkout, settings }: Checkout
   );
 
   return (
-    <Sheet open={open} onClose={onClose} title="Terminar el pedido" closeLabel="Cerrar pedido" className="v3-modal">
+    <Sheet open={open} onClose={onClose} title="Terminar el pedido" closeLabel="Cerrar pedido" className="tc-modal">
       <form ref={formRef} onSubmit={handleSubmit} noValidate className="flex min-h-0 flex-1 flex-col">
         <ol aria-label="Pasos" className="flex gap-4 border-b border-line px-4 py-2 text-xs">
           {STEPS.map((s, i) => (
@@ -193,7 +193,7 @@ export function CheckoutV3({ open, onClose, cart, checkout, settings }: Checkout
         <div className="space-y-2 border-t border-line px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3">
           <p className="flex items-baseline justify-between gap-3">
             <span className="font-bold">{delivery ? "Total sin envío" : "Total"}</span>
-            <span className="v3-display text-3xl tabular-nums">{formatARS(total)}</span>
+            <span className="tc-display text-3xl tabular-nums">{formatARS(total)}</span>
           </p>
           <div className="flex gap-2">
             {step > 0 && (

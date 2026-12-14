@@ -5,7 +5,7 @@ import Link from "next/link";
 import { ArrowUp, Instagram, MapPin, MessageCircle } from "lucide-react";
 import { Wordmark } from "@/components/BurgerMoodEmblem";
 import { DeveloperCredit } from "@/components/DeveloperCredit";
-import { Reveal } from "@/components/store/v3/Reveal";
+import { Reveal } from "@/components/store/shared/Reveal";
 import { INSTAGRAM_USER, STORE_NAME } from "@/lib/brand";
 import { getDeliveryFromPrice } from "@/lib/delivery";
 import { formatARS } from "@/lib/format";

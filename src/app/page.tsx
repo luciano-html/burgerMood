@@ -14,11 +14,6 @@ const DEMOS = [
     title: "Versión 2 · Menú con buscador",
     body: "Buscador, tarjetas con «+», carrito que entra desde el costado y pedido en dos pasos.",
   },
-  {
-    href: "/v3",
-    title: "Versión 3 · Con movimiento",
-    body: "Portada negra, apariciones al bajar, carta desplegable, carrito lateral y pedido en dos pasos.",
-  },
 ];
 
 export default function DemoMenuPage() {
@@ -29,7 +24,7 @@ export default function DemoMenuPage() {
         <Wordmark className="text-3xl text-orange-deep" />
       </div>
       <h1 className="mt-6 text-2xl font-extrabold">Elegí qué versión de la tienda ver</h1>
-      <p className="mt-1 text-ink-soft">Las tres tienen la misma carta y los pedidos llegan al mismo panel.</p>
+      <p className="mt-1 text-ink-soft">Las dos tienen la misma carta y los pedidos llegan al mismo panel.</p>
       <ul className="mt-5 space-y-3">
         {DEMOS.map((demo) => (
           <li key={demo.href}>

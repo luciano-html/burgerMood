@@ -27,7 +27,7 @@ interface CartDrawerProps {
 export function CartDrawer(props: CartDrawerProps) {
   const { open, onClose, cart, subtotal, allProducts, isOpen, onQty, onRemove, onContinue, onEdit } = props;
   return (
-    <Sheet open={open} onClose={onClose} title="Tu pedido" closeLabel="Cerrar pedido" className="v3-drawer">
+    <Sheet open={open} onClose={onClose} title="Tu pedido" closeLabel="Cerrar pedido" className="tc-drawer">
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
         {cart.length === 0 && <p className="py-8 text-center text-ink-soft">Todavía no agregaste nada.</p>}
         <ul className="divide-y divide-line">
@@ -40,7 +40,7 @@ export function CartDrawer(props: CartDrawerProps) {
                 )}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">
-                    <p className="v3-display text-2xl">{item.product.name}</p>
+                    <p className="tc-display text-2xl">{item.product.name}</p>
                     <p className="shrink-0 font-extrabold tabular-nums">{formatARS(cartUnitPrice(item) * item.quantity)}</p>
                   </div>
                   <div className="text-sm text-ink-soft">
@@ -84,13 +84,13 @@ export function CartDrawer(props: CartDrawerProps) {
       <div className="space-y-3 border-t border-line p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         <p className="flex items-baseline justify-between gap-3">
           <span className="text-sm text-ink-soft">Subtotal</span>
-          <span className="v3-display text-3xl tabular-nums">{formatARS(subtotal)}</span>
+          <span className="tc-display text-3xl tabular-nums">{formatARS(subtotal)}</span>
         </p>
         <button
           type="button"
           onClick={onContinue}
           disabled={cart.length === 0 || !isOpen}
-          className="mood-btn v3-nudge w-full uppercase"
+          className="mood-btn tc-nudge w-full uppercase"
         >
           {isOpen ? "Continuar al checkout" : "Local cerrado"}
         </button>

@@ -1,5 +1,5 @@
 import React from "react";
-import { Reveal } from "@/components/store/v3/Reveal";
+import { Reveal } from "@/components/store/shared/Reveal";
 
 const STEPS = [
   { title: "Elegí", body: "Buscá en el menú lo que pinta hoy." },

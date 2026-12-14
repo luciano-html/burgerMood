@@ -17,8 +17,8 @@
 }
 
 /* Los componentes de la versión 3 que usa esta tienda piden su propio peso: acá es el de Barlow Condensed */
-.tienda .tienda-v3 .v3-display,
-.tienda .tienda-v3 .mood-name {
+.tienda .tienda-comun .tc-display,
+.tienda .tienda-comun .mood-name {
   font-weight: 800;
   letter-spacing: -0.01em;
 }

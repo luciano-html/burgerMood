@@ -4,16 +4,14 @@ import { OrderTrackingClient } from "@/components/store/OrderTrackingClient";
 import { StoreShell } from "@/components/store/StoreShell";
 import { StoreShellV2 } from "@/components/store/v2/StoreShellV2";
 import { TrackingV2 } from "@/components/store/v2/TrackingV2";
-import { StoreShellV3 } from "@/components/store/v3/StoreShellV3";
-import { TrackingV3 } from "@/components/store/v3/TrackingV3";
 import { DEMO_COOKIE, demoHome, parseDemoVersion, type DemoVersion } from "@/lib/demo-version";
 import { getAppState, getOrderByCode } from "@/lib/repository";
 import { matchesTrackingToken } from "@/lib/security";
 import { isTrackingExpired, shortTrackingKey } from "@/lib/site";
 
 function TrackingMessage({ version, title, body }: { version: DemoVersion; title: string; body: string }) {
-  const Shell = { v1: StoreShell, v2: StoreShellV2, v3: StoreShellV3 }[version];
-  const titleClass = { v1: "poster", v2: "v2-display", v3: "v3-display" }[version];
+  const Shell = { v1: StoreShell, v2: StoreShellV2 }[version];
+  const titleClass = { v1: "poster", v2: "v2-display" }[version];
   return (
     <Shell>
       <main className="flex min-h-screen flex-col items-center justify-center px-4 text-center">
@@ -57,7 +55,7 @@ export async function TrackingPageContent({ code, token }: { code: string; token
     );
   }
 
-  const Tracking = { v1: OrderTrackingClient, v2: TrackingV2, v3: TrackingV3 }[version];
+  const Tracking = { v1: OrderTrackingClient, v2: TrackingV2 }[version];
   return (
     <Tracking
       initialOrder={order}

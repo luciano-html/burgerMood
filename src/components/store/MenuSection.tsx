@@ -2,7 +2,7 @@ import React from "react";
 import { sectionId } from "@/components/store/CategoryNav";
 import type { MenuGroup } from "@/components/store/hooks/useStorefront";
 import { ProductCard } from "@/components/store/ProductCard";
-import { Reveal } from "@/components/store/v3/Reveal";
+import { Reveal } from "@/components/store/shared/Reveal";
 import type { Product } from "@/types/domain";
 
 interface MenuSectionProps {

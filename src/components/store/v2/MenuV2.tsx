@@ -8,7 +8,7 @@ import { shortDescription } from "@/components/store/ProductCard";
 import { StuckWatermark, useStuck } from "@/components/store/StuckWatermark";
 import { hasArt, ProductArt, ProductBadges } from "@/components/store/ProductVisuals";
 import { formatARS } from "@/lib/format";
-import { Reveal } from "@/components/store/v3/Reveal";
+import { Reveal } from "@/components/store/shared/Reveal";
 import type { Product } from "@/types/domain";
 
 /** Búsqueda sin distinguir mayúsculas ni tildes. */

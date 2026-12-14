@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { BurgerMoodEmblem, Wordmark } from "@/components/BurgerMoodEmblem";
 import { DeveloperCredit } from "@/components/DeveloperCredit";
-import { Reveal } from "@/components/store/v3/Reveal";
+import { Reveal } from "@/components/store/shared/Reveal";
 import { INSTAGRAM_USER } from "@/lib/brand";
 import { buildWhatsappUrl } from "@/lib/whatsapp";
 import type { StoreSettings } from "@/types/domain";

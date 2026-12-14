@@ -1,8 +1,8 @@
 /*
  * Modo oscuro de la tienda (las tres versiones y el seguimiento) e inclinaciones.
- * Solo cambia lo que cuelga de `.tienda`, `.tienda-v2` y `.tienda-v3`: el panel queda igual.
+ * Solo cambia lo que cuelga de `.tienda`, `.tienda-v2` y `.tienda-comun`: el panel queda igual.
  */
-html[data-theme="dark"] :is(.tienda, .tienda-v2, .tienda-v3) {
+html[data-theme="dark"] :is(.tienda, .tienda-v2, .tienda-comun) {
   --c-paper: 42 38 35;
   --c-surface: 53 48 43;
   --c-sunken: 66 59 52;
@@ -16,8 +16,8 @@ html[data-theme="dark"] :is(.tienda, .tienda-v2, .tienda-v3) {
   color: rgb(var(--c-ink));
   background-color: rgb(var(--c-paper));
 }
-html[data-theme="dark"]:has(.tienda, .tienda-v2, .tienda-v3),
-html[data-theme="dark"] body:has(.tienda, .tienda-v2, .tienda-v3) {
+html[data-theme="dark"]:has(.tienda, .tienda-v2, .tienda-comun),
+html[data-theme="dark"] body:has(.tienda, .tienda-v2, .tienda-comun) {
   background-color: #2a2623;
   color-scheme: dark;
 }
@@ -27,7 +27,7 @@ html[data-theme="dark"] body:has(.tienda, .tienda-v2, .tienda-v3) {
  * y todo lo que va sobre naranja o sobre un tinte claro (sobre el naranja va tinta, nunca blanco).
  */
 html[data-theme="dark"]
-  :is(.tienda, .tienda-v2, .tienda-v3)
+  :is(.tienda, .tienda-v2, .tienda-comun)
   :is(.on-ink, .tarjeta-foto, .bg-orange, .\!bg-orange, .hover\:bg-orange:hover, .mood-btn:not(:disabled), .bg-orange-tint, .bg-danger-tint, .bg-warn-tint, .bg-info-tint, .bg-done-tint, .bg-voided-tint, .mood-note, .mood-error) {
   --c-paper: 251 244 233;
   --c-surface: 255 252 246;
@@ -43,10 +43,10 @@ html[data-theme="dark"]
 html:where([data-theme="dark"]) body :where(.tarjeta-foto, .bg-orange, .bg-orange-tint, .bg-danger-tint, .bg-warn-tint, .bg-info-tint, .bg-done-tint, .bg-voided-tint) {
   color: rgb(var(--c-ink));
 }
-html[data-theme="dark"] :is(.tienda, .tienda-v2, .tienda-v3) .mood-field {
+html[data-theme="dark"] :is(.tienda, .tienda-v2, .tienda-comun) .mood-field {
   background-color: rgb(var(--c-surface));
 }
-html[data-theme="dark"] :is(.tienda, .tienda-v2, .tienda-v3) :focus-visible {
+html[data-theme="dark"] :is(.tienda, .tienda-v2, .tienda-comun) :focus-visible {
   outline-color: #ff5426;
 }
 

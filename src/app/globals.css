@@ -216,9 +216,6 @@ dialog.cb-dialog[open] {
 }
 
 /* Demos: el selector flotante (arriba a la izquierda) no tapa los logotipos ni las categorías fijas */
-body:has(.demo-switch) .tienda-v3 header h1 {
-  margin-left: 3.25rem;
-}
 body:has(.demo-switch) .tienda nav[aria-label="Categorías de la carta"] ul {
   padding-left: 4.25rem;
 }

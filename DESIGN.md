@@ -258,7 +258,7 @@ Do:
 - Do escribir los precios entre backticks en Markdown de agentes (`$ 2.000`).
 Map: src/app/tienda.css
 Map: src/app/tienda-v2.css
-Map: src/app/tienda-v3.css
+Map: src/app/tienda-comun.css
 Map: tailwind.config.ts
 Map: src/app/tema.css
 Full: .impeccable/design-full.md (read a section when you need its detail)

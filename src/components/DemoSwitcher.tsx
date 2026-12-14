@@ -3,16 +3,16 @@
 import React, { useRef } from "react";
 import Link from "next/link";
 import { Check, ChevronDown, LayoutGrid } from "lucide-react";
+import { PANEL_VERSIONS } from "@/components/panel/versions";
 import { demoHome, type DemoVersion } from "@/lib/demo-version";
 
 const VERSIONS: { id: DemoVersion; label: string }[] = [
   { id: "v1", label: "Portada gigante" },
   { id: "v2", label: "Menú con buscador" },
-  { id: "v3", label: "Con movimiento" },
 ];
 
 /**
- * Selector flotante para comparar las demos. Los encabezados le hacen lugar con
+ * Selector flotante para comparar las demos de la tienda y de los paneles. Los encabezados le hacen lugar con
  * `body:has(.demo-switch)` en `globals.css`. Se borra cuando quede una sola tienda.
  */
 export function DemoSwitcher({ current }: { current: DemoVersion }) {
@@ -53,6 +53,19 @@ export function DemoSwitcher({ current }: { current: DemoVersion }) {
               </Link>
             </li>
           ))}
+          <li className="mt-1 border-t border-line pt-1">
+            <p className="px-3 pb-0.5 pt-1 text-xs font-bold uppercase tracking-wide text-ink-muted">Paneles de gestión</p>
+            <ul>
+              {PANEL_VERSIONS.map((panel) => (
+                <li key={panel.id}>
+                  <Link href={`/panel/${panel.id}`} onClick={() => panelRef.current?.hidePopover()} className={item}>
+                    <span className="w-6 shrink-0">P{panel.id}</span>
+                    <span className="flex-1 font-medium">{panel.name}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </li>
           <li className="mt-1 border-t border-line pt-1">
             <Link href="/" className={item}>
               <LayoutGrid className="h-4 w-6 shrink-0" aria-hidden="true" />

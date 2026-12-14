@@ -14,7 +14,7 @@ import { doesProductIncludeFries, getCustomerChipLabel } from "@/lib/burger-modu
 import { formatARS } from "@/lib/format";
 import type { Product, StoreSettings } from "@/types/domain";
 
-interface ProductSheetV3Props {
+interface ProductSheetProps {
   product: Product | null;
   allProducts: Product[];
   settings: StoreSettings;
@@ -22,13 +22,13 @@ interface ProductSheetV3Props {
   onSubmit: (item: NewCartItem) => void;
 }
 
-export function ProductSheetV3({ product, allProducts, settings, onClose, onSubmit }: ProductSheetV3Props) {
+export function ProductSheet({ product, allProducts, settings, onClose, onSubmit }: ProductSheetProps) {
   const commentId = useId();
   const config = useProductConfigurator({ product, allProducts, settings, onAdd: onSubmit });
   const { variant, removable, removedIds, comboComponents, quantity } = config;
 
   return (
-    <Sheet open={Boolean(product)} onClose={onClose} title={product?.name ?? ""} closeLabel="Cerrar detalle" className="v3-modal">
+    <Sheet open={Boolean(product)} onClose={onClose} title={product?.name ?? ""} closeLabel="Cerrar detalle" className="tc-modal">
       {product && variant && (
         <form
           onSubmit={(event) => {
@@ -56,7 +56,7 @@ export function ProductSheetV3({ product, allProducts, settings, onClose, onSubm
 
               {comboComponents.length > 0 && (
                 <section>
-                  <h3 className="v3-display text-2xl">Qué trae</h3>
+                  <h3 className="tc-display text-2xl">Qué trae</h3>
                   <ul className="mt-1 divide-y divide-line">
                     {comboComponents.map((sub, index) => (
                       <li key={`${sub.productId}-${sub.variantId}-${index}`} className="py-2 text-sm">
@@ -73,14 +73,14 @@ export function ProductSheetV3({ product, allProducts, settings, onClose, onSubm
 
               {product.variants.length > 1 && (
                 <section>
-                  <h3 className="v3-display mb-2 text-2xl">Tamaño</h3>
+                  <h3 className="tc-display mb-2 text-2xl">Tamaño</h3>
                   <SizePicker variants={product.variants} value={variant.id} onChange={config.setVariantId} />
                 </section>
               )}
 
               {removable.length > 0 && (
                 <fieldset>
-                  <legend className="v3-display mb-2 text-2xl">Sacale lo que no quieras</legend>
+                  <legend className="tc-display mb-2 text-2xl">Sacale lo que no quieras</legend>
                   <div className="flex flex-wrap gap-2">
                     {removable.map((mod) => {
                       const removed = removedIds.includes(mod.id);

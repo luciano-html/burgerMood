@@ -282,7 +282,7 @@ Zona 1 $2.000 · Zona 2 $2.500 · Zona 3 $3.000 · Zona 4 $3.500 · Zona 5 $4.00
 - `/` es un menú de demos; `/v1` es la tienda con portada gigante y `/v2` la de carrito al costado (referencia `pedidos.capyburgers.com`, sin puntos ni cuentas). Mismos pedidos, carrito guardado y panel.
 - **Pendiente:** que el dueño elija; se pone la ganadora en la raíz y se borran la otra, el menú, el selector flotante (`DemoSwitcher`) y la cookie `cb_demo`. No publicar el menú a clientes reales más de lo necesario.
 
-- **Versión 3 (`/v3`):** estructura y animaciones de `kupeburgers.com`, sin club ni puntos. Mismos pedidos y panel.
+- **Versión 3 (`/v3`):** eliminada el 2026-12-14. Sus piezas que usan V1 y V2 (detalle, carrito, checkout y animaciones) quedaron en `src/components/store/shared/` y `src/app/tienda-comun.css`.
 
 ### Rediseño del panel, en prueba (2026-12-12)
 - `/panel` ofrece cinco diseños sobre el mismo backend; `/admin` sigue siendo el panel en uso. La lógica está en `src/components/admin/hooks/`, así las reglas se cambian una sola vez.

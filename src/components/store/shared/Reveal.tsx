@@ -38,7 +38,7 @@ export function Reveal({ children, className = "", delay = 0, as: Tag = "div" }:
   return (
     <Tag
       ref={ref}
-      className={`v3-reveal ${waiting ? "is-waiting" : ""} ${className}`}
+      className={`tc-reveal ${waiting ? "is-waiting" : ""} ${className}`}
       style={delay ? { transitionDelay: `${delay}ms` } : undefined}
     >
       {children}

@@ -15,16 +15,16 @@ import { MenuV2 } from "@/components/store/v2/MenuV2";
 import { MyDataDialog } from "@/components/store/v2/MyDataDialog";
 import { ProductSheetV2 } from "@/components/store/v2/ProductSheetV2";
 import { StoreShellV2 } from "@/components/store/v2/StoreShellV2";
-import { CartButton } from "@/components/store/v3/CartButton";
-import { CartDrawer } from "@/components/store/v3/CartDrawer";
-import { CheckoutV3 } from "@/components/store/v3/CheckoutV3";
-import "@/app/tienda-v3.css";
+import { CartButton } from "@/components/store/shared/CartButton";
+import { CartDrawer } from "@/components/store/shared/CartDrawer";
+import { CheckoutFlow } from "@/components/store/shared/Checkout";
+import "@/app/tienda-comun.css";
 import type { AppStateSnapshot, Product } from "@/types/domain";
 
 /** El carrito y el checkout son los de la versión 3, con sus movimientos y la letra de esta. */
 const CHECKOUT_FONTS = {
-  "--font-v3": "var(--font-v2)",
-  "--font-v3-display": "var(--font-v2-display)",
+  "--font-tc": "var(--font-v2)",
+  "--font-tc-display": "var(--font-v2-display)",
 } as React.CSSProperties;
 
 export function StorefrontV2({ initialState }: { initialState: AppStateSnapshot }) {
@@ -96,7 +96,7 @@ export function StorefrontV2({ initialState }: { initialState: AppStateSnapshot 
         {store.announcement}
       </p>
 
-      <div className="tienda-v3 contents" style={CHECKOUT_FONTS}>
+      <div className="tienda-comun contents" style={CHECKOUT_FONTS}>
         <CartButton count={cartCount} total={subtotal} onOpen={() => setCartOpen(true)} />
         <CartDrawer
           open={cartOpen}
@@ -116,7 +116,7 @@ export function StorefrontV2({ initialState }: { initialState: AppStateSnapshot 
             setCheckoutOpen(true);
           }}
         />
-        <CheckoutV3
+        <CheckoutFlow
           open={checkoutOpen}
           onClose={() => setCheckoutOpen(false)}
           cart={cart}

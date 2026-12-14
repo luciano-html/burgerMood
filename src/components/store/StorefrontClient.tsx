@@ -12,16 +12,16 @@ import { OrderLookupDialog } from "@/components/store/OrderLookupDialog";
 import { StoreFooter } from "@/components/store/StoreFooter";
 import { StoreShell } from "@/components/store/StoreShell";
 import { Ticker } from "@/components/store/Ticker";
-import { CartDrawer } from "@/components/store/v3/CartDrawer";
-import { CheckoutV3 } from "@/components/store/v3/CheckoutV3";
-import { ProductSheetV3 } from "@/components/store/v3/ProductSheetV3";
-import "@/app/tienda-v3.css";
+import { CartDrawer } from "@/components/store/shared/CartDrawer";
+import { CheckoutFlow } from "@/components/store/shared/Checkout";
+import { ProductSheet } from "@/components/store/shared/ProductSheet";
+import "@/app/tienda-comun.css";
 import type { AppStateSnapshot } from "@/types/domain";
 
 /** El detalle, el carrito y el checkout son los de la versión 3, con las letras de esta. */
-const V3_FONTS = {
-  "--font-v3": "var(--font-body)",
-  "--font-v3-display": "var(--font-poster)",
+const COMMON_FONTS = {
+  "--font-tc": "var(--font-body)",
+  "--font-tc-display": "var(--font-poster)",
 } as React.CSSProperties;
 
 export function StorefrontClient({ initialState }: { initialState: AppStateSnapshot }) {
@@ -98,8 +98,8 @@ export function StorefrontClient({ initialState }: { initialState: AppStateSnaps
 
       <CartBar count={cartCount} total={subtotal} onOpen={() => setCartOpen(true)} />
       <OrderLookupDialog open={lookupOpen} onClose={() => setLookupOpen(false)} />
-      <div className="tienda-v3 contents" style={V3_FONTS}>
-        <ProductSheetV3
+      <div className="tienda-comun contents" style={COMMON_FONTS}>
+        <ProductSheet
           product={detailProduct}
           allProducts={products}
           settings={settings}
@@ -120,7 +120,7 @@ export function StorefrontClient({ initialState }: { initialState: AppStateSnaps
             setCheckoutOpen(true);
           }}
         />
-        <CheckoutV3
+        <CheckoutFlow
           open={checkoutOpen}
           onClose={() => setCheckoutOpen(false)}
           cart={cart}
