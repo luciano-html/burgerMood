@@ -1,10 +1,10 @@
 import { ThemeToggle } from "@/components/store/ThemeToggle";
 import React from "react";
-import { Bebas_Neue, DM_Sans } from "next/font/google";
+import { Barlow_Condensed, DM_Sans } from "next/font/google";
 import "@/app/tienda.css";
 
-// Las mismas letras que la versión 3
-const poster = Bebas_Neue({ subsets: ["latin"], weight: "400", variable: "--font-poster" });
+// Las mismas letras que pedidos.capyburgers.com: Barlow Condensed en los títulos y DM Sans en el resto
+const poster = Barlow_Condensed({ subsets: ["latin"], weight: "800", variable: "--font-poster" });
 const body = DM_Sans({ subsets: ["latin"], variable: "--font-body" });
 
 /** Raíz de cada pantalla del cliente: trae la letra de cartel y los estilos propios de la tienda. */

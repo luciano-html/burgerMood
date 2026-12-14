@@ -11,15 +11,22 @@
 .tienda .mood-name {
   font-family: var(--font-poster), var(--font-body), sans-serif;
   font-stretch: normal;
-  font-weight: 400;
+  font-weight: 800;
   line-height: 0.95;
-  letter-spacing: 0.02em;
+  letter-spacing: -0.01em;
+}
+
+/* Los componentes de la versión 3 que usa esta tienda piden su propio peso: acá es el de Barlow Condensed */
+.tienda .tienda-v3 .v3-display,
+.tienda .tienda-v3 .mood-name {
+  font-weight: 800;
+  letter-spacing: -0.01em;
 }
 
 .tienda .poster {
   font-family: var(--font-poster), var(--font-body), sans-serif;
-  font-weight: 400;
-  letter-spacing: 0.02em;
+  font-weight: 800;
+  letter-spacing: -0.01em;
   text-transform: uppercase;
   text-wrap: balance;
 }
