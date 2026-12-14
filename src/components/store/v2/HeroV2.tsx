@@ -64,7 +64,7 @@ export function HeroV2({ product, rawSettings, isOpen, allWithFries }: HeroV2Pro
         </div>
       </section>
 
-      <ul className="grid grid-cols-2 gap-3 border-b border-line py-4 text-sm sm:flex sm:justify-center sm:gap-10">
+      <ul className="grid grid-cols-2 gap-3 py-4 text-sm sm:flex sm:justify-center sm:gap-10">
         <li className="flex items-center gap-2">
           <ShoppingBag className="h-5 w-5 shrink-0 text-orange-deep" />
           <span>

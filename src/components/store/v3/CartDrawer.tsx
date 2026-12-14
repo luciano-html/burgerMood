@@ -1,12 +1,11 @@
 "use client";
 
-import React, { useCallback, useState } from "react";
+import React from "react";
 import { Trash2 } from "lucide-react";
 import { Sheet } from "@/components/shared/Sheet";
 import { Stepper } from "@/components/shared/Stepper";
 import { cartUnitPrice, type CartItem } from "@/components/store/cart";
 import { hasArt, ProductArt } from "@/components/store/ProductVisuals";
-import { UndoBanner } from "@/components/UndoBanner";
 import { mergeRemovedIntoComment } from "@/lib/burger-modules";
 import { formatARS } from "@/lib/format";
 import type { Product } from "@/types/domain";
@@ -20,31 +19,19 @@ interface CartDrawerProps {
   isOpen: boolean;
   onQty: (key: string, delta: number) => void;
   onRemove: (key: string) => void;
-  onRestore: (item: CartItem, index: number) => void;
   onContinue: () => void;
   /** Si se pasa, cada línea se puede volver a armar. */
   onEdit?: (item: CartItem) => void;
 }
 
 export function CartDrawer(props: CartDrawerProps) {
-  const { open, onClose, cart, subtotal, allProducts, isOpen, onQty, onRemove, onRestore, onContinue, onEdit } = props;
-  const [removed, setRemoved] = useState<{ item: CartItem; index: number } | null>(null);
-  const dismiss = useCallback(() => setRemoved(null), []);
-
+  const { open, onClose, cart, subtotal, allProducts, isOpen, onQty, onRemove, onContinue, onEdit } = props;
   return (
     <Sheet open={open} onClose={onClose} title="Tu pedido" closeLabel="Cerrar pedido" className="v3-drawer">
       <div className="min-h-0 flex-1 space-y-3 overflow-y-auto p-4">
-        <UndoBanner
-          message={removed ? `Quitaste ${removed.item.product.name}.` : null}
-          onUndo={() => {
-            if (removed) onRestore(removed.item, removed.index);
-            setRemoved(null);
-          }}
-          onDismiss={dismiss}
-        />
         {cart.length === 0 && <p className="py-8 text-center text-ink-soft">Todavía no agregaste nada.</p>}
         <ul className="divide-y divide-line">
-          {cart.map((item, index) => {
+          {cart.map((item) => {
             const note = mergeRemovedIntoComment(item.removedIngredients, item.comment);
             return (
               <li key={item.key} className="flex gap-3 py-3">
@@ -81,10 +68,7 @@ export function CartDrawer(props: CartDrawerProps) {
                     />
                     <button
                       type="button"
-                      onClick={() => {
-                        setRemoved({ item, index });
-                        onRemove(item.key);
-                      }}
+                      onClick={() => onRemove(item.key)}
                       aria-label={`Quitar ${item.product.name} del pedido`}
                       className="mood-icon-btn !border-transparent !text-danger"
                     >

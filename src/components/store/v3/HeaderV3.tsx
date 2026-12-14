@@ -81,10 +81,13 @@ export function HeaderV3({ marquee, onOrder, onLookup }: HeaderV3Props) {
           </div>
         </div>
       </header>
-      <div aria-hidden="true" className="overflow-hidden bg-orange py-2.5">
-        <div className="v3-marquee">
-          {half}
-          {half}
+      {/* El recorte evita que la cinta inclinada ensanche la página en el celular */}
+      <div className="relative z-10 overflow-x-clip">
+        <div aria-hidden="true" className="-my-1 rotate-1 scale-x-105 overflow-hidden bg-orange py-2.5">
+          <div className="v3-marquee">
+            {half}
+            {half}
+          </div>
         </div>
       </div>
 

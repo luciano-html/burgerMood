@@ -16,7 +16,7 @@ interface HeroProps {
 
 export function Hero({ product, rawSettings, isOpen, onLookup }: HeroProps) {
   return (
-    <header className="mx-auto max-w-[1120px] px-4 pb-14 md:pb-20">
+    <header className="mx-auto max-w-[1120px] px-4 pb-20 md:pb-24">
       <div className="flex items-center justify-between gap-2 py-2.5">
         <h1>
           <Wordmark className="text-xl text-orange-deep sm:text-2xl" />
@@ -47,7 +47,7 @@ export function Hero({ product, rawSettings, isOpen, onLookup }: HeroProps) {
       )}
 
       <div className="grid gap-x-8 pt-3 md:min-h-[520px] md:grid-cols-2 md:grid-rows-[1fr,auto,auto,1fr] md:pt-0">
-        <p className="poster text-[clamp(3.25rem,17vw,6rem)] leading-[0.9] md:row-start-2 md:self-end">
+        <p className="poster text-[clamp(4rem,17vw,7.5rem)] leading-[0.88] md:row-start-2 md:self-end">
           Pedí tu
           <br />
           mood.
@@ -66,7 +66,17 @@ export function Hero({ product, rawSettings, isOpen, onLookup }: HeroProps) {
         </div>
 
         <div className="md:row-start-3 md:mt-8">
-          <a href="#carta" className="mood-btn min-h-14 w-full text-lg sm:w-auto sm:px-8">
+          <a
+            href="#carta"
+            onClick={(event) => {
+              // Lleva a la primera sección con el filtro pegado arriba, igual que tocar su píldora
+              const first = document.querySelector<HTMLElement>('#carta [id^="seccion-"]');
+              if (!first) return;
+              event.preventDefault();
+              first.scrollIntoView({ behavior: "smooth", block: "start" });
+            }}
+            className="mood-btn min-h-14 w-full text-lg sm:w-auto sm:px-8"
+          >
             Elegí tu burger
             <ArrowDown className="h-5 w-5" />
           </a>

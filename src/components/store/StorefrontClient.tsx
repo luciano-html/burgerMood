@@ -4,16 +4,25 @@ import React, { useState } from "react";
 import { ReportProblemDialog } from "@/components/ReportProblemDialog";
 import { CartBar } from "@/components/store/CartBar";
 import { CategoryNav } from "@/components/store/CategoryNav";
-import { CheckoutDialog } from "@/components/store/CheckoutDialog";
 import { Hero } from "@/components/store/Hero";
+import { useCheckout } from "@/components/store/hooks/useCheckout";
 import { useStorefront } from "@/components/store/hooks/useStorefront";
 import { MenuSection } from "@/components/store/MenuSection";
 import { OrderLookupDialog } from "@/components/store/OrderLookupDialog";
-import { ProductDialog } from "@/components/store/ProductDialog";
 import { StoreFooter } from "@/components/store/StoreFooter";
 import { StoreShell } from "@/components/store/StoreShell";
 import { Ticker } from "@/components/store/Ticker";
+import { CartDrawer } from "@/components/store/v3/CartDrawer";
+import { CheckoutV3 } from "@/components/store/v3/CheckoutV3";
+import { ProductSheetV3 } from "@/components/store/v3/ProductSheetV3";
+import "@/app/tienda-v3.css";
 import type { AppStateSnapshot } from "@/types/domain";
+
+/** El detalle, el carrito y el checkout son los de la versión 3, con las letras de esta. */
+const V3_FONTS = {
+  "--font-v3": "var(--font-body)",
+  "--font-v3-display": "var(--font-poster)",
+} as React.CSSProperties;
 
 export function StorefrontClient({ initialState }: { initialState: AppStateSnapshot }) {
   const {
@@ -29,13 +38,21 @@ export function StorefrontClient({ initialState }: { initialState: AppStateSnaps
     addToCart,
     updateQty,
     removeItem,
-    restoreItem,
     completeOrder,
   } = useStorefront(initialState, "v1");
   const [detailId, setDetailId] = useState<string | null>(null);
+  const [cartOpen, setCartOpen] = useState(false);
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [lookupOpen, setLookupOpen] = useState(false);
   const [reportOpen, setReportOpen] = useState(false);
+  const checkout = useCheckout({
+    cart,
+    settings,
+    onOrderCreated: (order) => {
+      setCheckoutOpen(false);
+      completeOrder(order);
+    },
+  });
 
   const tickerNames = groups
     .filter((g) => g.id === "premium" || g.id === "titulares")
@@ -52,9 +69,9 @@ export function StorefrontClient({ initialState }: { initialState: AppStateSnaps
       />
       <Ticker names={tickerNames} />
 
-      <main id="carta" className="on-ink bg-night pb-12 pt-10 md:pt-16">
+      <main id="carta" className="carta on-ink bg-carta pb-12 pt-10 dark:bg-night md:pt-16">
         {groups.length === 0 ? (
-          <p className="px-4 py-16 text-center text-surface">Todavía no hay productos en la carta.</p>
+          <p className="px-4 py-16 text-center text-ink dark:text-surface">Todavía no hay productos en la carta.</p>
         ) : (
           <>
             <CategoryNav groups={groups} />
@@ -79,29 +96,38 @@ export function StorefrontClient({ initialState }: { initialState: AppStateSnaps
         {announcement}
       </p>
 
-      <CartBar count={cartCount} total={subtotal} onOpen={() => setCheckoutOpen(true)} />
+      <CartBar count={cartCount} total={subtotal} onOpen={() => setCartOpen(true)} />
       <OrderLookupDialog open={lookupOpen} onClose={() => setLookupOpen(false)} />
-      <ProductDialog
-        product={detailProduct}
-        allProducts={products}
-        settings={settings}
-        onClose={() => setDetailId(null)}
-        onAddToCart={addToCart}
-      />
-      <CheckoutDialog
-        open={checkoutOpen}
-        onClose={() => setCheckoutOpen(false)}
-        cart={cart}
-        allProducts={products}
-        onUpdateQty={updateQty}
-        onRemoveItem={removeItem}
-        onRestoreItem={restoreItem}
-        settings={settings}
-        onOrderCreated={(order) => {
-          setCheckoutOpen(false);
-          completeOrder(order);
-        }}
-      />
+      <div className="tienda-v3 contents" style={V3_FONTS}>
+        <ProductSheetV3
+          product={detailProduct}
+          allProducts={products}
+          settings={settings}
+          onClose={() => setDetailId(null)}
+          onSubmit={addToCart}
+        />
+        <CartDrawer
+          open={cartOpen}
+          onClose={() => setCartOpen(false)}
+          cart={cart}
+          subtotal={subtotal}
+          allProducts={products}
+          isOpen={settings.is_open}
+          onQty={updateQty}
+          onRemove={removeItem}
+          onContinue={() => {
+            setCartOpen(false);
+            setCheckoutOpen(true);
+          }}
+        />
+        <CheckoutV3
+          open={checkoutOpen}
+          onClose={() => setCheckoutOpen(false)}
+          cart={cart}
+          checkout={checkout}
+          settings={settings}
+        />
+      </div>
       <ReportProblemDialog
         open={reportOpen}
         onClose={() => setReportOpen(false)}

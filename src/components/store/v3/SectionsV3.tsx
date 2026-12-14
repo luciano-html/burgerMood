@@ -13,45 +13,48 @@ import type { Product, StoreSettings } from "@/types/domain";
 
 export function HeroV3({ product, rawSettings, isOpen }: { product?: Product; rawSettings: StoreSettings; isOpen: boolean }) {
   return (
-    <section className="relative overflow-hidden bg-sunken">
-      <p aria-hidden="true" className="v3-display pointer-events-none absolute -bottom-4 left-0 whitespace-nowrap text-[clamp(7rem,18vw,14rem)] text-ink/[0.05]">
-        Burger Mood
-      </p>
-      <div className="relative mx-auto grid max-w-[1120px] items-center gap-4 px-4 py-8 md:min-h-[520px] md:grid-cols-2">
-        <div>
-          {!isOpen && (
-            <p role="status" className="mb-4 rounded-lg bg-ink px-3 py-2 text-sm font-bold text-surface">
-              Ahora estamos cerrados. {rawSettings.closed_message || rawSettings.schedule_label}
+    // El fondo que asoma bajo el corte es el de la carta
+    <div className="bg-carta dark:bg-paper">
+      <section className="portada-diagonal relative overflow-hidden bg-paper pb-8 dark:bg-sunken">
+        <p aria-hidden="true" className="v3-display pointer-events-none absolute bottom-6 left-0 whitespace-nowrap text-[clamp(7rem,18vw,14rem)] text-ink/[0.05]">
+          Burger Mood
+        </p>
+        <div className="relative mx-auto grid max-w-[1120px] items-center gap-4 px-4 py-8 md:min-h-[520px] md:grid-cols-2">
+          <div>
+            {!isOpen && (
+              <p role="status" className="mb-4 rounded-lg bg-ink px-3 py-2 text-sm font-bold text-surface">
+                Ahora estamos cerrados. {rawSettings.closed_message || rawSettings.schedule_label}
+              </p>
+            )}
+            <p className="v3-display v3-up text-[clamp(4rem,17vw,7.5rem)] !leading-[0.88]">
+              Dale al
+              <br />
+              <span className="text-orange-deep">mood.</span>
             </p>
-          )}
-          <p className="v3-display v3-up text-[clamp(4rem,17vw,7.5rem)] !leading-[0.88]">
-            Dale al
-            <br />
-            <span className="text-orange-deep">mood.</span>
-          </p>
-          <p className="v3-up v3-up-1 mt-4 max-w-sm text-sm text-ink-soft sm:text-base">
-            Hamburguesas con papas. Armala como quieras y mandá el pedido por WhatsApp.
-          </p>
-          <div className="v3-up v3-up-2 mt-6 flex flex-wrap gap-2">
-            <a href="#carta" className="mood-btn uppercase">
-              Ver la carta
-            </a>
+            <p className="v3-up v3-up-1 mt-4 max-w-sm text-sm text-ink-soft sm:text-base">
+              Hamburguesas con papas. Armala como quieras y mandá el pedido por WhatsApp.
+            </p>
+            <div className="v3-up v3-up-2 mt-6 flex flex-wrap gap-2">
+              <a href="#carta" className="mood-btn uppercase">
+                Ver la carta
+              </a>
+            </div>
+          </div>
+          <div className="relative flex items-center justify-center">
+            <span aria-hidden="true" className="v3-glow absolute aspect-square w-[95%] max-w-[560px] rounded-full" />
+            {product && (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={product.image_url}
+                alt={`Hamburguesa ${product.name}`}
+                fetchPriority="high"
+                className="v3-hero-img relative h-[min(340px,40vh)] w-full object-contain md:h-[440px]"
+              />
+            )}
           </div>
         </div>
-        <div className="relative flex items-center justify-center">
-          <span aria-hidden="true" className="v3-glow absolute aspect-square w-[95%] max-w-[560px] rounded-full" />
-          {product && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={product.image_url}
-              alt={`Hamburguesa ${product.name}`}
-              fetchPriority="high"
-              className="v3-hero-img relative h-[min(340px,40vh)] w-full object-contain md:h-[440px]"
-            />
-          )}
-        </div>
-      </div>
-    </section>
+      </section>
+    </div>
   );
 }
 

@@ -16,18 +16,18 @@ export function MenuSection({ group, number, allProducts, onOpen }: MenuSectionP
   const count = group.products.length;
   return (
     <section id={id} aria-labelledby={`${id}-titulo`} className="scroll-mt-16 pt-10">
-      <div className="flex items-end justify-between gap-3 border-b-2 border-surface pb-2">
-        <h2 id={`${id}-titulo`} className="poster flex items-center gap-3 text-[2rem] leading-none text-surface">
+      <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1 border-b-2 border-ink pb-2 dark:border-surface">
+        <h2 id={`${id}-titulo`} className="poster flex items-center gap-3 text-[2.5rem] leading-none text-ink dark:text-surface">
           <span aria-hidden="true" className="rounded-lg bg-orange px-2 py-1 text-base tabular-nums text-ink">
             {String(number).padStart(2, "0")}
           </span>
           {group.title}
         </h2>
-        <p className="shrink-0 text-xs font-bold tabular-nums text-night-soft">
+        <p className="shrink-0 text-xs font-bold tabular-nums text-ink-muted dark:text-night-soft">
           {count} {count === 1 ? "opción" : "opciones"}
         </p>
       </div>
-      {group.note && <p className="mt-2 text-sm text-night-soft">{group.note}</p>}
+      {group.note && <p className="mt-2 text-sm text-ink-soft dark:text-night-soft">{group.note}</p>}
       <ul
         className={`mt-4 grid gap-3 ${
           group.compact ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5" : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"

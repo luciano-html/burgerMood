@@ -4,6 +4,7 @@
  */
 .tienda {
   background-color: #fbf4e9;
+  font-family: var(--font-body), system-ui, sans-serif;
 }
 
 /* Los nombres y títulos pasan de la serif a la letra de cartel */
@@ -11,13 +12,14 @@
   font-family: var(--font-poster), var(--font-body), sans-serif;
   font-stretch: normal;
   font-weight: 400;
-  line-height: 1.02;
-  letter-spacing: 0.005em;
+  line-height: 0.95;
+  letter-spacing: 0.02em;
 }
 
 .tienda .poster {
   font-family: var(--font-poster), var(--font-body), sans-serif;
   font-weight: 400;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
   text-wrap: balance;
 }
@@ -25,7 +27,7 @@
 /* Cinta inclinada con los nombres de la carta */
 .tienda .cinta,
 .tienda .cinta-giro {
-  transform: rotate(-2.5deg) scale(1.04);
+  transform: rotate(2.5deg) scale(1.04);
 }
 .tienda .cinta-pista {
   display: flex;

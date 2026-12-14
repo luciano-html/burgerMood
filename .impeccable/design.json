@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-08T03:25:44.477Z",
+  "generatedAt": "2026-12-14T00:52:31.000Z",
   "title": "Design System: Burger Mood",
   "extensions": {
     "colorMeta": {
@@ -93,6 +93,501 @@
           "#dfadb1",
           "#f6e8e9"
         ]
+      },
+      "surface": {
+        "role": "neutral",
+        "displayName": "surface",
+        "canonical": "#fffcf6",
+        "tonalRamp": [
+          "#403f3e",
+          "#73716f",
+          "#a6a4a0",
+          "#d9d6d1",
+          "#fffcf6",
+          "#fffdf9",
+          "#fffefc",
+          "#fffffe"
+        ]
+      },
+      "sunken": {
+        "role": "neutral",
+        "displayName": "sunken",
+        "canonical": "#f3e9da",
+        "tonalRamp": [
+          "#3d3a36",
+          "#6d6962",
+          "#9e978e",
+          "#cfc6b9",
+          "#f3e9da",
+          "#f7f1e7",
+          "#fbf7f2",
+          "#fefdfb"
+        ]
+      },
+      "line": {
+        "role": "neutral",
+        "displayName": "line",
+        "canonical": "#e2d4c0",
+        "tonalRamp": [
+          "#383530",
+          "#665f56",
+          "#938a7d",
+          "#c0b4a3",
+          "#e2d4c0",
+          "#ece3d6",
+          "#f5f0e9",
+          "#fcfbf9"
+        ]
+      },
+      "line-strong": {
+        "role": "neutral",
+        "displayName": "line-strong",
+        "canonical": "#8c7b68",
+        "tonalRamp": [
+          "#231f1a",
+          "#3f372f",
+          "#5b5044",
+          "#776958",
+          "#8c7b68",
+          "#b4a99d",
+          "#d7d1ca",
+          "#f4f2f0"
+        ]
+      },
+      "ink-soft": {
+        "role": "neutral",
+        "displayName": "ink-soft",
+        "canonical": "#4f433a",
+        "tonalRamp": [
+          "#14110e",
+          "#241e1a",
+          "#332c26",
+          "#433931",
+          "#4f433a",
+          "#8d857f",
+          "#c1bdba",
+          "#edeceb"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "ink-muted",
+        "canonical": "#6b5d50",
+        "tonalRamp": [
+          "#1b1714",
+          "#302a24",
+          "#463c34",
+          "#5b4f44",
+          "#6b5d50",
+          "#9f968d",
+          "#cbc6c2",
+          "#f0efee"
+        ]
+      },
+      "orange-hover": {
+        "role": "primary",
+        "displayName": "orange-hover",
+        "canonical": "#ff6e45",
+        "tonalRamp": [
+          "#401c11",
+          "#73311f",
+          "#a6482d",
+          "#d95e3b",
+          "#ff6e45",
+          "#ffa186",
+          "#ffccbe",
+          "#fff0ec"
+        ]
+      },
+      "orange-deep-hover": {
+        "role": "primary",
+        "displayName": "orange-deep-hover",
+        "canonical": "#9a2f0c",
+        "tonalRamp": [
+          "#260c03",
+          "#451505",
+          "#641f08",
+          "#83280a",
+          "#9a2f0c",
+          "#bd7861",
+          "#dcb6aa",
+          "#f5eae7"
+        ]
+      },
+      "orange-tint": {
+        "role": "primary",
+        "displayName": "orange-tint",
+        "canonical": "#ffe6dc",
+        "tonalRamp": [
+          "#403a37",
+          "#736763",
+          "#a6968f",
+          "#d9c4bb",
+          "#ffe6dc",
+          "#ffefe8",
+          "#fff6f3",
+          "#fffcfc"
+        ]
+      },
+      "white": {
+        "role": "neutral",
+        "displayName": "white",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#404040",
+          "#737373",
+          "#a6a6a6",
+          "#d9d9d9",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff"
+        ]
+      },
+      "veggie-tint": {
+        "role": "semantic",
+        "displayName": "veggie-tint",
+        "canonical": "#e3f1df",
+        "tonalRamp": [
+          "#393c38",
+          "#666c64",
+          "#949d91",
+          "#c1cdbe",
+          "#e3f1df",
+          "#edf6ea",
+          "#f5faf4",
+          "#fcfefc"
+        ]
+      },
+      "danger-tint": {
+        "role": "semantic",
+        "displayName": "danger-tint",
+        "canonical": "#fce4e4",
+        "tonalRamp": [
+          "#3f3939",
+          "#716767",
+          "#a49494",
+          "#d6c2c2",
+          "#fce4e4",
+          "#fdeded",
+          "#fef6f6",
+          "#fffcfc"
+        ]
+      },
+      "warn": {
+        "role": "semantic",
+        "displayName": "warn",
+        "canonical": "#6e4b00",
+        "tonalRamp": [
+          "#1c1300",
+          "#312200",
+          "#483100",
+          "#5e4000",
+          "#6e4b00",
+          "#a18a59",
+          "#ccc0a6",
+          "#f0ede6"
+        ]
+      },
+      "warn-tint": {
+        "role": "semantic",
+        "displayName": "warn-tint",
+        "canonical": "#ffedbf",
+        "tonalRamp": [
+          "#403b30",
+          "#736b56",
+          "#a69a7c",
+          "#d9c9a2",
+          "#ffedbf",
+          "#fff3d5",
+          "#fff9e9",
+          "#fffdf9"
+        ]
+      },
+      "amber": {
+        "role": "semantic",
+        "displayName": "amber",
+        "canonical": "#ffc23d",
+        "tonalRamp": [
+          "#40300f",
+          "#73571b",
+          "#a67e28",
+          "#d9a534",
+          "#ffc23d",
+          "#ffd781",
+          "#ffeabb",
+          "#fff9ec"
+        ]
+      },
+      "blue": {
+        "role": "semantic",
+        "displayName": "blue",
+        "canonical": "#1f4c8f",
+        "tonalRamp": [
+          "#081324",
+          "#0e2240",
+          "#14315d",
+          "#1a417a",
+          "#1f4c8f",
+          "#6d8bb6",
+          "#b1c0d8",
+          "#e9edf4"
+        ]
+      },
+      "blue-tint": {
+        "role": "semantic",
+        "displayName": "blue-tint",
+        "canonical": "#e2ecfa",
+        "tonalRamp": [
+          "#383b3e",
+          "#666a70",
+          "#9399a2",
+          "#c0c9d4",
+          "#e2ecfa",
+          "#ecf3fc",
+          "#f5f8fd",
+          "#fcfdfe"
+        ]
+      },
+      "indigo": {
+        "role": "semantic",
+        "displayName": "indigo",
+        "canonical": "#45368f",
+        "tonalRamp": [
+          "#110e24",
+          "#1f1840",
+          "#2d235d",
+          "#3b2e7a",
+          "#45368f",
+          "#867cb6",
+          "#beb9d8",
+          "#ecebf4"
+        ]
+      },
+      "indigo-tint": {
+        "role": "semantic",
+        "displayName": "indigo-tint",
+        "canonical": "#ebe7f8",
+        "tonalRamp": [
+          "#3b3a3e",
+          "#6a6870",
+          "#9996a1",
+          "#c8c4d3",
+          "#ebe7f8",
+          "#f2effa",
+          "#f8f7fd",
+          "#fdfdfe"
+        ]
+      },
+      "void": {
+        "role": "semantic",
+        "displayName": "void",
+        "canonical": "#5e544b",
+        "tonalRamp": [
+          "#181513",
+          "#2a2622",
+          "#3d3731",
+          "#504740",
+          "#5e544b",
+          "#96908a",
+          "#c7c3c0",
+          "#efeeed"
+        ]
+      },
+      "void-tint": {
+        "role": "semantic",
+        "displayName": "void-tint",
+        "canonical": "#ede6dc",
+        "tonalRamp": [
+          "#3b3a37",
+          "#6b6763",
+          "#9a968f",
+          "#c9c4bb",
+          "#ede6dc",
+          "#f3efe8",
+          "#f9f6f3",
+          "#fdfcfc"
+        ]
+      },
+      "night": {
+        "role": "neutral",
+        "displayName": "night",
+        "canonical": "#1d1d1b",
+        "tonalRamp": [
+          "#070707",
+          "#0d0d0c",
+          "#131312",
+          "#191917",
+          "#1d1d1b",
+          "#6c6c6b",
+          "#b0b0af",
+          "#e8e8e8"
+        ]
+      },
+      "night-deep": {
+        "role": "neutral",
+        "displayName": "night-deep",
+        "canonical": "#151412",
+        "tonalRamp": [
+          "#050504",
+          "#090908",
+          "#0e0d0c",
+          "#12110f",
+          "#151412",
+          "#676665",
+          "#adadac",
+          "#e8e8e7"
+        ]
+      },
+      "night-raised": {
+        "role": "neutral",
+        "displayName": "night-raised",
+        "canonical": "#292623",
+        "tonalRamp": [
+          "#0a0a09",
+          "#121110",
+          "#1b1917",
+          "#23201e",
+          "#292623",
+          "#747270",
+          "#b4b3b2",
+          "#eae9e9"
+        ]
+      },
+      "night-line": {
+        "role": "neutral",
+        "displayName": "night-line",
+        "canonical": "#453f39",
+        "tonalRamp": [
+          "#11100e",
+          "#1f1c1a",
+          "#2d2925",
+          "#3b3630",
+          "#453f39",
+          "#86827e",
+          "#bebcba",
+          "#ececeb"
+        ]
+      },
+      "night-soft": {
+        "role": "neutral",
+        "displayName": "night-soft",
+        "canonical": "#d3c8ba",
+        "tonalRamp": [
+          "#35322e",
+          "#5f5a54",
+          "#898279",
+          "#b3aa9e",
+          "#d3c8ba",
+          "#e2dbd2",
+          "#f0ece7",
+          "#fbfaf8"
+        ]
+      },
+      "plum": {
+        "role": "semantic",
+        "displayName": "plum",
+        "canonical": "#7a2466",
+        "tonalRamp": [
+          "#1e091a",
+          "#37102e",
+          "#4f1742",
+          "#681f57",
+          "#7a2466",
+          "#a9719c",
+          "#d0b2c9",
+          "#f2e9f0"
+        ]
+      },
+      "plum-tint": {
+        "role": "semantic",
+        "displayName": "plum-tint",
+        "canonical": "#f7e3f1",
+        "tonalRamp": [
+          "#3e393c",
+          "#6f666c",
+          "#a1949d",
+          "#d2c1cd",
+          "#f7e3f1",
+          "#faedf6",
+          "#fcf5fa",
+          "#fefcfe"
+        ]
+      },
+      "petrol": {
+        "role": "semantic",
+        "displayName": "petrol",
+        "canonical": "#0b5563",
+        "tonalRamp": [
+          "#031519",
+          "#05262d",
+          "#073740",
+          "#094854",
+          "#0b5563",
+          "#60909a",
+          "#aac4c8",
+          "#e7eeef"
+        ]
+      },
+      "petrol-tint": {
+        "role": "semantic",
+        "displayName": "petrol-tint",
+        "canonical": "#dceff2",
+        "tonalRamp": [
+          "#373c3c",
+          "#636c6d",
+          "#8f9b9d",
+          "#bbcbce",
+          "#dceff2",
+          "#e8f5f7",
+          "#f3f9fa",
+          "#fcfdfe"
+        ]
+      },
+      "ticket-paper": {
+        "role": "neutral",
+        "displayName": "ticket-paper",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#404040",
+          "#737373",
+          "#a6a6a6",
+          "#d9d9d9",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff",
+          "#ffffff"
+        ]
+      },
+      "ticket-ink": {
+        "role": "neutral",
+        "displayName": "ticket-ink",
+        "canonical": "#000000",
+        "tonalRamp": [
+          "#000000",
+          "#000000",
+          "#000000",
+          "#000000",
+          "#000000",
+          "#595959",
+          "#a6a6a6",
+          "#e6e6e6"
+        ]
+      },
+      "carta": {
+        "role": "neutral",
+        "displayName": "Fondo de carta",
+        "canonical": "#efe0c8",
+        "tonalRamp": [
+          "#3c3832",
+          "#6c655a",
+          "#9b9282",
+          "#cbbeaa",
+          "#efe0c8",
+          "#f5ebdb",
+          "#f9f4ec",
+          "#fdfcf9"
+        ]
       }
     },
     "typographyMeta": {
@@ -115,6 +610,18 @@
       "mono": {
         "displayName": "JetBrains Mono",
         "purpose": "Códigos, alias y ticket 80 mm"
+      },
+      "v3-display": {
+        "displayName": "Bebas Neue",
+        "purpose": "Portada y títulos de la versión 3"
+      },
+      "v2-display": {
+        "displayName": "Sofia Sans Extra Condensed",
+        "purpose": "Títulos de la versión 2"
+      },
+      "poster-hero": {
+        "displayName": "Bebas Neue",
+        "purpose": "Portada, nombres y secciones de la versión 1"
       }
     },
     "shadows": [
@@ -154,6 +661,11 @@
         "name": "carrito",
         "value": "320ms",
         "purpose": "Barra de carrito"
+      },
+      {
+        "name": "modo",
+        "value": "550ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "El modo claro u oscuro se abre en círculo desde el botón"
       }
     ],
     "breakpoints": [
@@ -255,16 +767,30 @@
       "description": "Mesa o pedido con estado y próximo paso.",
       "html": "<div class=\"ds-status\"><span>Pidió cuenta</span><strong>Mesa 4 · $ 58.000</strong></div>",
       "css": ".ds-status{font-family:'Archivo',system-ui,sans-serif;display:grid;gap:8px;padding:12px;border:2px solid #1d1d1b;border-radius:12px;background:#fffcf6;color:#1d1d1b}.ds-status span{justify-self:start;font-size:12px;font-weight:700;padding:4px 10px;border-radius:9999px;background:#ffc23d}"
+    },
+    {
+      "name": "Card de la carta (tienda)",
+      "kind": "card",
+      "refersTo": "card-product",
+      "description": "Producto de la carta: tarjeta blanca con ficha de foto crema, sin inclinación. En modo oscuro va sobre el bloque negro.",
+      "html": "<article class=\"ds-dish\"><div class=\"ds-dish-foto\"></div><h4>Persa</h4><p>Medallón, cheddar, panceta y barbacoa.</p><strong>$ 17.000</strong></article>",
+      "css": ".ds-dish{font-family:'Archivo',system-ui,sans-serif;background:#fff;color:#1d1d1b;border:1px solid #e2d4c0;border-radius:16px;overflow:hidden;width:240px}.ds-dish-foto{aspect-ratio:4/3;background:#fffcf6}.ds-dish h4,.ds-dish p,.ds-dish strong{display:block;margin:0;padding:4px 12px}.ds-dish p{font-size:14px;color:#4f433a}.ds-dish strong{padding-bottom:12px;font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Botón de modo",
+      "kind": "button",
+      "description": "Flotante, abajo a la izquierda: modo claro u oscuro en la tienda.",
+      "html": "<button class=\"ds-tema\" aria-label=\"Cambiar entre modo claro y oscuro\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\"><path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\"/></svg></button>",
+      "css": ".ds-tema{display:flex;align-items:center;justify-content:center;width:48px;height:48px;border-radius:9999px;border:1px solid #8c7b68;background:#fffcf6;color:#1d1d1b;box-shadow:0 8px 24px -8px rgba(61,35,15,0.35);cursor:pointer}.ds-tema:active{transform:scale(0.92)}.ds-tema:focus-visible{outline:3px solid #1d1d1b;outline-offset:2px}"
     }
   ],
   "narrative": {
-    "northStar": "El mantel de la casa",
-    "overview": "La app es la carta que el cliente ya tiene en la mano en el local: papel crema, el naranja del logo, nombres en mayúsculas gordas, los títulos en naranja cocido y la guarda de rombos del mantel. El logo es tinta sobre naranja, y esa pareja manda en toda acción importante.\n\nHay una sola paleta y dos superficies:\n\n- **Tienda** (`/`, `/p/…`, `/privacidad`): mobile-first, marca expresiva. Fotos recortadas apoyadas sobre el papel, nombres grandes, rombos y Línea Premium.\n- **Panel** (`/admin`): mismo papel y tinta, sin adornos. Denso, legible de un vistazo, con el color reservado para estados y para el próximo paso.",
+    "northStar": "El cartel de la hamburguesería",
+    "overview": "**Creative North Star de la tienda: \"El cartel de la hamburguesería\".** La comida se ve primero: portada crema con una burger recortada gigante, cinta naranja en movimiento, carta clara con tarjetas blancas y fichas de foto crema (negra solo en modo oscuro) y letra gorda de cartel en mayúsculas. La estructura y la actitud se tomaron de `alfajorconpapas.com` (decisión del usuario, 2026-12-12); los colores, el logo, los textos y las fotos son de Burger Mood.\n\n**Panel:** \"El mantel de la casa\", sin cambios: papel, tinta, serif condensada y color reservado para estados.\n\nHay una sola paleta y dos superficies:\n\n- **Tienda** (`/`, `/p/…`, `/privacidad`): mobile-first, expresiva. Todo cuelga de `.tienda` (`src/app/tienda.css`, `StoreShell`) para no tocar el panel.\n- **Panel** (`/admin`): denso y legible de un vistazo.",
     "keyCharacteristics": [
-      "Fondo claro y cálido; nada de modo oscuro.",
-      "Naranja de marca como superficie (con tinta encima), no como texto fino.",
-      "Serif condensada en mayúsculas solo para nombres y títulos; sans para todo lo demás.",
-      "Guarda de rombos naranjas como única textura.",
+      "De día, portada, hojas y carta claras; tinta solo en el pie y la barra de anuncio. La carta se vuelve negra en modo oscuro.",
+      "Naranja de marca como superficie (con tinta encima), no como texto fino sobre claro.",
+      "En la tienda, Bebas Neue en mayúsculas para nombres y títulos; Archivo para todo lo demás. En el panel, Noto Serif Display.",
       "Cada estado operativo lleva color, ícono y palabra."
     ],
     "rules": [
@@ -304,7 +830,7 @@
       "Do usar `orange-deep` para texto y bordes naranjas sobre papel.",
       "Do acompañar cada estado con ícono y palabra.",
       "Do mostrar completos los nombres de zonas, mesas y agregados (sin `truncate`).",
-      "Do apoyar las fotos recortadas directo sobre el papel.",
+      "Do apoyar las fotos recortadas sobre la ficha crema, sin marcos ni placas con texto.",
       "Do escribir los precios entre backticks en Markdown de agentes (`$ 2.000`)."
     ],
     "donts": [
@@ -313,7 +839,8 @@
       "Don't poner antetítulos arriba de un encabezado.",
       "Don't usar franjas de color de un solo lado: borde completo, tinte o ícono.",
       "Don't usar emojis como íconos.",
-      "Don't meter rombos detrás de texto ni en las pantallas operativas del panel.",
+      "Don't meter rombos en la tienda ni en las pantallas operativas del panel.",
+      "Don't copiar verde, lemas ni fotos de la referencia de la tienda.",
       "Don't mostrar precios en la comanda de cocina.",
       "Don't usar grises neutros: todo gris es cálido.",
       "Don't dejar restos de la marca anterior (azul marino, celeste, dorado, Barlow, emblema de Campeones)."

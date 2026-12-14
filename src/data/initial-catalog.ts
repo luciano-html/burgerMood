@@ -620,7 +620,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     category: "dips",
     bread: null,
     description: "Para acompañar tus papas o tu burger.",
-    image_url: `${STORAGE_BASE}/productos/logo.png`,
+    image_url: `${STORAGE_BASE}/productos/dip-cheddar.jpg`,
     variants: [
       { id: "unico", label: "Precio", patties: 0, price: 3500 },
     ],
@@ -636,7 +636,7 @@ export const INITIAL_PRODUCTS: Product[] = [
     category: "dips",
     bread: null,
     description: "Para acompañar tus papas o tu burger.",
-    image_url: `${STORAGE_BASE}/productos/logo.png`,
+    image_url: `${STORAGE_BASE}/productos/dip-cheddar.jpg`,
     variants: [
       { id: "unico", label: "Precio", patties: 0, price: 3500 },
     ],

@@ -133,7 +133,6 @@ export function StorefrontV3({ initialState }: { initialState: AppStateSnapshot 
         isOpen={settings.is_open}
         onQty={store.updateQty}
         onRemove={store.removeItem}
-        onRestore={store.restoreItem}
         onContinue={() => {
           setCartOpen(false);
           setCheckoutOpen(true);

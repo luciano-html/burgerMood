@@ -20,6 +20,8 @@ const contentSecurityPolicy = [
 const nextConfig = {
   distDir: process.env.NODE_ENV === "development" ? ".next-dev" : ".next",
   poweredByHeader: false,
+  // El indicador de desarrollo tapaba el botón de modo oscuro (abajo a la izquierda)
+  devIndicators: false,
   images: {
     unoptimized: true,
   },

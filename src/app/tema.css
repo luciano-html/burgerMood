@@ -1,0 +1,123 @@
+/*
+ * Modo oscuro de la tienda (las tres versiones y el seguimiento) e inclinaciones.
+ * Solo cambia lo que cuelga de `.tienda`, `.tienda-v2` y `.tienda-v3`: el panel queda igual.
+ */
+html[data-theme="dark"] :is(.tienda, .tienda-v2, .tienda-v3) {
+  --c-paper: 42 38 35;
+  --c-surface: 53 48 43;
+  --c-sunken: 66 59 52;
+  --c-line: 83 75 66;
+  --c-ink: 251 244 233;
+  --c-ink-soft: 221 210 195;
+  --c-ink-muted: 186 173 157;
+  --c-orange-deep: 255 138 102;
+  --c-danger: 255 150 156;
+  color-scheme: dark;
+  color: rgb(var(--c-ink));
+  background-color: rgb(var(--c-paper));
+}
+html[data-theme="dark"]:has(.tienda, .tienda-v2, .tienda-v3),
+html[data-theme="dark"] body:has(.tienda, .tienda-v2, .tienda-v3) {
+  background-color: #2a2623;
+  color-scheme: dark;
+}
+
+/*
+ * Islas que se quedan claras: los bloques negros (su texto crema sale de `surface`), las fichas de foto
+ * y todo lo que va sobre naranja o sobre un tinte claro (sobre el naranja va tinta, nunca blanco).
+ */
+html[data-theme="dark"]
+  :is(.tienda, .tienda-v2, .tienda-v3)
+  :is(.on-ink, .tarjeta-foto, .bg-orange, .\!bg-orange, .hover\:bg-orange:hover, .mood-btn:not(:disabled), .bg-orange-tint, .bg-danger-tint, .bg-warn-tint, .bg-info-tint, .bg-done-tint, .bg-voided-tint, .mood-note, .mood-error) {
+  --c-paper: 251 244 233;
+  --c-surface: 255 252 246;
+  --c-sunken: 243 233 218;
+  --c-line: 226 212 192;
+  --c-ink: 29 29 27;
+  --c-ink-soft: 79 67 58;
+  --c-ink-muted: 107 93 80;
+  --c-orange-deep: 184 58 18;
+  --c-danger: 163 20 31;
+}
+/* Le gana a `button { color: inherit }` y pierde contra cualquier clase de color de texto */
+html:where([data-theme="dark"]) body :where(.tarjeta-foto, .bg-orange, .bg-orange-tint, .bg-danger-tint, .bg-warn-tint, .bg-info-tint, .bg-done-tint, .bg-voided-tint) {
+  color: rgb(var(--c-ink));
+}
+html[data-theme="dark"] :is(.tienda, .tienda-v2, .tienda-v3) .mood-field {
+  background-color: rgb(var(--c-surface));
+}
+html[data-theme="dark"] :is(.tienda, .tienda-v2, .tienda-v3) :focus-visible {
+  outline-color: #ff5426;
+}
+
+/* ---------- Cambio de modo: el nuevo se abre en círculo desde el botón ---------- */
+html.tema-cambiando::view-transition-old(root),
+html.tema-cambiando::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+.tema-btn {
+  /* Fijo en su lugar: no se mueve cuando aparece la barra "Ver mi pedido" */
+  bottom: calc(1rem + env(safe-area-inset-bottom));
+  transition: transform 0.15s;
+}
+.tema-btn:active {
+  transform: scale(0.92);
+}
+.tema-btn svg {
+  position: absolute;
+  transition:
+    rotate 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    scale 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.3s;
+}
+.tema-btn .tema-sol,
+html[data-theme="dark"] .tema-btn .tema-luna {
+  opacity: 0;
+  rotate: -90deg;
+  scale: 0.4;
+}
+html[data-theme="dark"] .tema-btn .tema-sol {
+  opacity: 1;
+  rotate: 0deg;
+  scale: 1;
+}
+
+/* ---------- Inclinaciones ---------- */
+
+/* Toda inclinación baja de izquierda a derecha. Las tarjetas de la carta van derechas. */
+
+/* Versión 2: la carta negra arranca en diagonal */
+.corte-diagonal {
+  position: relative;
+}
+.corte-diagonal::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 100%;
+  height: clamp(24px, 4vw, 56px);
+  background: #efe0c8;
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+  /* Evita la línea de un pixel entre la cuña y el bloque */
+  margin-bottom: -1px;
+}
+html[data-theme="dark"] .corte-diagonal::before {
+  background: #1d1d1b;
+}
+/* Sobre la carta clara el foco va en tinta, no en el naranja de los bloques negros */
+html:not([data-theme="dark"]) .carta.on-ink :focus-visible {
+  outline-color: #1d1d1b;
+}
+
+/* Versión 3: la portada termina en diagonal */
+.portada-diagonal {
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 calc(100% - clamp(24px, 4vw, 56px)));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tema-btn,
+  .tema-btn svg {
+    transition: none;
+  }
+}

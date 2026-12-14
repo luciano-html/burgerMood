@@ -1,3 +1,4 @@
+import { ThemeToggle } from "@/components/store/ThemeToggle";
 import React from "react";
 import { DM_Sans, Sofia_Sans_Extra_Condensed } from "next/font/google";
 import "@/app/tienda-v2.css";
@@ -6,5 +7,10 @@ const body = DM_Sans({ subsets: ["latin"], variable: "--font-v2" });
 const display = Sofia_Sans_Extra_Condensed({ subsets: ["latin"], weight: "800", variable: "--font-v2-display" });
 
 export function StoreShellV2({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <div className={`tienda-v2 min-h-screen ${body.variable} ${display.variable} ${className}`}>{children}</div>;
+  return (
+    <div className={`tienda-v2 min-h-screen ${body.variable} ${display.variable} ${className}`}>
+      {children}
+      <ThemeToggle />
+    </div>
+  );
 }

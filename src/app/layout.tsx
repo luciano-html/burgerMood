@@ -3,6 +3,8 @@ import { Archivo, Noto_Serif_Display, Young_Serif } from "next/font/google";
 import "@fontsource/jetbrains-mono/500.css";
 import "@fontsource/jetbrains-mono/700.css";
 import "./globals.css";
+import "./tema.css";
+import { THEME_SCRIPT } from "@/lib/theme";
 
 const word = Young_Serif({ subsets: ["latin"], weight: "400", variable: "--font-word" });
 const name = Noto_Serif_Display({ subsets: ["latin"], axes: ["wdth"], variable: "--font-name" });
@@ -31,7 +33,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="es-AR" data-scroll-behavior="smooth" className={`${word.variable} ${name.variable} ${body.variable}`}>
+    <html lang="es-AR" data-scroll-behavior="smooth" className={`${word.variable} ${name.variable} ${body.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body className="min-h-screen antialiased">{children}</body>
     </html>
   );

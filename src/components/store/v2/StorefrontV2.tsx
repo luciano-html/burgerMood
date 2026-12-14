@@ -70,15 +70,22 @@ export function StorefrontV2({ initialState }: { initialState: AppStateSnapshot 
           isOpen={settings.is_open}
           allWithFries={allWithFries}
         />
+      </div>
 
-        <MenuV2
-          groups={groups}
-          allProducts={products}
-          isOpen={settings.is_open}
-          onOpen={(product) => setDetail({ productId: product.id, editing: null })}
-          onPlus={quickAdd}
-        />
+      {/* La carta va de borde a borde: clara de día, negra en modo oscuro */}
+      <div className="carta corte-diagonal on-ink mt-16 bg-carta pb-12 dark:bg-night">
+        <div className="mx-auto max-w-[1120px] px-4">
+          <MenuV2
+            groups={groups}
+            allProducts={products}
+            isOpen={settings.is_open}
+            onOpen={(product) => setDetail({ productId: product.id, editing: null })}
+            onPlus={quickAdd}
+          />
+        </div>
+      </div>
 
+      <div className="mx-auto max-w-[1120px] px-4">
         <div className="pt-10">
           <HowToOrder />
         </div>
@@ -100,7 +107,6 @@ export function StorefrontV2({ initialState }: { initialState: AppStateSnapshot 
           isOpen={settings.is_open}
           onQty={store.updateQty}
           onRemove={store.removeItem}
-          onRestore={store.restoreItem}
           onEdit={(item) => {
             setCartOpen(false);
             setDetail({ productId: item.product.id, editing: item });

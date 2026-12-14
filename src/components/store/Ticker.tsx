@@ -20,23 +20,25 @@ export function Ticker({ names }: { names: string[] }) {
   // ángulo para que arriba de la cinta todo sea crema y abajo todo sea oscuro (sin cuñas a los costados).
   return (
     <div aria-hidden="true" className="pointer-events-none relative z-[25] h-0 overflow-x-clip">
-      {/* Crema: tapa lo oscuro de la carta que asoma por encima de la cinta (lado izquierdo) */}
+      {/* Crema: tapa lo oscuro de la carta que asoma por encima de la cinta (lado derecho) */}
       <div className="absolute inset-x-0 top-0 h-20 overflow-hidden">
         <div className="cinta-giro absolute inset-x-0 top-0 h-0">
-          <div className="absolute -inset-x-[10%] bottom-0 h-20 bg-[#fbf4e9]" />
+          <div className="absolute -inset-x-[10%] bottom-0 h-20 bg-paper" />
         </div>
       </div>
-      {/* Oscuro: tapa lo crema de la portada que asoma por debajo de la cinta (lado derecho) */}
+      {/* Oscuro: tapa lo crema de la portada que asoma por debajo de la cinta (lado izquierdo) */}
       <div className="absolute inset-x-0 bottom-0 h-20 overflow-hidden">
         <div className="cinta-giro absolute inset-x-0 bottom-0 h-0">
-          <div className="absolute -inset-x-[10%] top-0 h-20 bg-night" />
+          <div className="absolute -inset-x-[10%] top-0 h-20 bg-carta dark:bg-night" />
         </div>
       </div>
       <div className="absolute inset-x-0 top-0 -translate-y-1/2">
-        <div className="cinta overflow-hidden bg-orange py-2.5 text-ink">
-          <div className="cinta-pista">
-            {half}
-            {half}
+        <div className="cinta relative">
+          <div className="overflow-hidden bg-orange py-2.5 text-ink">
+            <div className="cinta-pista">
+              {half}
+              {half}
+            </div>
           </div>
         </div>
       </div>

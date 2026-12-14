@@ -50,7 +50,7 @@ export function MenuV3({ groups, featured, allProducts, inCart, isOpen, onOpen, 
     "inline-flex min-h-11 shrink-0 items-center rounded-full border border-line-strong bg-surface px-4 text-xs font-bold uppercase transition-[background-color,transform] duration-150 hover:bg-orange active:scale-[0.97]";
 
   return (
-    <section id="carta" aria-labelledby="carta-titulo" className="scroll-mt-16 bg-paper py-16">
+    <section id="carta" aria-labelledby="carta-titulo" className="scroll-mt-16 bg-carta py-16 dark:bg-paper">
       <div className="mx-auto max-w-[1120px] px-4">
         <Reveal>
           <h2 id="carta-titulo" className="v3-display text-6xl">
@@ -60,7 +60,7 @@ export function MenuV3({ groups, featured, allProducts, inCart, isOpen, onOpen, 
           </h2>
         </Reveal>
 
-        <div className="sticky top-16 z-20 -mx-4 mt-4 flex gap-2 overflow-x-auto border-b border-line bg-paper px-4 py-2 [scrollbar-width:none] sm:flex-wrap">
+        <div className="sticky top-16 z-20 -mx-4 mt-4 flex gap-2 overflow-x-auto border-b border-line-strong/30 bg-carta px-4 py-2 dark:bg-paper [scrollbar-width:none] sm:flex-wrap">
           {groups.map((group) => (
             <button key={group.id} type="button" onClick={() => jump(group.id)} className={chip}>
               {group.title}
@@ -137,15 +137,15 @@ interface DishProps {
 function Dish({ product, allProducts, added, isOpen, onOpen, onPlus }: DishProps) {
   const lowest = Math.min(...product.variants.map((v) => v.price));
   return (
-    <article className="v3-dish relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface">
+    <article className="v3-dish relative flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-white dark:bg-surface">
       {hasArt(product, allProducts) ? (
         <ProductArt
           product={product}
           allProducts={allProducts}
-          className={`aspect-[4/3] w-full !bg-sunken ${product.is_available ? "" : "opacity-50"}`}
+          className={`aspect-[4/3] w-full !bg-surface dark:!bg-sunken ${product.is_available ? "" : "opacity-50"}`}
         />
       ) : (
-        <span className="flex aspect-[4/3] w-full items-center justify-center bg-sunken">
+        <span className="flex aspect-[4/3] w-full items-center justify-center bg-surface dark:bg-sunken">
           <BurgerMoodEmblem className="h-14 w-14" />
         </span>
       )}

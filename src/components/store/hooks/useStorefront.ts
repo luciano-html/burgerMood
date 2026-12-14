@@ -125,15 +125,6 @@ export function useStorefront(initialState: AppStateSnapshot, version: DemoVersi
 
   const removeItem = (key: string) => setCart((prev) => prev.filter((item) => item.key !== key));
 
-  const restoreItem = (item: CartItem, index: number) => {
-    setCart((prev) => {
-      if (prev.some((i) => i.key === item.key)) return prev;
-      const next = [...prev];
-      next.splice(index, 0, item);
-      return next;
-    });
-  };
-
   /** El pedido ya está guardado en el servidor: se abre WhatsApp y se pasa al seguimiento. */
   const completeOrder = (order: Order) => {
     setCart([]);
@@ -158,7 +149,6 @@ export function useStorefront(initialState: AppStateSnapshot, version: DemoVersi
     addToCart,
     updateQty,
     removeItem,
-    restoreItem,
     completeOrder,
   };
 }

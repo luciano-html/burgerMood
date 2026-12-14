@@ -437,3 +437,8 @@ set patty_type = 'carne',
       {"id": "salsa-crispy", "name": "Salsa crispy", "quantity": 1, "scaleWithPatties": false, "isCheddarSlices": false, "removableByCustomer": true}
     ]'::jsonb
 where id = 'crispy' and patty_type is distinct from 'carne';
+
+-- Dips: todos usan la misma foto (la de los dips de cheddar/barbacoa/alioli/mayonesa).
+update public.products
+set image_url = replace(image_url, '/productos/logo.png', '/productos/dip-cheddar.jpg')
+where id in ('dip-ketchup', 'dip-bacon') and image_url like '%/productos/logo.png';

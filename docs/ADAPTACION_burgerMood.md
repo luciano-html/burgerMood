@@ -284,6 +284,11 @@ Zona 1 $2.000 · Zona 2 $2.500 · Zona 3 $3.000 · Zona 4 $3.500 · Zona 5 $4.00
 
 - **Versión 3 (`/v3`):** estructura y animaciones de `kupeburgers.com`, sin club ni puntos. Mismos pedidos y panel.
 
+### Rediseño del panel, en prueba (2026-12-12)
+- `/panel` ofrece cinco diseños sobre el mismo backend; `/admin` sigue siendo el panel en uso. La lógica está en `src/components/admin/hooks/`, así las reglas se cambian una sola vez.
+- Carta, Ganancias y Configuración todavía no se rediseñaron. Datos de demo locales: `scripts/seed-demo.mjs`.
+- **Pendiente:** que el dueño elija; se completa esa versión, reemplaza a `/admin` y se borran las demás.
+
 ### Notas
 - El PIN inicial sigue siendo `2022`: cambiarlo desde Configuración apenas se use en producción (mínimo 6 caracteres).
 - Las recetas de Cheese (triple 4 fetas) y Cheese Bacon (2/3/4) no son lineales en OlaClick; la app cuenta 2 fetas por medallón. Confirmar con el local.
