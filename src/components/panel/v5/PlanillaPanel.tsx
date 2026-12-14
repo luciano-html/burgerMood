@@ -104,7 +104,8 @@ function Sheet({ panel }: { panel: Panel }) {
               type="button"
               aria-pressed={filter === id}
               onClick={() => setFilter(id)}
-              className={`min-h-11 shrink-0 border-b-4 px-3 text-sm font-bold ${filter === id ? "border-orange-deep" : "border-transparent text-ink-soft"}`}
+              style={{ borderBottomColor: id === "all" ? "#1d1d1b" : STAGES[id].line, opacity: filter === id ? 1 : 0.6 }}
+              className={`min-h-11 shrink-0 border-b-4 px-3 text-sm font-bold ${filter === id ? "" : "text-ink-soft"}`}
             >
               {id === "all" ? "Todos" : STAGES[id].short} <span className="tabular-nums">{n}</span>
             </button>

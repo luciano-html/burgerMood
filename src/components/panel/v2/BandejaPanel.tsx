@@ -116,8 +116,9 @@ function Inbox({ panel }: { panel: Panel }) {
       type="button"
       aria-pressed={filter === id}
       onClick={() => setFilter(id)}
-      className={`min-h-11 shrink-0 rounded-full border px-3 text-sm font-bold ${
-        filter === id ? "border-ink bg-ink text-surface" : "border-line bg-surface"
+      style={id === "all" ? undefined : { borderColor: STAGES[id].line, ...(filter === id ? { backgroundColor: STAGES[id].line, color: "#fff" } : {}) }}
+      className={`min-h-11 shrink-0 rounded-full border-2 px-3 text-sm font-bold ${
+        filter === id ? (id === "all" ? "border-ink bg-ink text-surface" : "") : "border-line bg-surface"
       }`}
     >
       {label} <span className="tabular-nums">{n}</span>

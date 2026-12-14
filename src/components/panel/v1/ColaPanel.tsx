@@ -13,6 +13,9 @@ import { SECTION_LABELS, usePanel, type Panel } from "@/components/panel/shared/
 import { formatARS, minutesAgo } from "@/lib/format";
 import type { AppStateSnapshot, Order } from "@/types/domain";
 
+/** Un color de divisor por sección. */
+const SECTION_LINES = ["#ff5a1f", "#0b8a6b", "#1f4c8f", "#e0a100", "#45368f"];
+
 /** Versión 1 · Cola de turno: una sola fila, ordenada por lo que más apura. */
 export function ColaPanel({ initialState }: { initialState: AppStateSnapshot }) {
   const panel = usePanel(initialState);
@@ -30,15 +33,14 @@ export function ColaPanel({ initialState }: { initialState: AppStateSnapshot }) 
             <Tools panel={panel} />
           </div>
           <nav aria-label="Secciones" className="mx-auto flex max-w-[1240px] gap-1 overflow-x-auto px-4">
-            {sections.map((id) => (
+            {sections.map((id, index) => (
               <button
                 key={id}
+                style={{ borderBottomColor: SECTION_LINES[index % SECTION_LINES.length], opacity: section === id ? 1 : 0.6 }}
                 type="button"
                 aria-current={section === id ? "page" : undefined}
                 onClick={() => setSection(id)}
-                className={`min-h-11 whitespace-nowrap border-b-[3px] px-3 text-sm font-extrabold ${
-                  section === id ? "border-orange-deep text-ink" : "border-transparent text-ink-soft"
-                }`}
+                className={`min-h-11 whitespace-nowrap border-b-[3px] px-3 text-sm font-extrabold ${section === id ? "text-ink" : "text-ink-soft"}`}
               >
                 {SECTION_LABELS[id]}
                 {id === "orders" && <span className="ml-1.5 tabular-nums">{orders.activeOrdersCount}</span>}

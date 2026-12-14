@@ -89,7 +89,7 @@ function Rails({ panel }: { panel: Panel }) {
                   <span className="normal-case text-orange-deep">{panel.orders.preparingPatties} medallones</span>
                 )}
               </h2>
-              <div className="riel mt-2">
+              <div className="riel mt-2" style={{ borderTopColor: STAGES[stage].line }}>
                 {list.length === 0 ? (
                   <p className="py-3 text-sm text-ink-muted">Riel vacío.</p>
                 ) : (
@@ -167,9 +167,9 @@ function Ticket({ order, panel, onOpen }: { order: Order; panel: Panel; onOpen: 
 function TableRails({ panel }: { panel: Panel }) {
   const { rows, open } = panel.tables;
   const rails = [
-    { state: "bill" as const, label: "Pidieron la cuenta" },
-    { state: "busy" as const, label: "Ocupadas" },
-    { state: "free" as const, label: "Libres" },
+    { state: "bill" as const, label: "Pidieron la cuenta", line: "#e0a100" },
+    { state: "busy" as const, label: "Ocupadas", line: "#ff5a1f" },
+    { state: "free" as const, label: "Libres", line: "#0b8a6b" },
   ];
   return (
     <main className="space-y-5 px-4 py-4">
@@ -180,7 +180,7 @@ function TableRails({ panel }: { panel: Panel }) {
             <h2 className="text-sm font-extrabold uppercase tracking-wider">
               {rail.label} <span className="rounded-full bg-ink px-2 text-surface tabular-nums">{list.length}</span>
             </h2>
-            <ul className="riel mt-2 grid grid-cols-2 gap-3 pt-1 sm:grid-cols-4 lg:flex lg:flex-wrap">
+            <ul style={{ borderTopColor: rail.line }} className="riel mt-2 grid grid-cols-2 gap-3 pt-1 sm:grid-cols-4 lg:flex lg:flex-wrap">
               {list.map((row) => (
                 <li key={row.table.id} className="lg:w-44">
                   <article className="comanda h-full">

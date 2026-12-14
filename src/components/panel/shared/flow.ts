@@ -6,13 +6,13 @@ import type { Order } from "@/types/domain";
 /** Etapa de un pedido, tal como la nombran las cinco versiones. */
 export type Stage = "reply" | "confirmed" | "kitchen" | "road" | "ready" | "done";
 
-export const STAGES: Record<Stage, { label: string; short: string; tone: string; dot: string; icon: typeof ChefHat }> = {
-  reply: { label: "Para contestar", short: "Contestar", tone: "bg-warn-tint text-warn", dot: "bg-amber", icon: MessageCircle },
-  confirmed: { label: "Listos para cocina", short: "Confirmados", tone: "bg-done-tint text-done", dot: "bg-done", icon: ThumbsUp },
-  kitchen: { label: "En la plancha", short: "Plancha", tone: "bg-orange-tint text-orange-deep", dot: "bg-orange", icon: ChefHat },
-  road: { label: "En reparto", short: "Reparto", tone: "bg-info-tint text-info", dot: "bg-info", icon: Bike },
-  ready: { label: "Por retirar", short: "Retiro", tone: "bg-petrol-tint text-petrol", dot: "bg-petrol", icon: PackageCheck },
-  done: { label: "Entregados", short: "Entregados", tone: "bg-voided-tint text-voided", dot: "bg-voided", icon: CheckCircle2 },
+export const STAGES: Record<Stage, { label: string; short: string; tone: string; dot: string; line: string; icon: typeof ChefHat }> = {
+  reply: { label: "Para contestar", short: "Contestar", tone: "bg-warn-tint text-warn", dot: "bg-amber", line: "#e0a100", icon: MessageCircle },
+  confirmed: { label: "Listos para cocina", short: "Confirmados", tone: "bg-done-tint text-done", dot: "bg-done", line: "#45368f", icon: ThumbsUp },
+  kitchen: { label: "En la plancha", short: "Plancha", tone: "bg-orange-tint text-orange-deep", dot: "bg-orange", line: "#ff5a1f", icon: ChefHat },
+  road: { label: "En reparto", short: "Reparto", tone: "bg-info-tint text-info", dot: "bg-info", line: "#1f4c8f", icon: Bike },
+  ready: { label: "Por retirar", short: "Retiro", tone: "bg-petrol-tint text-petrol", dot: "bg-petrol", line: "#0b8a6b", icon: PackageCheck },
+  done: { label: "Entregados", short: "Entregados", tone: "bg-voided-tint text-voided", dot: "bg-voided", line: "#8c7b68", icon: CheckCircle2 },
 };
 
 /** De lo que más apura a lo que menos. */

@@ -84,10 +84,11 @@ function Floor({ panel }: { panel: Panel }) {
     { id: "delivery", label: "Delivery", icon: Bike, count: deliveries.length },
   ];
   const column = (id: Zone) => `${zone === id ? "" : "hidden"} lg:block`;
+  const zoneLine: Record<Zone, string> = { salon: "#ff5a1f", pickup: "#0b8a6b", delivery: "#1f4c8f" };
   const heading = (id: Zone) => {
     const z = zones.find((x) => x.id === id)!;
     return (
-      <h2 className="mb-3 hidden items-center gap-2 text-base font-extrabold lg:flex">
+      <h2 style={{ borderBottomColor: zoneLine[id] }} className="mb-3 hidden items-center gap-2 border-b-4 pb-1 text-base font-extrabold lg:flex">
         <z.icon className="h-5 w-5" />
         {z.label} <span className="tabular-nums text-ink-muted">{z.count}</span>
       </h2>

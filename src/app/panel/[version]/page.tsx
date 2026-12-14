@@ -4,7 +4,7 @@ import { BandejaPanel } from "@/components/panel/v2/BandejaPanel";
 import { ComanderaPanel } from "@/components/panel/v3/ComanderaPanel";
 import { SalonPanel } from "@/components/panel/v4/SalonPanel";
 import { PlanillaPanel } from "@/components/panel/v5/PlanillaPanel";
-import { VersionSwitcher } from "@/components/panel/VersionSwitcher";
+import { DemoSwitcher, type DemoCurrent } from "@/components/DemoSwitcher";
 import { getAppState } from "@/lib/repository";
 
 export const dynamic = "force-dynamic";
@@ -20,7 +20,7 @@ export default async function Page({ params }: { params: Promise<{ version: stri
   return (
     <>
       <Panel initialState={initialState} />
-      <VersionSwitcher current={version} />
+      <DemoSwitcher current={`p${version}` as DemoCurrent} placement="bottom" />
     </>
   );
 }
