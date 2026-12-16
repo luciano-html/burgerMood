@@ -1,5 +1,6 @@
 "use client";
 
+import { WspPhoneLink } from "@/components/shared/WspPhoneLink";
 import React, { useMemo, useState } from "react";
 import {
   Calendar,
@@ -7,7 +8,6 @@ import {
   ChevronUp,
   DollarSign,
   MapPin,
-  MessageCircle,
   Package,
   Printer,
   Receipt,
@@ -21,8 +21,6 @@ import { SectionIndex } from "@/components/admin/SectionIndex";
 import { openCashSummary } from "@/components/admin/cash-summary";
 import { PAYMENT_LABELS, PaymentChip } from "@/components/admin/status";
 import { calculateSuppliesSummary, mergeSuppliesSummaries } from "@/lib/supplies";
-import { buildCustomerWhatsappUrl } from "@/lib/whatsapp";
-import { wspClick } from "@/lib/wsp-send";
 import type {
   CashClosure,
   CashClosureOrderDetail,
@@ -410,19 +408,7 @@ export function EarningsPanel({
                                     </span>
                                     {hasPhone ? (
                                       <>
-                                        <span className="text-ink-soft tabular-nums">
-                                          · Tel: {fullOrder.customer_phone}
-                                        </span>
-                                        <a
-                                          href={buildCustomerWhatsappUrl(fullOrder)}
-                                          target="_blank"
-                                          rel="noopener noreferrer"
-                                          onClick={(e) => wspClick(e, buildCustomerWhatsappUrl(fullOrder), fullOrder.customer_name)}
-                                          className="inline-flex items-center gap-1 rounded border border-done bg-done-tint px-2 py-0.5 text-xs font-bold text-done hover:bg-done-tint min-h-11"
-                                        >
-                                          <MessageCircle className="h-3 w-3" />
-                                          WSP
-                                        </a>
+                                        <WspPhoneLink phone={fullOrder.customer_phone} name={fullOrder.customer_name} className="text-xs" />
                                       </>
                                     ) : (
                                       <span className="text-ink-soft">

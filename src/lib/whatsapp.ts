@@ -144,7 +144,8 @@ export function parseWhatsappUrl(url: string): { phone: string; text: string } {
 
 /** Abre el chat directo en WhatsApp de escritorio (sin la página intermedia de api.whatsapp.com). */
 export function buildDesktopWhatsappUrl(phone: string, text: string): string {
-  return `whatsapp://send?phone=${phone.replace(/\D/g, "")}&text=${encodeURIComponent(text)}`;
+  const query = text ? `&text=${encodeURIComponent(text)}` : "";
+  return `whatsapp://send?phone=${phone.replace(/\D/g, "")}${query}`;
 }
 
 /** Abre el chat directo en WhatsApp Web (sin la página intermedia). */

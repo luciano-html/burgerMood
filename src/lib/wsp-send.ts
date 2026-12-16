@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { buildDesktopWhatsappUrl, buildWebWhatsappUrl, parseWhatsappUrl } from "@/lib/whatsapp";
+import { buildDesktopWhatsappUrl, buildWebWhatsappUrl, normalizeArgentinePhone, parseWhatsappUrl } from "@/lib/whatsapp";
 
 /**
  * Cómo se entregan los mensajes de WhatsApp desde el panel. Se guarda por dispositivo (cada PC puede
@@ -157,4 +157,31 @@ export function wspClick(
   if (event.ctrlKey || event.metaKey || event.shiftKey) return;
   event.preventDefault();
   sendWsp(url, label);
+}
+
+/** Link al chat del cliente, sin mensaje cargado (respaldo si el click no lo maneja el panel). */
+export function wspChatHref(rawPhone: string): string {
+  return `https://wa.me/${normalizeArgentinePhone(rawPhone)}`;
+}
+
+/**
+ * Abre el chat vacío con el cliente según el modo de este equipo. En modo «copiar» no hay nada que
+ * copiar, así que abre el chat igual (wa.me en otra pestaña).
+ */
+export function wspChatClick(
+  event: { preventDefault(): void; ctrlKey?: boolean; metaKey?: boolean; shiftKey?: boolean },
+  rawPhone: string
+): void {
+  if (event.ctrlKey || event.metaKey || event.shiftKey) return;
+  const phone = normalizeArgentinePhone(rawPhone);
+  if (!phone) return;
+  event.preventDefault();
+  const mode = getWspMode();
+  if (mode === "web") {
+    openWspWeb(phone, "");
+  } else if (mode === "desktop") {
+    launchDesktop(phone, "", "");
+  } else {
+    window.open(wspChatHref(phone), "_blank", "noopener,noreferrer");
+  }
 }

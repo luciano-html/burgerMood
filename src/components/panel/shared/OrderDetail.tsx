@@ -1,5 +1,6 @@
 "use client";
 
+import { WspPhoneLink } from "@/components/shared/WspPhoneLink";
 import React from "react";
 import { Check, ChevronDown, Flag, MapPin, MessageCircle, Pencil, Printer, Store, Trash2, Undo2 } from "lucide-react";
 import { useOrderActions } from "@/components/admin/hooks/useOrderActions";
@@ -51,7 +52,7 @@ export function OrderDetail({ order, panel }: { order: Order; panel: Panel }) {
         <h2 className="mt-2 text-xl font-extrabold leading-tight">
           <span className="font-mono text-orange-deep">#{order.code}</span> {order.customer_name}
         </h2>
-        {card.hasPhone && <p className="text-sm text-ink-soft tabular-nums">{order.customer_phone}</p>}
+        {card.hasPhone && <WspPhoneLink phone={order.customer_phone} name={order.customer_name} className="-my-2 text-sm" />}
       </div>
 
       <div className="rounded-xl bg-sunken p-3 text-sm">
@@ -177,7 +178,6 @@ export function OrderDetail({ order, panel }: { order: Order; panel: Panel }) {
         )}
         {!isWaiter && card.canNotifyOnTheWay &&
           wsp(buildOnTheWayWhatsappUrl(order), card.onTheWaySent ? "Aviso enviado" : "Avisar que salió", () => card.setOnTheWaySent(true), card.onTheWaySent)}
-        {!isWaiter && card.hasPhone && !isWspFlow && wsp(buildCustomerWhatsappUrl(order, { transferAlias: alias }), "WSP")}
         <button type="button" onClick={() => panel.setTicket(order)} className="mood-btn-2 !rounded-xl">
           <Printer className="h-4 w-4" />
           Imprimir comanda

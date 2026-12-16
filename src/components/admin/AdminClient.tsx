@@ -1,5 +1,6 @@
 "use client";
 
+import { WspPhoneLink } from "@/components/shared/WspPhoneLink";
 import { DeveloperCredit } from "@/components/DeveloperCredit";
 import { ReportProblemDialog } from "@/components/ReportProblemDialog";
 import { setCardsExpanded, useExpandedCards } from "@/lib/card-expansion";
@@ -1190,21 +1191,7 @@ function OrderCard({
                 <Clock className="h-3 w-3" />
                 {formatTimeAR(order.created_at)}
               </span>
-              {hasPhone && <span>{order.customer_phone}</span>}
-              {!readOnly && hasPhone && !isWspFlow && (
-                <a
-                  href={buildCustomerWhatsappUrl(order, { transferAlias })}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={(e) => wspClick(e, buildCustomerWhatsappUrl(order, { transferAlias }), order.customer_name)}
-                  title={`Abrir WhatsApp con ${order.customer_name}`}
-                  aria-label={`Abrir chat de WhatsApp con ${order.customer_name}`}
-                  className="inline-flex items-center gap-1 rounded border border-done bg-done-tint px-2 py-0.5 text-xs font-bold text-done transition hover:bg-done-tint min-h-11"
-                >
-                  <MessageCircle className="h-3 w-3" />
-                  WSP
-                </a>
-              )}
+              {hasPhone && <WspPhoneLink phone={order.customer_phone} name={order.customer_name} className="text-xs" />}
             </div>
             {!readOnly && <div className="flex items-center gap-1">
               <button
