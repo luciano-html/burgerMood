@@ -66,6 +66,7 @@ export function StorefrontClient({ initialState }: { initialState: AppStateSnaps
         rawSettings={state.settings}
         isOpen={settings.is_open}
         onLookup={() => setLookupOpen(true)}
+        allWithFries={groups.some((g) => g.note)}
       />
       <Ticker names={tickerNames} />
 
