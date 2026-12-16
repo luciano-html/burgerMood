@@ -74,6 +74,7 @@ import type {
   StoreSettings,
   TablePayment,
   TableSession,
+  Waiter,
 } from "@/types/domain";
 
 interface LocalDbSchema {
@@ -82,6 +83,7 @@ interface LocalDbSchema {
   orders: Order[];
   cash_closures: CashClosure[];
   table_sessions?: TableSession[];
+  waiters?: WaiterRecord[];
   lastOrderNumber: number;
   error_reports?: ErrorReport[];
   lastReportNumber?: number;
@@ -252,6 +254,7 @@ async function readLocalDb(): Promise<LocalDbSchema> {
       orders: Array.isArray(parsed.orders) ? parsed.orders : [],
       cash_closures: Array.isArray(parsed.cash_closures) ? parsed.cash_closures : [],
       table_sessions: Array.isArray(parsed.table_sessions) ? parsed.table_sessions : [],
+      waiters: Array.isArray(parsed.waiters) ? parsed.waiters : [],
       lastOrderNumber: parsed.lastOrderNumber ?? 0,
       error_reports: Array.isArray(parsed.error_reports) ? parsed.error_reports : [],
       lastReportNumber: parsed.lastReportNumber || 0,
@@ -466,6 +469,9 @@ export interface CreateOrderInput {
   /** Solo rondas de mesa (`source: "table"`): la cuenta a la que pertenecen. Se valida en `tables.ts`. */
   table_session_id?: string | null;
   round_number?: number | null;
+  /** Solo rondas de mesa: quién la cargó. */
+  waiter_id?: string | null;
+  waiter_name?: string | null;
   customer_name: string;
   customer_phone: string;
   fulfillment_type: FulfillmentType;
@@ -680,11 +686,15 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
   // Las rondas de mesa van directo a cocina (el mozo ya confirmó con la mesa).
   const initialStatus: OrderStatus = isTable ? "preparing" : "pending_wsp";
   const statusHistory = [{ status: initialStatus, at: new Date().toISOString() }];
-  const tableFields: Partial<Pick<Order, "table_session_id" | "table_source" | "round_number">> = isTable
+  const tableFields: Partial<
+    Pick<Order, "table_session_id" | "table_source" | "round_number" | "waiter_id" | "waiter_name">
+  > = isTable
     ? {
         table_session_id: input.table_session_id ?? null,
         table_source: "mozo" as const,
         round_number: input.round_number ?? null,
+        waiter_id: input.waiter_id ?? null,
+        waiter_name: input.waiter_name ? sanitizeText(input.waiter_name, 40) : null,
       }
     : {};
 
@@ -743,7 +753,13 @@ export async function createOrder(input: CreateOrderInput): Promise<Order> {
           updated_at: now,
         };
 
-        const { data, error } = await supabase.from("orders").insert(payload).select("*").single();
+        let { data, error } = await supabase.from("orders").insert(payload).select("*").single();
+        if (isTable && error && (error.message?.toLowerCase() ?? "").includes("waiter_")) {
+          // Base sin migrar: la ronda se guarda igual, sin quién la cargó.
+          delete payload.waiter_id;
+          delete payload.waiter_name;
+          ({ data, error } = await supabase.from("orders").insert(payload).select("*").single());
+        }
         if (!error && data) {
           return data as Order;
         }
@@ -2951,6 +2967,20 @@ function tablesSchemaError(error: { message?: string; code?: string } | null): E
   return dbError(error);
 }
 
+const STAFF_COLUMNS = ["opened_by_id", "opened_by_name", "closed_by_id", "closed_by_name"] as const;
+
+/** Las columnas de "quién abrió / quién cobró" todavía no existen (falta correr el schema.sql). */
+function isMissingStaffColumn(error: { message?: string } | null): boolean {
+  const msg = error?.message?.toLowerCase() ?? "";
+  return msg.includes("opened_by") || msg.includes("closed_by");
+}
+
+function withoutStaffColumns<T extends object>(values: T): Record<string, unknown> {
+  const copy = { ...values } as Record<string, unknown>;
+  for (const key of STAFF_COLUMNS) delete copy[key];
+  return copy;
+}
+
 /** Todas las cuentas que no entraron todavía en un cierre de caja (abiertas, pidiendo cuenta o cerradas). */
 export async function listUnclosedTableSessions(): Promise<TableSession[]> {
   if (isSupabaseConfigured()) {
@@ -3019,7 +3049,15 @@ export async function insertTableSession(
       const base = (await getMaxTableSessionNumber()) + 1;
       for (let attempt = 0; attempt < 6; attempt++) {
         const session = build(base + attempt);
-        const { data, error } = await supabase.from("table_sessions").insert(session).select("*").single();
+        let { data, error } = await supabase.from("table_sessions").insert(session).select("*").single();
+        if (error && isMissingStaffColumn(error)) {
+          // Base sin migrar: la cuenta se abre igual, sin quién la abrió.
+          ({ data, error } = await supabase
+            .from("table_sessions")
+            .insert(withoutStaffColumns(session))
+            .select("*")
+            .single());
+        }
         if (!error && data) return data as TableSession;
         const msg = error?.message?.toLowerCase() ?? "";
         if (msg.includes("table_sessions_one_active")) {
@@ -3057,13 +3095,18 @@ export async function updateTableSession(
   if (isSupabaseConfigured()) {
     const supabase = createSupabaseServerClient();
     if (supabase) {
-      const { data, error } = await supabase
-        .from("table_sessions")
-        .update({ ...patch, updated_at: now })
-        .eq("id", id)
-        .in("status", expectedStatuses)
-        .select("*")
-        .maybeSingle();
+      const run = (values: Record<string, unknown>) =>
+        supabase
+          .from("table_sessions")
+          .update({ ...values, updated_at: now })
+          .eq("id", id)
+          .in("status", expectedStatuses)
+          .select("*")
+          .maybeSingle();
+      let { data, error } = await run(patch);
+      if (error && isMissingStaffColumn(error)) {
+        ({ data, error } = await run(withoutStaffColumns(patch)));
+      }
       if (error) {
         if (error.message?.toLowerCase().includes("table_sessions_one_active")) {
           throw new Error("La mesa de destino ya tiene una cuenta abierta.");
@@ -3107,4 +3150,163 @@ export async function listTableSessionRounds(sessionId: string): Promise<Order[]
   return db.orders
     .filter((o) => o.table_session_id === sessionId)
     .sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime());
+}
+
+
+/* ─────────────────────────── Mozos (persistencia) ───────────────────────────
+ * La lógica (PIN único, sesión por mozo) vive en `src/lib/waiters.ts` y `src/lib/admin-auth.ts`.
+ * Compatibilidad: si la tabla `waiters` todavía no existe (falta correr el schema.sql) o no hay
+ * ningún mozo cargado, el viejo `store_settings.waiter_pin` funciona como un mozo único "Mozo".
+ */
+
+/** Mozo con el hash de su PIN. SOLO para el servidor: nunca se devuelve en una respuesta. */
+export interface WaiterRecord extends Waiter {
+  pin_hash: string;
+}
+
+/** Id del mozo armado desde el `waiter_pin` viejo, antes de migrar. */
+export const LEGACY_WAITER_ID = "legacy";
+
+export class WaitersUnavailableError extends Error {
+  constructor() {
+    super("Falta ejecutar el archivo schema.sql actualizado en Supabase para cargar mozos.");
+  }
+}
+
+function isMissingWaitersTable(error: { message?: string; code?: string } | null | undefined) {
+  const msg = error?.message?.toLowerCase() ?? "";
+  return (
+    error?.code === "42P01" ||
+    error?.code === "PGRST205" ||
+    (msg.includes("waiters") && (msg.includes("does not exist") || msg.includes("schema cache")))
+  );
+}
+
+function legacyWaiter(pinHash: string): WaiterRecord {
+  const epoch = new Date(0).toISOString();
+  return { id: LEGACY_WAITER_ID, name: "Mozo", pin_hash: pinHash, active: true, created_at: epoch, updated_at: epoch };
+}
+
+function rowToWaiter(row: Record<string, unknown>): WaiterRecord {
+  return {
+    id: String(row.id),
+    name: String(row.name ?? ""),
+    pin_hash: String(row.pin_hash ?? ""),
+    active: row.active !== false,
+    created_at: String(row.created_at ?? ""),
+    updated_at: String(row.updated_at ?? row.created_at ?? ""),
+  };
+}
+
+/** Todos los mozos (activos y desactivados), con el hash. Falla cerrado: ante un error, ninguno. */
+export async function listWaiterRecords(): Promise<WaiterRecord[]> {
+  if (isSupabaseConfigured()) {
+    const supabase = createSupabaseServerClient();
+    if (supabase) {
+      try {
+        const { data, error } = await supabase
+          .from("waiters")
+          .select("id, name, pin_hash, active, created_at, updated_at")
+          .order("created_at", { ascending: true });
+        if (!error && Array.isArray(data) && data.length > 0) {
+          return data.map((row) => rowToWaiter(row as Record<string, unknown>));
+        }
+        if (error && !isMissingWaitersTable(error)) {
+          console.error("[db]", error.code ?? "", error.message ?? "");
+          return [];
+        }
+      } catch {
+        return [];
+      }
+      const legacy = await getRawWaiterPin();
+      return legacy ? [legacyWaiter(legacy)] : [];
+    }
+  }
+  const db = await readLocalDb();
+  if (db.waiters && db.waiters.length > 0) return db.waiters;
+  const legacy = typeof db.settings.waiter_pin === "string" ? db.settings.waiter_pin.trim() : "";
+  return legacy ? [legacyWaiter(legacy)] : [];
+}
+
+/** En la base local, el mozo armado desde `waiter_pin` se guarda de verdad antes de editarlo. */
+function materializeLocalWaiters(db: LocalDbSchema): WaiterRecord[] {
+  const waiters = db.waiters ?? [];
+  if (waiters.length === 0) {
+    const legacy = typeof db.settings.waiter_pin === "string" ? db.settings.waiter_pin.trim() : "";
+    if (legacy) {
+      const now = new Date().toISOString();
+      waiters.push({ ...legacyWaiter(legacy), id: crypto.randomUUID(), created_at: now, updated_at: now });
+    }
+  }
+  db.waiters = waiters;
+  return waiters;
+}
+
+export async function insertWaiter(input: { name: string; pin_hash: string }): Promise<WaiterRecord> {
+  const now = new Date().toISOString();
+  if (isSupabaseConfigured()) {
+    const supabase = createSupabaseServerClient();
+    if (supabase) {
+      const { data, error } = await supabase
+        .from("waiters")
+        .insert({ name: input.name, pin_hash: input.pin_hash, active: true, created_at: now, updated_at: now })
+        .select("id, name, pin_hash, active, created_at, updated_at")
+        .single();
+      if (error || !data) {
+        if (isMissingWaitersTable(error)) throw new WaitersUnavailableError();
+        throw dbError(error);
+      }
+      return rowToWaiter(data as Record<string, unknown>);
+    }
+  }
+  return enqueueWrite(async () => {
+    const db = await readLocalDb();
+    const waiters = materializeLocalWaiters(db);
+    const waiter: WaiterRecord = {
+      id: crypto.randomUUID(),
+      name: input.name,
+      pin_hash: input.pin_hash,
+      active: true,
+      created_at: now,
+      updated_at: now,
+    };
+    waiters.push(waiter);
+    await writeLocalDb(db);
+    return waiter;
+  });
+}
+
+export async function updateWaiterRecord(
+  id: string,
+  patch: Partial<Pick<WaiterRecord, "name" | "pin_hash" | "active">>
+): Promise<WaiterRecord | null> {
+  const now = new Date().toISOString();
+  if (isSupabaseConfigured()) {
+    const supabase = createSupabaseServerClient();
+    if (supabase) {
+      if (id === LEGACY_WAITER_ID) throw new WaitersUnavailableError();
+      const { data, error } = await supabase
+        .from("waiters")
+        .update({ ...patch, updated_at: now })
+        .eq("id", id)
+        .select("id, name, pin_hash, active, created_at, updated_at")
+        .maybeSingle();
+      if (error) {
+        if (isMissingWaitersTable(error)) throw new WaitersUnavailableError();
+        throw dbError(error);
+      }
+      return data ? rowToWaiter(data as Record<string, unknown>) : null;
+    }
+  }
+  return enqueueWrite(async () => {
+    const db = await readLocalDb();
+    const waiters = materializeLocalWaiters(db);
+    // El mozo "legacy" acaba de guardarse con un id nuevo: es el único que hay.
+    const waiter =
+      id === LEGACY_WAITER_ID && waiters.length === 1 ? waiters[0] : waiters.find((w) => w.id === id);
+    if (!waiter) return null;
+    Object.assign(waiter, patch, { updated_at: now });
+    await writeLocalDb(db);
+    return waiter;
+  });
 }

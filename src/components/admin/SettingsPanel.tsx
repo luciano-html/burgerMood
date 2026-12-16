@@ -3,7 +3,8 @@
 import { ErrorReportsPanel } from "@/components/admin/ErrorReportsPanel";
 import { ArrowDown, ArrowUp, Check, FolderPlus, Plus, SlidersHorizontal, Trash2, Truck } from "lucide-react";
 import { UndoBanner } from "@/components/UndoBanner";
-import { AddonsEditor, TablesEditor, WaiterPinField } from "@/components/admin/ConfigEditors";
+import { AddonsEditor, TablesEditor } from "@/components/admin/ConfigEditors";
+import { WaitersEditor } from "@/components/admin/WaitersEditor";
 import { DAY_NAMES, suggestScheduleLabel } from "@/lib/store-schedule";
 import { SectionIndex } from "@/components/admin/SectionIndex";
 import type { CategoryConfig, CategoryPricingMode, Product, StoreSettings } from "@/types/domain";
@@ -84,7 +85,7 @@ export function SettingsPanel({ form, settings, categories, products, refresh, o
                 { id: "cfg-categorias", label: "Categorías de la carta" },
                 { id: "cfg-agregados", label: "Agregados" },
                 { id: "cfg-mesas", label: "Mesas" },
-                { id: "cfg-mozo", label: "PIN del mozo" },
+                { id: "cfg-mozo", label: "Mozos" },
               ]}
             />
             <div id="cfg-reportes">
@@ -672,7 +673,7 @@ export function SettingsPanel({ form, settings, categories, products, refresh, o
               <TablesEditor settings={settings} onSaved={() => void refresh()} onUnauthorized={onUnauthorized} />
             </div>
             <div id="cfg-mozo">
-              <WaiterPinField onSaved={() => void refresh()} onUnauthorized={onUnauthorized} />
+              <WaitersEditor onUnauthorized={onUnauthorized} />
             </div>
           </div>
   );

@@ -115,6 +115,9 @@ alter table public.orders add column if not exists table_session_id uuid;
 alter table public.orders add column if not exists table_source text;
 alter table public.orders add column if not exists round_number integer;
 create index if not exists orders_table_session_idx on public.orders (table_session_id);
+-- Quién cargó cada ronda de mesa (copia del nombre: si se renombra el mozo, el historial no cambia)
+alter table public.orders add column if not exists waiter_id text;
+alter table public.orders add column if not exists waiter_name text;
 alter table public.orders drop constraint if exists orders_status_check;
 alter table public.orders add constraint orders_status_check
   check (status in ('pending_wsp', 'preparing', 'ready_pickup', 'delivering', 'completed', 'cancelled', 'served'));
@@ -171,6 +174,30 @@ create unique index if not exists table_sessions_one_active
   on public.table_sessions (table_id)
   where status in ('open', 'bill_requested');
 create index if not exists table_sessions_closure_idx on public.table_sessions (closure_id);
+-- Quién abrió y quién cobró cada mesa (copia del nombre)
+alter table public.table_sessions add column if not exists opened_by_id text;
+alter table public.table_sessions add column if not exists opened_by_name text;
+alter table public.table_sessions add column if not exists closed_by_id text;
+alter table public.table_sessions add column if not exists closed_by_name text;
+
+-- Mozos: cada uno entra con su nombre y su PIN (hash scrypt; el PIN no se repite, lo valida la app).
+-- No se borran: se desactivan (el historial de mesas los nombra).
+create table if not exists public.waiters (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (char_length(name) between 1 and 40),
+  pin_hash text not null,
+  active boolean not null default true,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+-- El PIN de mozo compartido de antes pasa a ser el mozo "Mozo" (solo si todavía no hay mozos).
+-- La columna store_settings.waiter_pin queda sin usar.
+insert into public.waiters (name, pin_hash)
+select 'Mozo', s.waiter_pin
+from public.store_settings s
+where s.id = 1
+  and coalesce(trim(s.waiter_pin), '') <> ''
+  and not exists (select 1 from public.waiters);
 
 -- Reportes de problemas (panel, pantalla de PIN, tienda y errores automáticos del servidor).
 -- La captura se guarda acá (no en el bucket público) para que solo la vea el panel.
@@ -279,6 +306,7 @@ alter table public.cash_closures enable row level security;
 alter table public.rate_limits enable row level security;
 alter table public.error_reports enable row level security;
 alter table public.table_sessions enable row level security;
+alter table public.waiters enable row level security;
 
 -- Se eliminan TODAS las políticas anteriores (eran de lectura/escritura pública) y se retiran los permisos a anon/authenticated.
 -- Sin políticas, anon y authenticated no pueden leer ni escribir nada; service_role (servidor de la app) sí.
@@ -303,6 +331,7 @@ revoke all on public.cash_closures from anon, authenticated;
 revoke all on public.rate_limits from anon, authenticated;
 revoke all on public.error_reports from anon, authenticated;
 revoke all on public.table_sessions from anon, authenticated;
+revoke all on public.waiters from anon, authenticated;
 grant all on public.store_settings, public.products, public.orders, public.cash_closures, public.rate_limits, public.error_reports, public.table_sessions to service_role;
 
 -- Storage: el bucket sigue siendo público para LEER las fotos por URL, pero ya nadie puede subir o borrar con la key pública

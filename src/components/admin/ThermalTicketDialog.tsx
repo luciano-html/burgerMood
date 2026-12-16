@@ -36,6 +36,7 @@ function TicketReceiptContent({
         {isRound ? (
           <p className="mt-1.5 text-2xl font-extrabold uppercase leading-tight tabular-nums">
             {order.customer_name} · RONDA {order.round_number}
+            {order.waiter_name ? ` · ${order.waiter_name}` : ""}
           </p>
         ) : (
           <p className="mt-1.5 text-2xl font-extrabold tracking-tight tabular-nums">#{order.code}</p>

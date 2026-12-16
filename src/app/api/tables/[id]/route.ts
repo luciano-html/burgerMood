@@ -43,7 +43,7 @@ export async function GET(request: Request, ctx: Ctx) {
  * - `cancel`                            → libera una mesa abierta sin rondas
  */
 export async function POST(request: Request, ctx: Ctx) {
-  const { denied } = await requireStaff(request);
+  const { denied, actor } = await requireStaff(request);
   if (denied) return denied;
   try {
     const { id } = await ctx.params;
@@ -54,7 +54,7 @@ export async function POST(request: Request, ctx: Ctx) {
         if (!Array.isArray(body.items) || body.items.length === 0 || body.items.length > 40) {
           return NextResponse.json({ error: "La ronda tiene que tener entre 1 y 40 productos." }, { status: 400 });
         }
-        const result = await addTableRound(id, body.items as CreateOrderInput["items"]);
+        const result = await addTableRound(id, body.items as CreateOrderInput["items"], actor ?? undefined);
         return NextResponse.json(result, { status: 201 });
       }
       case "serve_round":
@@ -64,7 +64,7 @@ export async function POST(request: Request, ctx: Ctx) {
       case "request_bill":
         return NextResponse.json({ session: await requestTableBill(id) });
       case "close":
-        return NextResponse.json(await closeTableSession(id, body.payments));
+        return NextResponse.json(await closeTableSession(id, body.payments, actor ?? undefined));
       case "move":
         return NextResponse.json({
           session: await moveTableSession(id, typeof body.table_id === "string" ? body.table_id : ""),

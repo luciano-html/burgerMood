@@ -21,7 +21,7 @@ import {
   type CreateOrderInput,
 } from "@/lib/repository";
 import { formatSessionCode, isSessionActive, sanitizePayments } from "@/lib/tables-config";
-import type { Order, TablePayment, TableSession, TableSessionStatus } from "@/types/domain";
+import type { Order, StaffActor, TablePayment, TableSession, TableSessionStatus } from "@/types/domain";
 
 const ACTIVE: TableSessionStatus[] = ["open", "bill_requested"];
 
@@ -69,7 +69,13 @@ export async function getTableSessionDetail(id: string): Promise<TableSessionDet
   };
 }
 
-export async function openTableSession(input: { table_id: string; guests?: number }): Promise<TableSession> {
+/** Sin sesión identificada (no debería pasar: las rutas exigen sesión), queda como "Dueño". */
+const UNKNOWN_ACTOR: StaffActor = { id: null, name: "Dueño" };
+
+export async function openTableSession(
+  input: { table_id: string; guests?: number },
+  actor: StaffActor = UNKNOWN_ACTOR
+): Promise<TableSession> {
   const { settings } = await getAppState();
   const table = settings.tables.find((t) => t.id === input.table_id);
   if (!table || !table.is_active) throw new Error("Esa mesa no existe o está desactivada.");
@@ -92,6 +98,10 @@ export async function openTableSession(input: { table_id: string; guests?: numbe
     opened_at: now,
     closed_at: null,
     closure_id: null,
+    opened_by_id: actor.id,
+    opened_by_name: actor.name,
+    closed_by_id: null,
+    closed_by_name: null,
     created_at: now,
     updated_at: now,
   }));
@@ -100,7 +110,8 @@ export async function openTableSession(input: { table_id: string; guests?: numbe
 /** Carga una ronda en la mesa. Si la mesa había pedido la cuenta, vuelve a "abierta". */
 export async function addTableRound(
   sessionId: string,
-  items: CreateOrderInput["items"]
+  items: CreateOrderInput["items"],
+  actor: StaffActor = UNKNOWN_ACTOR
 ): Promise<{ round: Order; session: TableSession }> {
   const session = await requireActiveSession(sessionId);
   const rounds = await listTableSessionRounds(session.id);
@@ -108,6 +119,8 @@ export async function addTableRound(
     source: "table",
     table_session_id: session.id,
     round_number: rounds.length + 1,
+    waiter_id: actor.id,
+    waiter_name: actor.name,
     customer_name: session.table_name,
     customer_phone: "",
     fulfillment_type: "dine_in",
@@ -172,7 +185,8 @@ export async function requestTableBill(sessionId: string): Promise<TableSession>
  */
 export async function closeTableSession(
   sessionId: string,
-  rawPayments: unknown
+  rawPayments: unknown,
+  actor: StaffActor = UNKNOWN_ACTOR
 ): Promise<TableSessionDetail> {
   const session = await requireActiveSession(sessionId);
   const rounds = await listTableSessionRounds(session.id);
@@ -205,6 +219,8 @@ export async function closeTableSession(
     subtotal: total,
     total,
     closed_at: now,
+    closed_by_id: actor.id,
+    closed_by_name: actor.name,
     status_history: withHistory(session, "closed", now),
   });
   if (!closed) throw new Error("Esa mesa ya se cobró desde otro dispositivo.");

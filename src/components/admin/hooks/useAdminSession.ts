@@ -10,6 +10,8 @@ import type { StaffRole } from "@/types/domain";
 export function useAdminSession(onEnter?: (role: StaffRole) => void) {
   const [unlocked, setUnlocked] = useState(false);
   const [role, setRole] = useState<StaffRole>("owner");
+  /** Nombre del mozo que entró ("Hola, Juan"). `null` para el dueño. */
+  const [staffName, setStaffName] = useState<string | null>(null);
   const [checkingSession, setCheckingSession] = useState(false);
   const [pinInput, setPinInput] = useState("");
   const [pinError, setPinError] = useState(false);
@@ -17,8 +19,9 @@ export function useAdminSession(onEnter?: (role: StaffRole) => void) {
   const onEnterRef = useRef(onEnter);
   onEnterRef.current = onEnter;
 
-  const enterPanel = (nextRole: StaffRole) => {
+  const enterPanel = (nextRole: StaffRole, name: string | null = null) => {
     setRole(nextRole);
+    setStaffName(nextRole === "waiter" ? name : null);
     onEnterRef.current?.(nextRole);
     setUnlocked(true);
   };
@@ -47,8 +50,8 @@ export function useAdminSession(onEnter?: (role: StaffRole) => void) {
       try {
         const res = await fetch("/api/admin/auth", { signal: controller.signal });
         if (res.ok) {
-          const data = (await res.json()) as { role?: StaffRole };
-          if (active) enterPanel(data.role === "waiter" ? "waiter" : "owner");
+          const data = (await res.json()) as { role?: StaffRole; name?: string | null };
+          if (active) enterPanel(data.role === "waiter" ? "waiter" : "owner", data.name ?? null);
         }
       } catch {
         // Ignora timeout o error de red al restaurar sesión
@@ -79,8 +82,8 @@ export function useAdminSession(onEnter?: (role: StaffRole) => void) {
         body: JSON.stringify({ pin: candidate }),
       });
       if (res.ok) {
-        const data = (await res.json()) as { role?: StaffRole };
-        enterPanel(data.role === "waiter" ? "waiter" : "owner");
+        const data = (await res.json()) as { role?: StaffRole; name?: string | null };
+        enterPanel(data.role === "waiter" ? "waiter" : "owner", data.name ?? null);
         setPinError(false);
         setPinInput("");
       } else if (res.status === 429) {
@@ -99,6 +102,7 @@ export function useAdminSession(onEnter?: (role: StaffRole) => void) {
     unlocked,
     role,
     isWaiter: role === "waiter",
+    staffName,
     checkingSession,
     pinInput,
     setPinInput,

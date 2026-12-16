@@ -108,6 +108,7 @@ export function TableSessionSheet({
                 <span className="font-mono font-bold text-ink">{session.code}</span>
                 <span className="tabular-nums">
                   {session.guests} {session.guests === 1 ? "persona" : "personas"} · abrió {formatTimeAR(session.opened_at)}
+                  {session.opened_by_name ? ` · ${session.opened_by_name}` : ""}
                 </span>
               </div>
               {errorBox}
@@ -299,7 +300,10 @@ function RoundRow({
   return (
     <li className={`rounded-xl border p-3 ${cooking ? "border-orange-deep bg-surface" : "border-line bg-surface"}`}>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-base font-bold">Ronda {round.round_number}</p>
+        <p className="text-base font-bold">
+          Ronda {round.round_number}
+          {round.waiter_name ? <span className="font-normal text-ink-muted"> · {round.waiter_name}</span> : null}
+        </p>
         <div className="flex items-center gap-2">
           <span className="text-xs tabular-nums text-ink-muted">{minutesAgo(round.created_at)}</span>
           <StateChip state={voided ? "voided" : cooking ? "kitchen" : "served"} />

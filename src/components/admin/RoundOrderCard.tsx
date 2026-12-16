@@ -27,6 +27,7 @@ export function RoundOrderCard({
       <div className="flex items-start justify-between gap-2">
         <h3 className="text-base font-extrabold leading-tight">
           {order.customer_name} · Ronda {order.round_number}
+          {order.waiter_name ? ` · ${order.waiter_name}` : ""}
         </h3>
         <span className="shrink-0 text-xs tabular-nums text-ink-muted">{minutesAgo(order.created_at)}</span>
       </div>

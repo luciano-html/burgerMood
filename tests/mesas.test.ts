@@ -11,6 +11,7 @@ const tctx = (id: string) => ({ params: Promise.resolve({ id }) });
 
 let owner = "";
 let waiter = "";
+let waiterId = "";
 
 async function open(tableId: string, cookie = waiter) {
   const { POST } = await import("@/app/api/tables/route");
@@ -31,22 +32,19 @@ async function detail(id: string, cookie = waiter) {
 }
 
 describe("acceso del mozo", () => {
-  it("el dueño configura el PIN del mozo y el mozo entra con rol de mozo", async () => {
+  it("el dueño carga un mozo y el mozo entra con rol de mozo", async () => {
     owner = await login();
-    const { PATCH } = await import("@/app/api/settings/route");
-    const short = await PATCH(req("/api/settings", { method: "PATCH", cookie: owner, body: { waiter_pin: "123" } }));
+    const { POST: addWaiter } = await import("@/app/api/waiters/route");
+    const short = await addWaiter(req("/api/waiters", { method: "POST", cookie: owner, body: { name: "Juan", pin: "123" } }));
     expect(short.status).toBe(400);
-    const res = await PATCH(req("/api/settings", { method: "PATCH", cookie: owner, body: { waiter_pin: "mozo1234" } }));
-    expect(res.status).toBe(200);
-    // Cambiar un PIN renueva la cookie del dueño (las demás sesiones se cierran)
-    owner = (res.headers.get("set-cookie") ?? "").split(";")[0];
-    const settings = (await J<{ settings: AppStateSnapshot["settings"] }>(res)).settings;
-    expect(settings.waiter_pin).toBeNull(); // el hash nunca sale del servidor
+    const res = await addWaiter(req("/api/waiters", { method: "POST", cookie: owner, body: { name: "Juan", pin: "mozo1234" } }));
+    expect(res.status).toBe(201);
+    waiterId = (await J<{ waiter: { id: string } }>(res)).waiter.id;
 
     const { POST } = await import("@/app/api/admin/auth/route");
     const loginRes = await POST(req("/api/admin/auth", { method: "POST", body: { pin: "mozo1234" }, ip: "10.8.8.8" }));
     expect(loginRes.status).toBe(200);
-    expect((await J<{ role: string }>(loginRes)).role).toBe("waiter");
+    expect(await J<{ role: string; name: string }>(loginRes)).toMatchObject({ role: "waiter", name: "Juan" });
     waiter = (loginRes.headers.get("set-cookie") ?? "").split(";")[0];
   });
 
@@ -276,8 +274,11 @@ describe("cierre de caja con mesas", () => {
   });
 
   it("cambiar el PIN del mozo cierra su sesión", async () => {
-    const { PATCH } = await import("@/app/api/settings/route");
-    const res = await PATCH(req("/api/settings", { method: "PATCH", cookie: owner, body: { waiter_pin: "otro5678" } }));
+    const { PATCH } = await import("@/app/api/waiters/[id]/route");
+    const res = await PATCH(
+      req(`/api/waiters/${waiterId}`, { method: "PATCH", cookie: owner, body: { pin: "otro5678" } }),
+      tctx(waiterId)
+    );
     expect(res.status).toBe(200);
     const { requireStaff } = await import("@/lib/admin-auth");
     const { denied } = await requireStaff(req("/api/tables", { cookie: waiter }));

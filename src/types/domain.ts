@@ -170,11 +170,32 @@ export interface TableSession {
   opened_at: string;
   closed_at: string | null;
   closure_id: string | null;
+  /** Quién abrió la cuenta (copia del nombre: si después se renombra el mozo, el historial no cambia). */
+  opened_by_id?: string | null;
+  opened_by_name?: string | null;
+  /** Quién cobró la mesa. */
+  closed_by_id?: string | null;
+  closed_by_name?: string | null;
   created_at: string;
   updated_at: string;
 }
 
 export type StaffRole = "owner" | "waiter";
+
+/** Mozo con su propio PIN. El hash nunca sale del servidor. No se borran: se desactivan. */
+export interface Waiter {
+  id: string;
+  name: string;
+  active: boolean;
+  created_at: string;
+  updated_at: string;
+}
+
+/** Quién hizo una acción del salón. `id: null` es el dueño. */
+export interface StaffActor {
+  id: string | null;
+  name: string;
+}
 
 /** `dine_in`: ronda de una mesa (no lleva envío ni dirección). */
 export type FulfillmentType = "delivery" | "pickup" | "dine_in";
@@ -233,6 +254,9 @@ export interface Order {
   /** Quién cargó la ronda. En el MVP siempre `mozo`. */
   table_source?: "mozo" | "qr" | null;
   round_number?: number | null;
+  /** Rondas de mesa: quién la cargó (copia del nombre). */
+  waiter_id?: string | null;
+  waiter_name?: string | null;
   /** `[{ status, at }]` de cada transición. */
   status_history?: StatusHistoryEntry[] | null;
   customer_name: string;

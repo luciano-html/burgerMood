@@ -6,6 +6,7 @@ import {
   requireAdminPin,
 } from "@/lib/admin-auth";
 import { updateStoreSettings } from "@/lib/repository";
+import { isPinTaken, PIN_IN_USE_MESSAGE } from "@/lib/waiters";
 import { hashPin, MIN_PIN_LENGTH, sanitizeText, publicErrorMessage } from "@/lib/security";
 import { normalizeWeeklySchedule, validateWeeklySchedule } from "@/lib/store-schedule";
 import type { DeliveryZone, StoreSettings } from "@/types/domain";
@@ -102,31 +103,24 @@ export async function PATCH(request: Request) {
           { status: 400 }
         );
       }
+      // Se entra solo con el PIN: no puede coincidir con el de ningún mozo.
+      if (await isPinTaken(cleanPin, { skipOwner: true })) {
+        return NextResponse.json({ error: PIN_IN_USE_MESSAGE }, { status: 409 });
+      }
       // El PIN se guarda hasheado (scrypt), nunca en texto plano
       patch.admin_pin = await hashPin(cleanPin);
     }
-    if (body.waiter_pin === null || body.waiter_pin === "") {
-      // Quita el acceso de mozo.
-      patch.waiter_pin = null;
-    } else if (typeof body.waiter_pin === "string") {
-      const cleanPin = sanitizeText(body.waiter_pin, 32);
-      if (cleanPin.length < MIN_PIN_LENGTH) {
-        return NextResponse.json(
-          { error: `El PIN del mozo debe tener al menos ${MIN_PIN_LENGTH} caracteres.` },
-          { status: 400 }
-        );
-      }
-      patch.waiter_pin = await hashPin(cleanPin);
-    }
+    // Los PIN de los mozos ya no se cargan acá: cada mozo tiene el suyo (`/api/waiters`).
     if (Array.isArray(body.tables)) {
       // Se sanea en el repositorio (`normalizeTables`): ids y códigos únicos, nombre obligatorio.
       patch.tables = body.tables.slice(0, 120);
     }
 
     const settings = await updateStoreSettings(patch);
-    if (patch.admin_pin || patch.waiter_pin !== undefined) {
+    if (patch.admin_pin) {
       invalidateAdminPinCache();
-      // Al cambiar un PIN se cierran las demás sesiones; la del dueño se renueva con la nueva huella.
+      // Cambiar el PIN del dueño cierra todas las sesiones (también las de los mozos); la del dueño
+      // se renueva con la nueva huella.
       return applySessionCookie(NextResponse.json({ settings }), await currentPinVersion(), "owner");
     }
     return NextResponse.json({ settings });

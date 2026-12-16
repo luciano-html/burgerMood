@@ -22,5 +22,6 @@ process.env.CB_PIN_FAIL_DELAY_MS = "0";
 // `next/font` solo existe compilado por Next: en los tests alcanza con una fuente vacía.
 vi.mock("next/font/google", () => ({
   Bebas_Neue: () => ({ variable: "" }),
+  Barlow_Condensed: () => ({ variable: "" }),
   DM_Sans: () => ({ variable: "" }),
 }));
