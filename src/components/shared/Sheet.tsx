@@ -22,6 +22,10 @@ interface SheetProps {
 export function Sheet({ open, onClose, title, closeLabel, children, wide, className = "" }: SheetProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
+  // Si el padre ya la cerró (`open=false`), el evento `close` nativo que llega después no es un cierre del usuario:
+  // avisarlo pisaría a otra hoja que se acaba de abrir (pasar de «Más» a «Ver la cuenta»).
+  const openRef = useRef(open);
+  openRef.current = open;
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -53,7 +57,9 @@ export function Sheet({ open, onClose, title, closeLabel, children, wide, classN
       ref={dialogRef}
       {...({ closedby: "any" } as Record<string, string>)}
       aria-labelledby={titleId}
-      onClose={onClose}
+      onClose={() => {
+        if (openRef.current) onClose();
+      }}
       className={`mood-sheet m-auto mb-0 w-full max-w-full rounded-t-2xl border-0 bg-paper p-0 text-ink shadow-sheet sm:mb-auto sm:rounded-2xl ${
         wide ? "sm:max-w-5xl" : "sm:max-w-lg"
       } ${className}`}

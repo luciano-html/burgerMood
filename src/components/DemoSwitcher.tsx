@@ -2,11 +2,11 @@
 
 import React, { useRef } from "react";
 import Link from "next/link";
-import { Check, ChevronDown, LayoutGrid } from "lucide-react";
+import { Check, ChevronDown, LayoutGrid, Smartphone } from "lucide-react";
 import { PANEL_VERSIONS } from "@/components/panel/versions";
 import { demoHome, type DemoVersion } from "@/lib/demo-version";
 
-export type DemoCurrent = DemoVersion | `p${(typeof PANEL_VERSIONS)[number]["id"]}`;
+export type DemoCurrent = DemoVersion | `p${(typeof PANEL_VERSIONS)[number]["id"]}` | "mozo";
 
 const VERSIONS: { id: DemoVersion; label: string }[] = [
   { id: "v1", label: "Portada gigante" },
@@ -75,6 +75,18 @@ export function DemoSwitcher({ current }: { current: DemoCurrent }) {
                   </Link>
                 </li>
               ))}
+              <li>
+                <Link
+                  href="/mozo"
+                  onClick={() => panelRef.current?.hidePopover()}
+                  aria-current={current === "mozo" ? "page" : undefined}
+                  className={`${item} ${current === "mozo" ? "bg-orange-tint" : ""}`}
+                >
+                  <Smartphone className="h-4 w-6 shrink-0" aria-hidden="true" />
+                  <span className="flex-1 font-medium">Mozo (celular)</span>
+                  {current === "mozo" && <Check className="h-4 w-4 text-orange-deep" aria-hidden="true" />}
+                </Link>
+              </li>
             </ul>
           </li>
           <li className="mt-1 border-t border-line pt-1">

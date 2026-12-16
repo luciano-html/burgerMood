@@ -1,0 +1,16 @@
+{
+  "name": "Burger Mood · Salón",
+  "short_name": "Salón",
+  "description": "Mesas del salón para el mozo.",
+  "lang": "es-AR",
+  "start_url": "/mozo",
+  "scope": "/mozo",
+  "display": "fullscreen",
+  "orientation": "portrait",
+  "background_color": "#fbf4e9",
+  "theme_color": "#fbf4e9",
+  "icons": [
+    { "src": "/icon-mozo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon-mozo.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}
