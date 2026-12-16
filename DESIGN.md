@@ -249,6 +249,9 @@ Don't:
 - Don't mostrar precios en la comanda de cocina.
 - Don't usar grises neutros: todo gris es cálido.
 - Don't dejar restos de la marca anterior (azul marino, celeste, dorado, Barlow, emblema de Campeones).
+- Don't poner más de una acción principal por tarjeta de pedido ni por pantalla del panel: lo secundario va detrás de «Más» o «Más acciones».
+- Don't usar color para el medio de pago ni para datos que no son etapa ni acción.
+- Don't esconder atajos de teclado ni dejar botones de solo ícono en los encabezados.
 Do:
 - Do poner tinta sobre el naranja de marca.
 - Do usar `orange-deep` para texto y bordes naranjas sobre papel.
@@ -256,9 +259,31 @@ Do:
 - Do mostrar completos los nombres de zonas, mesas y agregados (sin `truncate`).
 - Do apoyar las fotos recortadas sobre la ficha crema, sin marcos ni placas con texto.
 - Do escribir los precios entre backticks en Markdown de agentes (`$ 2.000`).
+- Do escribir las etapas y los pasos con el glosario de abajo, igual en /admin, los paneles y /mozo.
+- Do que el próximo paso de cada pedido esté siempre en el mismo lugar de la tarjeta y diga verbo + objeto.
 Map: src/app/tienda.css
 Map: src/app/tienda-v2.css
 Map: src/app/tienda-comun.css
 Map: tailwind.config.ts
 Map: src/app/tema.css
 Full: .impeccable/design-full.md (read a section when you need its detail)
+
+## Paneles de empleados: carga cognitiva
+
+Reglas que salieron de reducir la carga de /admin, /panel/1 a 4 y /mozo (medición en `.impeccable/review/carga-cognitiva/`). La pregunta de cada pantalla es «¿qué hago ahora?» y se contesta en menos de 2 segundos.
+
+- **Una acción principal por tarjeta y por pantalla.** Lo poco frecuente (editar, eliminar, volver, reportar, WhatsApp, sonido, cerrar sesión) va detrás de «Más» (encabezado) o «Más acciones» (pedido).
+- **Encabezado corto:** estado del local, búsqueda, «Pedido de mostrador» y «Cerrar caja» a la vista; el resto en «Más». En celular el encabezado no es fijo y la navegación va en un solo renglón.
+- **Color solo para la etapa y para la acción principal.** El medio de pago es texto con ícono, sin color. La alerta roja es solo para lo que falla.
+- **Estados con ícono, color y palabra;** nada se resuelve solo por color.
+- **Sesión y red:** si la sesión se cae, el panel vuelve al PIN (nunca queda un tablero vacío); sin red se avisa con un renglón fijo.
+- **Selector de demos:** los encabezados le dejan lugar (`demo-gap`), no lo tapan.
+
+Glosario (una sola palabra por cosa):
+
+| Cosa | Palabra |
+|---|---|
+| Etapas | Para contestar, Listos para cocina, En plancha, En reparto, Para retirar, Entregados |
+| Mesa | Libre, Ocupada, En cocina, Pidió la cuenta, Servida |
+| Pasos | Confirmar pedido, Mandar a cocina, Mandar a reparto, Dejar para retirar, Marcar entregado, Marcar servida |
+| Otros | Pedido de mostrador, Cerrar caja, Cerrar sesión, Cambiar de mozo, Reportar un problema |

@@ -228,6 +228,19 @@ body:has(.demo-switch) .tienda nav[aria-label="Categorías de la carta"] ul {
     margin-left: 3.25rem;
   }
 }
+/* Vista del mozo: el selector fijo va en su propia franja arriba, así la columna no se corre */
+body:has(.demo-switch) .mozo-top {
+  padding-top: 3.75rem;
+}
+body:has(.demo-switch) .demo-gap {
+  padding-left: 5.5rem;
+}
+/* Paneles: el selector tampoco tapa el logo, el estado del local ni la barra lateral */
+@media (min-width: 1024px) {
+  body:has(.demo-switch) .demo-gap-side {
+    padding-top: 4rem;
+  }
+}
 @media (max-width: 359px) {
   body:has(.demo-switch) header h1 svg {
     display: none;

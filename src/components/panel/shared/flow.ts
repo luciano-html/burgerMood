@@ -3,16 +3,16 @@ import { isShippingPending } from "@/components/admin/hooks/useOrderActions";
 import type { PanelOrders } from "@/components/admin/hooks/usePanelOrders";
 import type { Order } from "@/types/domain";
 
-/** Etapa de un pedido, tal como la nombran las cinco versiones. */
+/** Etapa de un pedido, tal como la nombran las cuatro versiones. */
 export type Stage = "reply" | "confirmed" | "kitchen" | "road" | "ready" | "done";
 
 export const STAGES: Record<Stage, { label: string; short: string; tone: string; dot: string; line: string; icon: typeof ChefHat }> = {
-  reply: { label: "Para contestar", short: "Contestar", tone: "bg-warn-tint text-warn", dot: "bg-amber", line: "#e0a100", icon: MessageCircle },
-  confirmed: { label: "Listos para cocina", short: "Confirmados", tone: "bg-done-tint text-done", dot: "bg-done", line: "#45368f", icon: ThumbsUp },
-  kitchen: { label: "En la plancha", short: "Plancha", tone: "bg-orange-tint text-orange-deep", dot: "bg-orange", line: "#ff5a1f", icon: ChefHat },
-  road: { label: "En reparto", short: "Reparto", tone: "bg-info-tint text-info", dot: "bg-info", line: "#1f4c8f", icon: Bike },
-  ready: { label: "Por retirar", short: "Retiro", tone: "bg-petrol-tint text-petrol", dot: "bg-petrol", line: "#0b8a6b", icon: PackageCheck },
-  done: { label: "Entregados", short: "Entregados", tone: "bg-voided-tint text-voided", dot: "bg-voided", line: "#8c7b68", icon: CheckCircle2 },
+  reply: { label: "Para contestar", short: "Contestar", tone: "bg-amber text-ink", dot: "bg-amber", line: "#ffc23d", icon: MessageCircle },
+  confirmed: { label: "Listos para cocina", short: "Listos", tone: "bg-[#5b3fd6] text-white", dot: "bg-[#5b3fd6]", line: "#5b3fd6", icon: ThumbsUp },
+  kitchen: { label: "En plancha", short: "Plancha", tone: "bg-orange text-ink", dot: "bg-orange", line: "#ff5426", icon: ChefHat },
+  road: { label: "En reparto", short: "Reparto", tone: "bg-[#2563eb] text-white", dot: "bg-[#2563eb]", line: "#2563eb", icon: Bike },
+  ready: { label: "Para retirar", short: "Retirar", tone: "bg-[#087a5e] text-white", dot: "bg-[#087a5e]", line: "#087a5e", icon: PackageCheck },
+  done: { label: "Entregados", short: "Entregados", tone: "bg-[#d6ccbf] text-ink", dot: "bg-voided", line: "#8c7b68", icon: CheckCircle2 },
 };
 
 /** De lo que más apura a lo que menos. */
@@ -49,7 +49,18 @@ export function byUrgency(list: Order[]): Order[] {
 export interface Step {
   label: string;
   run: () => void;
+  /** Color del botón: el de la etapa a la que manda el pedido. */
+  tone?: string;
 }
+
+/** Botones del próximo paso, cada uno con el color de su destino (texto con contraste AA). */
+const ACTION = {
+  confirm: "bg-[#5b3fd6] text-white hover:bg-[#4a31b8]",
+  kitchen: "bg-orange text-ink hover:bg-orange-hover",
+  road: "bg-[#2563eb] text-white hover:bg-[#1d4fc4]",
+  pickup: "bg-[#087a5e] text-white hover:bg-[#06664e]",
+  done: "bg-ink text-surface hover:bg-ink-soft",
+};
 
 export interface Flow {
   stage: Stage;
@@ -73,30 +84,31 @@ export function getFlow(order: Order, orders: PanelOrders, readOnly: boolean): F
       flow.needsShipping = isShippingPending(order);
       if (!flow.needsShipping) {
         flow.next = {
-          label: order.customer_phone.trim() ? "Enviar seguimiento" : "Marcar confirmada",
+          label: "Confirmar pedido",
           run: () => orders.handleConfirmSaleAndSendLink(order),
+          tone: ACTION.confirm,
         };
       }
       break;
     case "confirmed":
-      flow.next = { label: "Confirmar a cocina", run: to("preparing") };
+      flow.next = { label: "Mandar a cocina", run: to("preparing"), tone: ACTION.kitchen };
       break;
     case "kitchen":
       if (order.source === "table") {
-        flow.next = { label: "Servida", run: () => void orders.handleServeRound(order) };
+        flow.next = { label: "Marcar servida", run: () => void orders.handleServeRound(order), tone: ACTION.done };
         break;
       }
       flow.back = { label: "Volver a pendientes", run: to("pending_wsp") };
       if (order.fulfillment_type === "delivery") {
-        flow.next = { label: "Enviar a reparto", run: to("delivering") };
+        flow.next = { label: "Mandar a reparto", run: to("delivering"), tone: ACTION.road };
       } else {
-        flow.next = { label: "Por entregar", run: to("ready_pickup") };
-        flow.quick = { label: "Ya entregado", run: to("completed") };
+        flow.next = { label: "Dejar para retirar", run: to("ready_pickup"), tone: ACTION.pickup };
+        flow.quick = { label: "Marcar entregado", run: to("completed") };
       }
       break;
     case "road":
     case "ready":
-      flow.next = { label: "Marcar entregado", run: to("completed") };
+      flow.next = { label: "Marcar entregado", run: to("completed"), tone: ACTION.done };
       flow.back = { label: "Volver a la plancha", run: to("preparing") };
       break;
     case "done":

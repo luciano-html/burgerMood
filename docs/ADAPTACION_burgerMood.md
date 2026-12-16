@@ -285,7 +285,7 @@ Zona 1 $2.000 · Zona 2 $2.500 · Zona 3 $3.000 · Zona 4 $3.500 · Zona 5 $4.00
 - **Versión 3 (`/v3`):** eliminada el 2026-12-14. Sus piezas que usan V1 y V2 (detalle, carrito, checkout y animaciones) quedaron en `src/components/store/shared/` y `src/app/tienda-comun.css`.
 
 ### Rediseño del panel, en prueba (2026-12-12)
-- `/panel` ofrece cinco diseños sobre el mismo backend; `/admin` sigue siendo el panel en uso. La lógica está en `src/components/admin/hooks/`, así las reglas se cambian una sola vez.
+- `/panel` ofrece cuatro diseños sobre el mismo backend; `/admin` sigue siendo el panel en uso. La lógica está en `src/components/admin/hooks/`, así las reglas se cambian una sola vez.
 - Carta, Ganancias y Configuración todavía no se rediseñaron. Datos de demo locales: `scripts/seed-demo.mjs`.
 - **Pendiente:** que el dueño elija; se completa esa versión, reemplaza a `/admin` y se borran las demás.
 

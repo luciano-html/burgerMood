@@ -8,7 +8,7 @@ export default function PanelMenuPage() {
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4 py-10">
       <BurgerMoodEmblem className="h-14 w-14" />
       <h1 className="mt-4 text-2xl font-extrabold">Elegí qué panel probar</h1>
-      <p className="mt-1 text-ink-soft">Los cinco trabajan sobre los mismos pedidos, mesas y carta.</p>
+      <p className="mt-1 text-ink-soft">Los cuatro trabajan sobre los mismos pedidos, mesas y carta.</p>
       <ul className="mt-5 space-y-2">
         {PANEL_VERSIONS.map((v) => (
           <li key={v.id}>

@@ -5,7 +5,7 @@ import { ReportProblemDialog } from "@/components/ReportProblemDialog";
 import { setCardsExpanded, useExpandedCards } from "@/lib/card-expansion";
 import { useMemo, useState } from "react";
 import Link from "next/link";
-import { Bell, BellOff, Check, ChefHat, Clock, ExternalLink, Lock, ChevronDown, ChevronsDownUp, ChevronsUpDown, Armchair, LifeBuoy, MessageSquareWarning, LogOut, Flag, MapPin, MessageCircle, Pencil, Plus, Printer, Search, Settings, Store, Trash2, TrendingUp, Truck, Undo2, UtensilsCrossed, Wallet } from "lucide-react";
+import { Check, ChefHat, Clock, ExternalLink, Lock, ChevronDown, ChevronsDownUp, ChevronsUpDown, Armchair, LifeBuoy, MessageSquareWarning, Flag, MapPin, MessageCircle, Pencil, Plus, Printer, Search, Settings, Store, Trash2, TrendingUp, Truck, Undo2, UtensilsCrossed, Wallet } from "lucide-react";
 import { BurgerMoodEmblem } from "@/components/BurgerMoodEmblem";
 import { UndoBanner } from "@/components/UndoBanner";
 import { EarningsPanel } from "@/components/admin/EarningsPanel";
@@ -22,7 +22,9 @@ import { useAppState } from "@/hooks/useAppState";
 import { formatARS, formatTimeAR, minutesAgo } from "@/lib/format";
 import { buildCustomerWhatsappUrl, buildOnTheWayWhatsappUrl } from "@/lib/whatsapp";
 import { wspClick } from "@/lib/wsp-send";
-import { WspFeedbackToast, WspModeMenu } from "@/components/admin/WspSendControls";
+import { OfflineBanner } from "@/components/mozo/mozo-ui";
+import { WspFeedbackToast } from "@/components/admin/WspSendControls";
+import { MoreMenu, menuItem } from "@/components/panel/shared/controls";
 import type { AppStateSnapshot, DeliveryZone, Order } from "@/types/domain";
 import { SettingsPanel } from "@/components/admin/SettingsPanel";
 import { MenuEditor } from "@/components/admin/MenuEditor";
@@ -39,7 +41,11 @@ interface AdminClientProps {
 
 export function AdminClient({ initialState }: AdminClientProps) {
   // El rol lo define el servidor al iniciar sesión; el mozo solo ve Mesas y Pedidos (lectura).
-  const session = useAdminSession((role) => setActiveTab(role === "waiter" ? "tables" : "orders"));
+  // El mozo tiene su propia pantalla, pensada para el celular
+  const session = useAdminSession((role) => {
+    if (role === "waiter") window.location.replace("/mozo");
+    else setActiveTab("orders");
+  });
   const {
     unlocked,
     isWaiter,
@@ -53,7 +59,10 @@ export function AdminClient({ initialState }: AdminClientProps) {
     handleLogout,
     handleUnauthorized,
   } = session;
-  const { state, setState, refresh } = useAppState(initialState, unlocked);
+  const { state, setState, refresh, offline } = useAppState(initialState, unlocked, {
+    // Si la sesión se cae (venció, cambió el PIN), vuelve al PIN en vez de mostrar el tablero vacío
+    onSessionLost: handleUnauthorized,
+  });
   const { settings, products, orders, cash_closures, mode } = state;
   const categories = settings.categories ?? [];
   const tableSessions = state.table_sessions ?? [];
@@ -208,6 +217,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
 
   return (
     <div className="min-h-screen bg-paper text-ink">
+      <OfflineBanner offline={offline} />
       {/* Barra superior operativa */}
       <header className="z-30 lg:sticky lg:top-0 border-b border-line bg-surface backdrop-blur-md">
         <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-3 px-4 py-3">
@@ -218,11 +228,11 @@ export function AdminClient({ initialState }: AdminClientProps) {
                 <h1 className="text-base font-extrabold tracking-tight text-ink sm:text-lg">
                   Burger Mood · {isWaiter ? "Salón" : "Gestión"}
                 </h1>
-                <span className="rounded-md border border-line bg-surface px-2 py-0.5 text-xs font-semibold text-ink-soft">
+                <span className="hidden rounded-md border border-line bg-surface px-2 py-0.5 text-xs font-semibold text-ink-soft sm:inline">
                   {mode === "supabase" ? "En línea" : "Local"}
                 </span>
               </div>
-              <p className="text-xs text-ink-soft tabular-nums">
+              <p className="hidden text-sm text-ink-soft tabular-nums sm:block">
                 Envíos por zona desde {formatARS(minZonePrice)} · {settings.pickup_address}
               </p>
             </div>
@@ -260,7 +270,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
                   Manual hasta {storeOpen.nextChangeAt ? formatTimeAR(storeOpen.nextChangeAt) : "…"} · Volver a automático
                 </button>
               ) : (
-                <span className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-orange-tint px-3 py-2 text-xs font-bold text-orange-deep">
+                <span className="hidden items-center gap-1.5 rounded-xl border border-line-strong bg-orange-tint px-3 py-2 text-xs font-bold text-orange-deep sm:inline-flex">
                   <Clock className="h-3.5 w-3.5" />
                   Automático
                   {storeOpen.nextChangeAt
@@ -269,53 +279,21 @@ export function AdminClient({ initialState }: AdminClientProps) {
                 </span>
               ))}
 
-            <WspModeMenu />
               </>
             )}
 
-            <button
-              type="button"
-              onClick={() => setSoundEnabled((s) => !s)}
-              aria-label={soundEnabled ? "Silenciar alertas" : "Activar sonido de alertas"}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-2 text-xs font-bold text-ink-soft hover:border-line-strong hover:text-ink min-h-11 min-w-11 justify-center"
+            <MoreMenu
+              soundEnabled={soundEnabled}
+              onToggleSound={() => setSoundEnabled((s) => !s)}
+              isWaiter={isWaiter}
+              onReport={() => setReportDialog({ open: true })}
+              onLogout={() => void handleLogout()}
             >
-              {soundEnabled ? (
-                <Bell className="h-4 w-4 text-orange-deep" />
-              ) : (
-                <BellOff className="h-4 w-4 text-ink-soft" />
-              )}
-              <span className="hidden sm:inline">{soundEnabled ? "Sonido ON" : "Silencio"}</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setReportDialog({ open: true })}
-              aria-label="Reportar un problema"
-              title="Reportar un problema"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface p-2 text-xs font-bold text-ink-soft hover:border-line-strong hover:text-ink min-h-11 min-w-11"
-            >
-              <LifeBuoy className="h-4 w-4" />
-              <span className="hidden md:inline">Reportar problema</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => void handleLogout()}
-              aria-label="Cerrar sesión"
-              title="Cerrar sesión"
-              className="inline-flex items-center justify-center rounded-xl border border-line bg-surface p-2 text-ink-soft hover:border-line-strong hover:text-ink min-h-11 min-w-11"
-            >
-              <LogOut className="h-4 w-4" />
-            </button>
-
-            <Link
-              href="/"
-              target="_blank"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-line-strong bg-orange-tint px-3 py-2 text-xs font-extrabold text-ink hover:bg-orange-tint min-h-11"
-            >
-              <ExternalLink className="h-3.5 w-3.5 text-orange-deep" />
-              <span>Abrir Tienda</span>
-            </Link>
+              <Link href="/" target="_blank" role="menuitem" className={menuItem}>
+                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                Abrir la tienda
+              </Link>
+            </MoreMenu>
           </div>
         </div>
 
@@ -323,33 +301,33 @@ export function AdminClient({ initialState }: AdminClientProps) {
         <div className="mx-auto max-w-[1280px] border-t border-line px-4">
           <nav
             aria-label="Secciones de gestión"
-            className="flex w-full flex-wrap items-center gap-1"
+            className="flex w-full items-center gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           >
-            <div className="flex flex-wrap items-center gap-1">
+            <div className="flex shrink-0 items-center gap-1">
               <button
                 type="button"
                 aria-current={activeTab === "orders" ? "page" : undefined}
                 onClick={() => setActiveTab("orders")}
-                className={`inline-flex min-h-11 items-center gap-2 border-b-[3px] px-3 text-sm font-bold tabular-nums transition-colors ${
+                className={`inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-[3px] px-3 text-sm font-bold tabular-nums transition-colors ${
                   activeTab === "orders"
                     ? "border-orange-deep text-ink"
                     : "border-transparent text-ink-soft hover:text-ink"
                 }`}
               >
-                <ChefHat className="h-4 w-4" />
+                <ChefHat className="hidden h-4 w-4 sm:block" aria-hidden="true" />
                 Pedidos ({activeOrdersCount})
               </button>
               <button
                 type="button"
                 aria-current={activeTab === "tables" ? "page" : undefined}
                 onClick={() => setActiveTab("tables")}
-                className={`inline-flex min-h-11 items-center gap-2 border-b-[3px] px-3 text-sm font-bold tabular-nums transition-colors ${
+                className={`inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-[3px] px-3 text-sm font-bold tabular-nums transition-colors ${
                   activeTab === "tables"
                     ? "border-orange-deep text-ink"
                     : "border-transparent text-ink-soft hover:text-ink"
                 }`}
               >
-                <Armchair className="h-4 w-4" />
+                <Armchair className="hidden h-4 w-4 sm:block" aria-hidden="true" />
                 Mesas ({tableSessions.filter(isSessionActive).length})
               </button>
               {!isWaiter && (
@@ -357,44 +335,44 @@ export function AdminClient({ initialState }: AdminClientProps) {
                 type="button"
                 aria-current={activeTab === "menu" ? "page" : undefined}
                 onClick={() => setActiveTab("menu")}
-                className={`inline-flex min-h-11 items-center gap-2 border-b-[3px] px-3 text-sm font-bold tabular-nums transition-colors ${
+                className={`inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-[3px] px-3 text-sm font-bold tabular-nums transition-colors ${
                   activeTab === "menu"
                     ? "border-orange-deep text-ink"
                     : "border-transparent text-ink-soft hover:text-ink"
                 }`}
               >
-                <UtensilsCrossed className="h-4 w-4" />
+                <UtensilsCrossed className="hidden h-4 w-4 sm:block" aria-hidden="true" />
                 Carta y Precios
               </button>
               )}
             </div>
 
             {!isWaiter && (
-              <div className="ml-auto flex flex-wrap items-center gap-1">
+              <div className="flex shrink-0 items-center gap-1 sm:ml-auto">
               <button
                 type="button"
                 aria-current={activeTab === "earnings" ? "page" : undefined}
                 onClick={() => setActiveTab("earnings")}
-                className={`inline-flex min-h-11 items-center gap-2 border-b-[3px] px-3 text-sm font-bold tabular-nums transition-colors ${
+                className={`inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-[3px] px-3 text-sm font-bold tabular-nums transition-colors ${
                   activeTab === "earnings"
                     ? "border-orange-deep text-ink"
                     : "border-transparent text-ink-soft hover:text-ink"
                 }`}
               >
-                <TrendingUp className="h-4 w-4" />
+                <TrendingUp className="hidden h-4 w-4 sm:block" aria-hidden="true" />
                 Ganancias
               </button>
               <button
                 type="button"
                 aria-current={activeTab === "settings" ? "page" : undefined}
                 onClick={() => setActiveTab("settings")}
-                className={`inline-flex min-h-11 items-center gap-2 border-b-[3px] px-3 text-sm font-bold tabular-nums transition-colors ${
+                className={`inline-flex min-h-11 shrink-0 items-center gap-2 whitespace-nowrap border-b-[3px] px-3 text-sm font-bold tabular-nums transition-colors ${
                   activeTab === "settings"
                     ? "border-orange-deep text-ink"
                     : "border-transparent text-ink-soft hover:text-ink"
                 }`}
               >
-                <Settings className="h-4 w-4" />
+                <Settings className="hidden h-4 w-4 sm:block" aria-hidden="true" />
                 Configuración
               </button>
               </div>
@@ -419,6 +397,8 @@ export function AdminClient({ initialState }: AdminClientProps) {
                 />
               </div>
 
+              <div className="flex flex-wrap items-center gap-2">
+              <ExpandAllToggle ids={[...pendingOrders, ...preparingOrders, ...deliveringOrders, ...readyPickupOrders, ...completedOrders].map((o) => o.id)} />
               {!isWaiter && (
                 <button
                   type="button"
@@ -426,9 +406,10 @@ export function AdminClient({ initialState }: AdminClientProps) {
                   className="mood-btn min-h-11 text-sm"
                 >
                   <Plus className="h-4 w-4" />
-                  Pedido mostrador
+                  Pedido de mostrador
                 </button>
               )}
+              </div>
             </div>
 
             {tableError && (
@@ -506,10 +487,9 @@ export function AdminClient({ initialState }: AdminClientProps) {
                 <div className="mb-3 flex items-center justify-between gap-2 border-b border-line pb-2">
                   <h2 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-ink">
                     <span className="h-2 w-2 rounded-full bg-amber" />
-                    Pendiente WSP/MOSTRADOR
+                    Pendientes
                   </h2>
                   <div className="flex items-center gap-1.5">
-                    <ExpandAllToggle ids={pendingOrders.map((o) => o.id)} />
                     <span className="text-xs font-bold text-ink-soft tabular-nums">
                       {pendingOrders.length}
                     </span>
@@ -534,7 +514,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
                         zones={settings.delivery_zones}
                         onSetShipping={(shipping) => void handleSetShipping(order.code, shipping)}
                         onAdvance={() => handleOrderStatus(order.code, "preparing")}
-                        advanceLabel="Confirmar a cocina"
+                        advanceLabel="Mandar a cocina"
                         advanceDisabledReason={
                           order.wsp_confirmed ? undefined : "Primero confirmá la venta con el cliente"
                         }
@@ -558,10 +538,9 @@ export function AdminClient({ initialState }: AdminClientProps) {
                 <div className="mb-3 flex items-center justify-between gap-2 border-b border-line pb-2">
                   <h2 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-ink">
                     <span className="h-2 w-2 rounded-full bg-orange-deep" />
-                    En preparación
+                    En plancha
                   </h2>
                   <div className="flex items-center gap-1.5">
-                    <ExpandAllToggle ids={preparingOrders.map((o) => o.id)} />
                     {preparingPatties > 0 && (
                       <span className="rounded border border-line-strong bg-orange-tint px-2 py-0.5 text-xs font-extrabold text-orange-deep tabular-nums">
                         {preparingPatties} med. en plancha
@@ -593,7 +572,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
                         transferAlias={settings.transfer_alias}
                         busy={busyOrderCode === order.code}
                         onRevert={() => handleOrderStatus(order.code, "pending_wsp")}
-                        revertLabel="Volver a Pendiente WSP/MOSTRADOR"
+                        revertLabel="Volver a Pendientes"
                         onAdvance={() =>
                           handleOrderStatus(
                             order.code,
@@ -602,8 +581,8 @@ export function AdminClient({ initialState }: AdminClientProps) {
                         }
                         advanceLabel={
                           order.fulfillment_type === "delivery"
-                            ? "Enviar a reparto"
-                            : "Por entregar"
+                            ? "Mandar a reparto"
+                            : "Dejar para retirar"
                         }
                         onQuickAdvance={
                           order.fulfillment_type === "pickup"
@@ -611,7 +590,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
                             : undefined
                         }
                         quickAdvanceLabel={
-                          order.fulfillment_type === "pickup" ? "Ya entregado" : undefined
+                          order.fulfillment_type === "pickup" ? "Marcar entregado" : undefined
                         }
                         onEdit={() => setEditingOrder(order)}
                         onReport={() => setReportDialog({ open: true, orderCode: order.code })}
@@ -637,7 +616,6 @@ export function AdminClient({ initialState }: AdminClientProps) {
                     En reparto
                   </h2>
                   <div className="flex items-center gap-1.5">
-                    <ExpandAllToggle ids={deliveringOrders.map((o) => o.id)} />
                     <span className="text-xs font-bold text-ink-soft tabular-nums">
                       {deliveringOrders.length}
                     </span>
@@ -655,9 +633,9 @@ export function AdminClient({ initialState }: AdminClientProps) {
                         transferAlias={settings.transfer_alias}
                         busy={busyOrderCode === order.code}
                         onRevert={() => handleOrderStatus(order.code, "preparing")}
-                        revertLabel="Volver a En preparación"
+                        revertLabel="Volver a la plancha"
                         onAdvance={() => handleOrderStatus(order.code, "completed")}
-                        advanceLabel="Marcar Entregado"
+                        advanceLabel="Marcar entregado"
                         onEdit={() => setEditingOrder(order)}
                         onReport={() => setReportDialog({ open: true, orderCode: order.code })}
                         onDelete={() => setDeletingOrder(order)}
@@ -684,7 +662,6 @@ export function AdminClient({ initialState }: AdminClientProps) {
                     <span className="text-xs font-bold text-ink-soft tabular-nums">
                       {completedOrders.length}
                     </span>
-                    <ExpandAllToggle ids={[...readyPickupOrders, ...completedOrders].map((o) => o.id)} />
                     {readyPickupOrders.length > 0 && (
                       <span className="rounded border border-warn bg-warn-tint px-1.5 py-0.5 text-xs font-extrabold text-warn tabular-nums">
                         {readyPickupOrders.length} por entregar
@@ -710,7 +687,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
                       <div className="flex items-center justify-between gap-2 border-b border-warn pb-1.5">
                         <span className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-wider text-warn">
                           <Store className="h-3.5 w-3.5 text-warn" />
-                          Por entregar en local
+                          Para retirar
                         </span>
                         <span className="rounded bg-amber px-1.5 py-0.5 font-mono text-xs font-extrabold text-ink tabular-nums">
                           {readyPickupOrders.length}
@@ -725,9 +702,9 @@ export function AdminClient({ initialState }: AdminClientProps) {
                             transferAlias={settings.transfer_alias}
                             busy={busyOrderCode === order.code}
                             onRevert={() => handleOrderStatus(order.code, "preparing")}
-                            revertLabel="Volver a En preparación"
+                            revertLabel="Volver a la plancha"
                             onAdvance={() => handleOrderStatus(order.code, "completed")}
-                            advanceLabel="Marcar Entregado"
+                            advanceLabel="Marcar entregado"
                             onEdit={() => setEditingOrder(order)}
                             onReport={() => setReportDialog({ open: true, orderCode: order.code })}
                             onDelete={() => setDeletingOrder(order)}
@@ -774,7 +751,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
                           }
                           revertLabel={
                             order.fulfillment_type === "pickup"
-                              ? "Volver a Por entregar en local"
+                              ? "Volver a Para retirar"
                               : "Volver a En reparto"
                           }
                           onEdit={() => setEditingOrder(order)}
@@ -912,7 +889,7 @@ function EmptyColumn({ text }: { text: string }) {
   );
 }
 
-/** "Expandir todas / Contraer todas" en el título de cada columna del tablero. */
+/** Un solo «Expandir todo / Contraer todo» para las tarjetas de todo el tablero. */
 function ExpandAllToggle({ ids }: { ids: string[] }) {
   const expandedCards = useExpandedCards();
   if (ids.length === 0) return null;
@@ -921,12 +898,10 @@ function ExpandAllToggle({ ids }: { ids: string[] }) {
     <button
       type="button"
       onClick={() => setCardsExpanded(ids, !allExpanded)}
-      title={allExpanded ? "Contraer todas las tarjetas" : "Expandir todas las tarjetas"}
-      aria-label={allExpanded ? "Contraer todas las tarjetas de la columna" : "Expandir todas las tarjetas de la columna"}
-      className="inline-flex items-center gap-1 rounded-md border border-line px-1.5 py-0.5 text-xs font-bold text-ink-soft transition hover:border-line-strong hover:text-ink min-h-11 min-w-11 justify-center"
+      className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-line bg-surface px-3 text-sm font-bold text-ink-soft transition hover:border-line-strong hover:text-ink"
     >
-      {allExpanded ? <ChevronsDownUp className="h-3 w-3" /> : <ChevronsUpDown className="h-3 w-3" />}
-      {allExpanded ? "Contraer" : "Expandir"}
+      {allExpanded ? <ChevronsDownUp className="h-4 w-4" aria-hidden="true" /> : <ChevronsUpDown className="h-4 w-4" aria-hidden="true" />}
+      {allExpanded ? "Contraer todo" : "Expandir todo"}
     </button>
   );
 }
@@ -1060,7 +1035,7 @@ function OrderCard({
               type="button"
               disabled={busy}
               onClick={onQuickAdvance}
-              className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-xl border border-done bg-done-tint px-3 py-2 text-xs font-extrabold text-done transition hover:bg-done-tint disabled:opacity-50"
+              className="inline-flex min-h-[44px] items-center justify-center gap-1 rounded-xl border border-line-strong bg-surface px-3 py-2 text-xs font-bold text-ink-soft transition hover:text-ink disabled:opacity-50"
             >
               <Check className="h-3.5 w-3.5" />
               {quickAdvanceLabel}

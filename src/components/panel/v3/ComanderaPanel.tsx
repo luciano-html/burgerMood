@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Plus } from "lucide-react";
+import { Plus, Printer } from "lucide-react";
 import { Wordmark } from "@/components/BurgerMoodEmblem";
 import { OrderDrawer } from "@/components/panel/shared/Drawer";
 import { CloseCashButton, PosButton, SearchBox, StoreSwitch, Tools } from "@/components/panel/shared/controls";
@@ -25,7 +25,7 @@ export function ComanderaPanel({ initialState }: { initialState: AppStateSnapsho
     <PanelFrame panel={panel}>
       <div className="min-h-screen bg-sunken pb-24 lg:pb-8">
         <header className="on-ink bg-ink text-surface">
-          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
+          <div className="demo-gap flex flex-wrap items-center justify-between gap-2 px-4 py-2">
             <Wordmark className="text-xl text-orange" />
             <nav aria-label="Secciones" className="order-3 flex w-full gap-1 overflow-x-auto md:order-none md:w-auto">
               {sections.map((id) => (
@@ -91,7 +91,7 @@ function Rails({ panel }: { panel: Panel }) {
               </h2>
               <div className="riel mt-2" style={{ borderTopColor: STAGES[stage].line }}>
                 {list.length === 0 ? (
-                  <p className="py-3 text-sm text-ink-muted">Riel vacío.</p>
+                  <p className="py-3 text-sm text-ink-muted">Sin pedidos en esta etapa.</p>
                 ) : (
                   <ul className="grid gap-3 pt-1 sm:grid-cols-2 md:grid-cols-3 lg:flex lg:overflow-x-auto lg:pb-3">
                     {list.map((order) => (
@@ -137,25 +137,47 @@ function Ticket({ order, panel, onOpen }: { order: Order; panel: Panel; onOpen: 
   const wait = waitOf(order);
   return (
     <article className="comanda flex h-full flex-col">
-      <button type="button" onClick={onOpen} className="flex-1 px-3 pb-2 pt-2 text-left font-mono text-sm text-black">
-        <span className="flex items-baseline justify-between gap-2 border-b border-dashed border-black pb-1">
-          <strong className="text-base">{order.code}</strong>
-          <span className={`font-bold ${wait.tone}`}>{wait.label}</span>
-        </span>
-        <strong className="mt-1 block truncate">{order.customer_name}</strong>
-        <span className="block text-xs">
-          <Delivery order={order} />
-        </span>
-        <span className="mt-1 block border-t border-dashed border-black pt-1">
-          {order.items.map((item, i) => (
-            <span key={i} className="block">
-              {item.quantity} × {item.name}
-              {!item.combo_items?.length && item.patties > 0 ? ` ${item.variantLabel}` : ""}
-              {item.comment.trim() && <span className="mt-0.5 block border-2 border-black px-1 text-xs font-bold">{item.comment.trim()}</span>}
+      {/* Toda la tarjeta abre el detalle (botón estirado detrás); la impresora es un botón aparte en la fila del nombre */}
+      <div className="relative flex-1 px-3 pb-2 pt-2 font-mono text-sm text-black">
+        <button
+          type="button"
+          onClick={onOpen}
+          aria-label={`Ver el pedido ${order.code} de ${order.customer_name}`}
+          className="absolute inset-0 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-black"
+        />
+        <div className="pointer-events-none relative">
+          <span className="flex items-baseline justify-between gap-2 border-b border-dashed border-black pb-1">
+            <strong className="text-base">{order.code}</strong>
+            <span className={`font-bold ${wait.tone}`}>{wait.label}</span>
+          </span>
+          <span className="flex items-center gap-2 py-0.5">
+            <span className="min-w-0 flex-1">
+              <strong className="block truncate">{order.customer_name}</strong>
+              <span className="block text-xs">
+                <Delivery order={order} />
+              </span>
             </span>
-          ))}
-        </span>
-      </button>
+            <button
+              type="button"
+              onClick={() => panel.setTicket(order)}
+              aria-label={`Imprimir comanda de ${order.code}`}
+              title="Imprimir comanda"
+              className="pointer-events-auto -my-1.5 -mr-3 flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-black hover:bg-black/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-black"
+            >
+              <Printer className="h-5 w-5" aria-hidden="true" />
+            </button>
+          </span>
+          <span className="block border-t border-dashed border-black pt-1">
+            {order.items.map((item, i) => (
+              <span key={i} className="block">
+                {item.quantity} × {item.name}
+                {!item.combo_items?.length && item.patties > 0 ? ` ${item.variantLabel}` : ""}
+                {item.comment.trim() && <span className="mt-0.5 block border-2 border-black px-1 text-xs font-bold">{item.comment.trim()}</span>}
+              </span>
+            ))}
+          </span>
+        </div>
+      </div>
       <div className="space-y-2 border-t border-dashed border-black px-3 py-2">
         {order.source !== "table" && <Money order={order} className="w-full justify-between text-sm" />}
         <NextStep order={order} panel={panel} onNeedDetail={onOpen} className="w-full" />
@@ -167,9 +189,9 @@ function Ticket({ order, panel, onOpen }: { order: Order; panel: Panel; onOpen: 
 function TableRails({ panel }: { panel: Panel }) {
   const { rows, open } = panel.tables;
   const rails = [
-    { state: "bill" as const, label: "Pidieron la cuenta", line: "#e0a100" },
-    { state: "busy" as const, label: "Ocupadas", line: "#ff5a1f" },
-    { state: "free" as const, label: "Libres", line: "#0b8a6b" },
+    { state: "bill" as const, label: "Pidió la cuenta", line: "#ffc23d" },
+    { state: "busy" as const, label: "Ocupadas", line: "#ff5426" },
+    { state: "free" as const, label: "Libres", line: "#087a5e" },
   ];
   return (
     <main className="space-y-5 px-4 py-4">
@@ -203,7 +225,7 @@ function TableRails({ panel }: { panel: Panel }) {
                   </article>
                 </li>
               ))}
-              {list.length === 0 && <li className="py-3 text-sm text-ink-muted">Riel vacío.</li>}
+              {list.length === 0 && <li className="py-3 text-sm text-ink-muted">Ninguna mesa.</li>}
             </ul>
           </section>
         );

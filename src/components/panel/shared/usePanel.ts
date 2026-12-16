@@ -22,7 +22,10 @@ export const SECTION_LABELS: Record<Section, string> = {
 export function usePanel(initialState: AppStateSnapshot) {
   const [section, setSection] = useState<Section>("orders");
   const session = useAdminSession((role) => setSection(role === "waiter" ? "tables" : "orders"));
-  const { state, setState, refresh } = useAppState(initialState, session.unlocked);
+  const { state, setState, refresh, offline } = useAppState(initialState, session.unlocked, {
+    // Si la sesión se cae (venció, cambió el PIN), vuelve al PIN en vez de mostrar el tablero vacío
+    onSessionLost: session.handleUnauthorized,
+  });
   const { settings, products } = state;
   const sessions = state.table_sessions ?? [];
   const orders = usePanelOrders({
@@ -61,6 +64,7 @@ export function usePanel(initialState: AppStateSnapshot) {
     products,
     categories: settings.categories ?? [],
     refresh,
+    offline,
     orders,
     store,
     tables,

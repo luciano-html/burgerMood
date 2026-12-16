@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Check, Flag, MapPin, MessageCircle, Pencil, Printer, Store, Trash2, Undo2 } from "lucide-react";
+import { Check, ChevronDown, Flag, MapPin, MessageCircle, Pencil, Printer, Store, Trash2, Undo2 } from "lucide-react";
 import { useOrderActions } from "@/components/admin/hooks/useOrderActions";
 import { PAYMENT_LABELS } from "@/components/admin/status";
 import { getFlow } from "@/components/panel/shared/flow";
@@ -12,7 +12,7 @@ import { buildCustomerWhatsappUrl, buildOnTheWayWhatsappUrl } from "@/lib/whatsa
 import { wspClick } from "@/lib/wsp-send";
 import type { Order } from "@/types/domain";
 
-/** El pedido completo, con todas sus acciones. Lo usan las cinco versiones dentro de su propio marco. */
+/** El pedido completo, con todas sus acciones. Lo usan las cuatro versiones dentro de su propio marco. */
 export function OrderDetail({ order, panel }: { order: Order; panel: Panel }) {
   const { orders, isWaiter, settings } = panel;
   const flow = getFlow(order, orders, isWaiter);
@@ -108,8 +108,8 @@ export function OrderDetail({ order, panel }: { order: Order; panel: Panel }) {
       </p>
 
       {!isWaiter && flow.needsShipping && (
-        <div className="rounded-xl border-2 border-orange-deep bg-orange-tint p-3">
-          <p className="text-sm font-extrabold text-orange-deep">Elegí la zona de envío antes de avisar</p>
+        <div className="rounded-xl border border-line-strong bg-sunken p-3">
+          <p className="text-sm font-extrabold">Elegí la zona de envío antes de confirmar</p>
           <select
             value=""
             disabled={busy}
@@ -154,7 +154,7 @@ export function OrderDetail({ order, panel }: { order: Order; panel: Panel }) {
       {(flow.next || flow.quick) && (
         <div className="flex gap-2">
           {flow.next && (
-            <button type="button" disabled={busy} onClick={flow.next.run} className="mood-btn flex-1 !rounded-xl">
+            <button type="button" disabled={busy} onClick={flow.next.run} className={`mood-btn flex-1 !rounded-xl ${flow.next.tone ?? ""}`}>
               {flow.next.label}
             </button>
           )}
@@ -178,47 +178,58 @@ export function OrderDetail({ order, panel }: { order: Order; panel: Panel }) {
         {!isWaiter && card.canNotifyOnTheWay &&
           wsp(buildOnTheWayWhatsappUrl(order), card.onTheWaySent ? "Aviso enviado" : "Avisar que salió", () => card.setOnTheWaySent(true), card.onTheWaySent)}
         {!isWaiter && card.hasPhone && !isWspFlow && wsp(buildCustomerWhatsappUrl(order, { transferAlias: alias }), "WSP")}
-        {!isWaiter && flow.stage === "confirmed" && (
-          <button type="button" disabled={busy} onClick={() => void orders.handleToggleWspConfirmed(order.code, false)} className="mood-btn-2 !rounded-xl">
-            Desmarcar confirmación
-          </button>
-        )}
         <button type="button" onClick={() => panel.setTicket(order)} className="mood-btn-2 !rounded-xl">
           <Printer className="h-4 w-4" />
-          Comanda
+          Imprimir comanda
         </button>
-        {!isWaiter && flow.back && (
-          <button type="button" disabled={busy} onClick={flow.back.run} className="mood-btn-2 !rounded-xl">
-            <Undo2 className="h-4 w-4" />
-            {flow.back.label}
-          </button>
-        )}
-        {!isWaiter && !isRound && (
-          <>
-            <button type="button" disabled={busy} onClick={() => panel.setEditing(order)} className="mood-btn-2 !rounded-xl">
-              <Pencil className="h-4 w-4" />
-              Editar
-            </button>
-            <button
-              type="button"
-              onClick={() => panel.setReport({ open: true, orderCode: order.code })}
-              aria-label={`Reportar un problema con el pedido ${order.code}`}
-              className="mood-icon-btn !rounded-xl"
-            >
-              <Flag className="h-4 w-4" />
-            </button>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => panel.setDeleting(order)}
-              aria-label={`Eliminar pedido ${order.code}`}
-              className="mood-icon-btn !rounded-xl !text-danger"
-            >
-              <Trash2 className="h-4 w-4" />
-            </button>
-          </>
-        )}
       </div>
+
+      {!isWaiter && (
+        <details className="group rounded-xl border border-line">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-2 rounded-xl px-3 text-sm font-bold text-ink-soft hover:text-ink [&::-webkit-details-marker]:hidden">
+            Más acciones
+            <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180 motion-reduce:transition-none" aria-hidden="true" />
+          </summary>
+          <div className="flex flex-wrap gap-2 border-t border-line p-3">
+            {flow.stage === "confirmed" && (
+              <button type="button" disabled={busy} onClick={() => void orders.handleToggleWspConfirmed(order.code, false)} className="mood-btn-2 !rounded-xl">
+                Desmarcar confirmación
+              </button>
+            )}
+            {flow.back && (
+              <button type="button" disabled={busy} onClick={flow.back.run} className="mood-btn-2 !rounded-xl">
+                <Undo2 className="h-4 w-4" />
+                {flow.back.label}
+              </button>
+            )}
+            {!isRound && (
+              <>
+                <button type="button" disabled={busy} onClick={() => panel.setEditing(order)} className="mood-btn-2 !rounded-xl">
+                  <Pencil className="h-4 w-4" />
+                  Editar pedido
+                </button>
+                <button
+                  type="button"
+                  onClick={() => panel.setReport({ open: true, orderCode: order.code })}
+                  className="mood-btn-2 !rounded-xl"
+                >
+                  <Flag className="h-4 w-4" />
+                  Reportar un problema
+                </button>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => panel.setDeleting(order)}
+                  className="mood-btn-2 !rounded-xl !text-danger"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  Eliminar pedido
+                </button>
+              </>
+            )}
+          </div>
+        </details>
+      )}
     </div>
   );
 }
@@ -237,7 +248,7 @@ export function NextStep({ order, panel, onNeedDetail, className = "" }: { order
   }
   if (!flow.next) return null;
   return (
-    <button type="button" disabled={busy} onClick={flow.next.run} className={`mood-btn !min-h-11 !rounded-xl whitespace-nowrap px-4 text-sm ${className}`}>
+    <button type="button" disabled={busy} onClick={flow.next.run} className={`mood-btn !min-h-11 !rounded-xl whitespace-nowrap px-4 text-sm ${flow.next.tone ?? ""} ${className}`}>
       {flow.next.label}
     </button>
   );

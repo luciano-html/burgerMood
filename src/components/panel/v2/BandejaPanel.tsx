@@ -33,7 +33,7 @@ export function BandejaPanel({ initialState }: { initialState: AppStateSnapshot 
       <div className="min-h-screen pb-20 lg:pb-0 lg:pl-24">
         <nav
           aria-label="Secciones"
-          className="fixed inset-x-0 bottom-0 z-30 flex justify-around border-t border-line bg-ink text-surface lg:inset-y-0 lg:right-auto lg:w-24 lg:flex-col lg:justify-start lg:gap-1 lg:border-0 lg:py-3"
+          className="demo-gap-side fixed inset-x-0 bottom-0 z-30 flex justify-around border-t border-line bg-ink text-surface lg:inset-y-0 lg:right-auto lg:w-24 lg:flex-col lg:justify-start lg:gap-1 lg:border-0 lg:py-3"
         >
           <BurgerMoodEmblem className="mx-auto mb-3 hidden h-10 w-10 lg:block" />
           {sections.map((id) => {
@@ -57,7 +57,7 @@ export function BandejaPanel({ initialState }: { initialState: AppStateSnapshot 
           })}
         </nav>
 
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface px-4 py-2">
+        <header className="demo-gap flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface px-4 py-2">
           <div className="flex flex-wrap items-center gap-2">
             <StoreSwitch panel={panel} />
             <PosButton panel={panel} short />
@@ -116,9 +116,8 @@ function Inbox({ panel }: { panel: Panel }) {
       type="button"
       aria-pressed={filter === id}
       onClick={() => setFilter(id)}
-      style={id === "all" ? undefined : { borderColor: STAGES[id].line, ...(filter === id ? { backgroundColor: STAGES[id].line, color: "#fff" } : {}) }}
       className={`min-h-11 shrink-0 rounded-full border-2 px-3 text-sm font-bold ${
-        filter === id ? (id === "all" ? "border-ink bg-ink text-surface" : "") : "border-line bg-surface"
+        filter === id ? "border-ink bg-ink text-surface" : "border-line bg-surface"
       }`}
     >
       {label} <span className="tabular-nums">{n}</span>
@@ -179,7 +178,21 @@ function Inbox({ panel }: { panel: Panel }) {
         {selected ? (
           <div className="mx-auto max-w-2xl">
             <OrderDetail key={selected.id} order={selected} panel={panel} />
-            <p className="mt-6 text-xs text-ink-muted">Teclado: ↑ ↓ recorrer · Enter próximo paso · P comanda</p>
+            <p className="mt-6 text-sm text-ink-soft">
+              Atajos: <kbd className="rounded border border-line-strong px-1.5 font-mono">↑</kbd>{" "}
+              <kbd className="rounded border border-line-strong px-1.5 font-mono">↓</kbd> cambiar de pedido
+              {(() => {
+                const next = getFlow(selected, panel.orders, panel.isWaiter).next;
+                return next ? (
+                  <>
+                    {" · "}
+                    <kbd className="rounded border border-line-strong px-1.5 font-mono">Enter</kbd> {next.label}
+                  </>
+                ) : null;
+              })()}
+              {" · "}
+              <kbd className="rounded border border-line-strong px-1.5 font-mono">P</kbd> imprimir comanda
+            </p>
           </div>
         ) : (
           <p className="pt-10 text-center text-ink-soft">Elegí un pedido de la lista.</p>

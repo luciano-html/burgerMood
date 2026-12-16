@@ -12,10 +12,11 @@ export const PAYMENT_LABELS: Record<PaymentMethod, string> = {
 
 export const PAYMENT_METHODS: PaymentMethod[] = ["cash", "transfer", "card"];
 
+// El medio de pago no es una etapa: va con ícono y palabra pero sin color, así el color queda para etapa y acción.
 const PAYMENT_STYLE = {
-  cash: { icon: Banknote, tone: "bg-warn-tint text-warn" },
-  transfer: { icon: ArrowRightLeft, tone: "bg-plum-tint text-plum" },
-  card: { icon: CreditCard, tone: "bg-petrol-tint text-petrol" },
+  cash: { icon: Banknote, tone: "bg-sunken text-ink-soft" },
+  transfer: { icon: ArrowRightLeft, tone: "bg-sunken text-ink-soft" },
+  card: { icon: CreditCard, tone: "bg-sunken text-ink-soft" },
 } as const;
 
 const chip = "inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-bold";
@@ -34,7 +35,7 @@ export function PaymentChip({ method, children }: { method: PaymentMethod; child
 const STATE_STYLE = {
   free: { icon: Circle, tone: "border border-dashed border-line-strong bg-surface text-ink-soft", label: "Libre" },
   busy: { icon: Users, tone: "bg-info-tint text-info", label: "Ocupada" },
-  bill: { icon: Receipt, tone: "bg-amber text-ink", label: "Pidió cuenta" },
+  bill: { icon: Receipt, tone: "bg-amber text-ink", label: "Pidió la cuenta" },
   kitchen: { icon: Flame, tone: "bg-orange-tint text-orange-deep", label: "En cocina" },
   served: { icon: Check, tone: "bg-done-tint text-done", label: "Servida" },
   voided: { icon: Ban, tone: "bg-voided-tint text-voided", label: "Anulada" },

@@ -5,7 +5,7 @@ primary_target: "src/app/panel/[version]/page.tsx"
 related_targets: ["src/components/panel","src/components/admin/hooks"]
 ---
 
-# Surface Brief: rediseños del panel (`/panel/1` a `/panel/5`)
+# Surface Brief: rediseños del panel (`/panel/1` a `/panel/4`)
 
 - **Mode:** operate
 - **Audiencia y tarea:** caja en PC y mozo en el celular por igual; mover pedidos y mesas sin equivocarse.
@@ -14,5 +14,5 @@ related_targets: ["src/components/panel","src/components/admin/hooks"]
 
 ## Direction contract
 
-- **Versiones:** 1 Cola de turno · 2 Bandeja · 3 Comandera · 4 Salón · 5 Planilla.
+- **Versiones:** 1 Cola de turno · 2 Bandeja · 3 Comandera · 4 Salón.
 - **Común:** un solo próximo paso por pedido, estados con color, ícono y palabra, controles de 44 px.

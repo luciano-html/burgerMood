@@ -14,7 +14,7 @@ import { formatARS, minutesAgo } from "@/lib/format";
 import type { AppStateSnapshot, Order } from "@/types/domain";
 
 /** Un color de divisor por sección. */
-const SECTION_LINES = ["#ff5a1f", "#0b8a6b", "#1f4c8f", "#e0a100", "#45368f"];
+const SECTION_LINES = ["#ff5426", "#087a5e", "#2563eb", "#ffc23d", "#5b3fd6"];
 
 /** Versión 1 · Cola de turno: una sola fila, ordenada por lo que más apura. */
 export function ColaPanel({ initialState }: { initialState: AppStateSnapshot }) {
@@ -25,7 +25,7 @@ export function ColaPanel({ initialState }: { initialState: AppStateSnapshot }) 
     <PanelFrame panel={panel}>
       <div className="min-h-screen pb-16">
         <header className="border-b border-line bg-surface lg:sticky lg:top-0 lg:z-30">
-          <div className="mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-2 px-4 py-2">
+          <div className="demo-gap mx-auto flex max-w-[1240px] flex-wrap items-center justify-between gap-2 px-4 py-2">
             <div className="flex items-center gap-3">
               <BurgerMoodEmblem className="h-9 w-9" />
               <StoreSwitch panel={panel} />
@@ -113,13 +113,7 @@ function Queue({ panel }: { panel: Panel }) {
                         </p>
                         <button type="button" onClick={() => pick(order)} className="min-h-11 min-w-0 text-left">
                           <span className="flex flex-wrap items-center gap-2">
-                            {stage === "reply" && (
-                              <span className="rounded bg-amber px-1.5 font-mono text-xs font-extrabold">
-                                #{panel.orders.pendingQueueMap.get(order.id)}
-                              </span>
-                            )}
                             <strong className="text-base">{order.customer_name}</strong>
-                            <span className="font-mono text-sm font-bold text-orange-deep">{order.code}</span>
                             <NotesFlag order={order} />
                           </span>
                           <span className="block truncate text-sm">{itemsText(order)}</span>

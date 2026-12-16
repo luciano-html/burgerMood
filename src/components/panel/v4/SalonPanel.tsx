@@ -32,7 +32,7 @@ export function SalonPanel({ initialState }: { initialState: AppStateSnapshot })
   return (
     <PanelFrame panel={panel}>
       <div className="min-h-screen pb-20">
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface px-4 py-2">
+        <header className="demo-gap flex flex-wrap items-center justify-between gap-2 border-b border-line bg-surface px-4 py-2">
           <div className="flex flex-wrap items-center gap-3">
             <BurgerMoodEmblem className="h-9 w-9" />
             <nav aria-label="Secciones" className="flex gap-1 rounded-full bg-sunken p-1">
@@ -84,7 +84,7 @@ function Floor({ panel }: { panel: Panel }) {
     { id: "delivery", label: "Delivery", icon: Bike, count: deliveries.length },
   ];
   const column = (id: Zone) => `${zone === id ? "" : "hidden"} lg:block`;
-  const zoneLine: Record<Zone, string> = { salon: "#ff5a1f", pickup: "#0b8a6b", delivery: "#1f4c8f" };
+  const zoneLine: Record<Zone, string> = { salon: "#ff5426", pickup: "#087a5e", delivery: "#2563eb" };
   const heading = (id: Zone) => {
     const z = zones.find((x) => x.id === id)!;
     return (
@@ -101,14 +101,6 @@ function Floor({ panel }: { panel: Panel }) {
         <SearchBox panel={panel} className="min-w-0 flex-1 md:max-w-sm" />
         <PosButton panel={panel} short />
         <CloseCashButton panel={panel} />
-        <ul aria-label="Referencias de color" className="ml-auto hidden flex-wrap gap-3 text-xs font-bold text-ink-soft xl:flex">
-          {STAGE_ORDER.map((s) => (
-            <li key={s} className="flex items-center gap-1.5">
-              <span className={`h-3 w-3 rounded-full ${STAGES[s].dot}`} />
-              {STAGES[s].short}
-            </li>
-          ))}
-        </ul>
       </div>
 
       <div className="mb-3 grid grid-cols-3 gap-1 rounded-xl bg-sunken p-1 lg:hidden">
@@ -144,7 +136,7 @@ function Floor({ panel }: { panel: Panel }) {
                   }`}
                 >
                   <strong className="text-lg leading-tight">{row.table.name}</strong>
-                  <span className="text-xs font-bold">{row.state === "bill" ? "Pidió cuenta" : row.state === "busy" ? "Ocupada" : "Libre"}</span>
+                  <span className="text-xs font-bold">{row.state === "bill" ? "Pidió la cuenta" : row.state === "busy" ? "Ocupada" : "Libre"}</span>
                   {row.session ? (
                     <>
                       <span className="text-base font-extrabold tabular-nums">{row.detail ? formatARS(row.detail.total) : "…"}</span>
@@ -202,7 +194,7 @@ function Tile({ order, panel, onOpen }: { order: Order; panel: Panel; onOpen: ()
   const wait = waitOf(order);
   return (
     <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-line bg-surface">
-      <button type="button" onClick={onOpen} className="flex-1 text-left">
+      <button type="button" onClick={onOpen} className="flex flex-1 flex-col justify-start text-left">
         <span className={`flex items-center justify-between gap-2 px-3 py-1.5 text-xs font-extrabold ${tone}`}>
           <span className="flex items-center gap-1">
             <Icon className="h-3.5 w-3.5" />
@@ -213,10 +205,9 @@ function Tile({ order, panel, onOpen }: { order: Order; panel: Panel; onOpen: ()
         <span className="block px-3 py-2">
           <strong className="block truncate">{order.customer_name}</strong>
           <span className="line-clamp-2 text-sm">{itemsText(order)}</span>
-          <span className="block truncate text-xs text-ink-soft">
-            {order.code}
-            {order.fulfillment_type === "delivery" ? ` · ${order.delivery_zone_name ?? "sin zona"}` : ""}
-          </span>
+          {order.fulfillment_type === "delivery" && (
+            <span className="block truncate text-xs text-ink-soft">{order.delivery_zone_name ?? "Envío a confirmar"}</span>
+          )}
           {order.source !== "table" && <Money order={order} className="mt-1 flex-wrap text-sm" />}
         </span>
       </button>

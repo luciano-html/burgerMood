@@ -16,6 +16,7 @@ import { TableDialogs } from "@/components/admin/TableDialogs";
 import { ThermalTicketDialog } from "@/components/admin/ThermalTicketDialog";
 import { WspFeedbackToast } from "@/components/admin/WspSendControls";
 import { ReportProblemDialog } from "@/components/ReportProblemDialog";
+import { OfflineBanner } from "@/components/mozo/mozo-ui";
 import { SECTION_LABELS, type Panel } from "@/components/panel/shared/usePanel";
 import { UndoBanner } from "@/components/UndoBanner";
 
@@ -66,7 +67,7 @@ function PinGate({ panel }: { panel: Panel }) {
   );
 }
 
-/** Carta, Ganancias y Configuración: todavía sin rediseñar, iguales en las cinco. */
+/** Carta, Ganancias y Configuración: todavía sin rediseñar, iguales en las cuatro. */
 export function ClassicSection({ panel }: { panel: Panel }) {
   const { section, products, categories, settings, state, refresh, session } = panel;
   const onUnauthorized = session.handleUnauthorized;
@@ -127,6 +128,7 @@ export function PanelFrame({ panel, children }: { panel: Panel; children: React.
 
   return (
     <>
+      <OfflineBanner offline={panel.offline} />
       {children}
 
       <div className="fixed bottom-20 left-1/2 z-40 w-[min(32rem,calc(100%-1.5rem))] -translate-x-1/2 space-y-2 empty:hidden lg:bottom-4">
