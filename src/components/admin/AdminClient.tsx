@@ -1,5 +1,6 @@
 "use client";
 
+import { STAGES, type Stage } from "@/components/panel/shared/flow";
 import { WspPhoneLink } from "@/components/shared/WspPhoneLink";
 import { DeveloperCredit } from "@/components/DeveloperCredit";
 import { ReportProblemDialog } from "@/components/ReportProblemDialog";
@@ -485,17 +486,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
                   mobileColumn !== "pending_wsp" ? "hidden lg:block" : ""
                 }`}
               >
-                <div className="mb-3 flex items-center justify-between gap-2 border-b border-line pb-2">
-                  <h2 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-ink">
-                    <span className="h-2 w-2 rounded-full bg-amber" />
-                    Pendientes
-                  </h2>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-bold text-ink-soft tabular-nums">
-                      {pendingOrders.length}
-                    </span>
-                  </div>
-                </div>
+                <ColumnHeader stage="reply" label="Pendientes" count={pendingOrders.length} />
 
                 <div className="space-y-2.5 lg:max-h-[65vh] lg:overflow-y-auto lg:pr-1">
                   {pendingOrders.length === 0 ? (
@@ -536,22 +527,9 @@ export function AdminClient({ initialState }: AdminClientProps) {
                   mobileColumn !== "preparing" ? "hidden lg:block" : ""
                 }`}
               >
-                <div className="mb-3 flex items-center justify-between gap-2 border-b border-line pb-2">
-                  <h2 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-ink">
-                    <span className="h-2 w-2 rounded-full bg-orange-deep" />
-                    En plancha
-                  </h2>
-                  <div className="flex items-center gap-1.5">
-                    {preparingPatties > 0 && (
-                      <span className="rounded border border-line-strong bg-orange-tint px-2 py-0.5 text-xs font-extrabold text-orange-deep tabular-nums">
-                        {preparingPatties} med. en plancha
-                      </span>
-                    )}
-                    <span className="text-xs font-bold text-ink-soft tabular-nums">
-                      {preparingOrders.length}
-                    </span>
-                  </div>
-                </div>
+                <ColumnHeader stage="kitchen" label="En plancha" count={preparingOrders.length}>
+                  {preparingPatties > 0 && <span className="rounded-full bg-black/15 px-2 py-0.5 text-xs font-extrabold tabular-nums">{preparingPatties} med.</span>}
+                </ColumnHeader>
 
                 <div className="space-y-2.5 lg:max-h-[65vh] lg:overflow-y-auto lg:pr-1">
                   {preparingOrders.length === 0 ? (
@@ -611,17 +589,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
                   mobileColumn !== "delivering" ? "hidden lg:block" : ""
                 }`}
               >
-                <div className="mb-3 flex items-center justify-between border-b border-line pb-2">
-                  <h2 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-ink">
-                    <span className="h-2 w-2 rounded-full bg-info" />
-                    En reparto
-                  </h2>
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-xs font-bold text-ink-soft tabular-nums">
-                      {deliveringOrders.length}
-                    </span>
-                  </div>
-                </div>
+                <ColumnHeader stage="road" label="En reparto" count={deliveringOrders.length} />
 
                 <div className="space-y-2.5 lg:max-h-[65vh] lg:overflow-y-auto lg:pr-1">
                   {deliveringOrders.length === 0 ? (
@@ -654,33 +622,23 @@ export function AdminClient({ initialState }: AdminClientProps) {
                   mobileColumn !== "completed" ? "hidden lg:block" : ""
                 }`}
               >
-                <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h2 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider text-ink">
-                      <span className="h-2 w-2 rounded-full bg-done" />
-                      Entregado
-                    </h2>
-                    <span className="text-xs font-bold text-ink-soft tabular-nums">
-                      {completedOrders.length}
-                    </span>
-                    {readyPickupOrders.length > 0 && (
-                      <span className="rounded border border-warn bg-warn-tint px-1.5 py-0.5 text-xs font-extrabold text-warn tabular-nums">
-                        {readyPickupOrders.length} por entregar
-                      </span>
-                    )}
-                  </div>
-
-                  {!isWaiter && <button
+                <ColumnHeader stage="done" label="Entregado" count={completedOrders.length}>
+                  {readyPickupOrders.length > 0 && (
+                    <span className="rounded-full bg-amber px-2 py-0.5 text-xs font-extrabold text-ink tabular-nums">{readyPickupOrders.length} por entregar</span>
+                  )}
+                </ColumnHeader>
+                {!isWaiter && (
+                  <button
                     type="button"
                     disabled={cash.count === 0}
                     onClick={() => setCloseCashOpen(true)}
                     title="Cerrar caja con los pedidos entregados y las mesas cobradas"
-                    className="inline-flex items-center gap-1.5 rounded-md bg-orange px-2.5 py-1 text-xs font-extrabold text-ink transition hover:bg-orange-hover disabled:cursor-not-allowed disabled:opacity-45 tabular-nums min-h-11"
+                    className="mb-3 inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-lg bg-ink px-3 text-sm font-extrabold text-surface transition hover:bg-ink-soft disabled:cursor-not-allowed disabled:opacity-45 tabular-nums"
                   >
-                    <Wallet className="h-3.5 w-3.5" />
+                    <Wallet className="h-4 w-4" aria-hidden="true" />
                     Cerrar caja · {formatARS(cash.total)}
-                  </button>}
-                </div>
+                  </button>
+                )}
 
                 <div className="space-y-3 lg:max-h-[65vh] lg:overflow-y-auto lg:pr-1">
                   {readyPickupOrders.length > 0 && (
@@ -878,6 +836,23 @@ export function AdminClient({ initialState }: AdminClientProps) {
         }}
         onUnauthorized={handleUnauthorized}
       />
+    </div>
+  );
+}
+
+/** Encabezado de columna con la banda de color de su etapa, igual que en los paneles nuevos. */
+function ColumnHeader({ stage, label, count, children }: { stage: Stage; label: string; count: number; children?: React.ReactNode }) {
+  const { tone, icon: Icon } = STAGES[stage];
+  return (
+    <div className={`mb-3 flex min-h-10 items-center justify-between gap-2 rounded-lg px-3 py-2 ${tone}`}>
+      <h2 className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-wider">
+        <Icon className="h-4 w-4" aria-hidden="true" />
+        {label}
+      </h2>
+      <div className="flex items-center gap-1.5">
+        {children}
+        <span className="min-w-5 text-right text-sm font-extrabold tabular-nums">{count}</span>
+      </div>
     </div>
   );
 }
