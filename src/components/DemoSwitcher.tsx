@@ -27,6 +27,7 @@ export function DemoSwitcher({ current }: { current: DemoCurrent }) {
         type="button"
         popoverTarget="demo-versiones"
         aria-label={`Cambiar de versión (estás en ${current.toUpperCase()})`}
+        title="Cambiar de versión: compará los diseños de la tienda y de los paneles"
         className={`fixed left-2 top-2 z-50 flex h-11 items-center gap-0.5 rounded-full border-2 border-surface bg-ink pl-2.5 pr-1.5 text-sm font-extrabold text-surface shadow-float transition-transform active:scale-95 motion-reduce:transition-none`}
       >
         {current.toUpperCase()}
@@ -42,6 +43,11 @@ export function DemoSwitcher({ current }: { current: DemoCurrent }) {
       >
         <ul>
           <li>
+            <p className="px-3 pb-1.5 pt-1 text-sm text-ink-soft">
+              Versiones de prueba: elegí una para comparar cómo se ve cada diseño.
+            </p>
+          </li>
+          <li className="border-t border-line pt-1">
             <p className="px-3 pb-0.5 pt-1 text-xs font-bold uppercase tracking-wide text-ink-muted">Cartas online</p>
           </li>
           {VERSIONS.map((version) => (
