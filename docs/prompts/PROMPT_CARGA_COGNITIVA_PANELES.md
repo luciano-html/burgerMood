@@ -9,7 +9,7 @@
 
 ## Alcance
 - /admin (panel en uso)
-- /panel/1 Cola de turno, /panel/2 Bandeja, /panel/3 Comandera, /panel/4 Salón (src/components/panel/v1..v4 y shared/). El panel 5 ya no existe.
+- /panel/3 Comandera, /panel/4 Salón (src/components/panel/v3, v4 y shared/) y el gestor original de /admin.
 - /mozo (si ya está hecho)
 - Configuración → Mozos (alta de mozos con nombre y PIN propio): agregar un mozo tiene que ser un solo formulario corto; los PIN nunca se muestran
 - Login por PIN de dueño y de cada mozo, y el "Cambiar de mozo" del celular compartido

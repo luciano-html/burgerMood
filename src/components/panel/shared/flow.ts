@@ -38,14 +38,6 @@ export function openOrders(orders: PanelOrders): Order[] {
   ];
 }
 
-export function byUrgency(list: Order[]): Order[] {
-  return [...list].sort(
-    (a, b) =>
-      STAGE_ORDER.indexOf(stageOf(a)) - STAGE_ORDER.indexOf(stageOf(b)) ||
-      new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
-  );
-}
-
 export interface Step {
   label: string;
   run: () => void;

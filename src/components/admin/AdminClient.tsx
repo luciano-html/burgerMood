@@ -220,7 +220,7 @@ export function AdminClient({ initialState }: AdminClientProps) {
       <OfflineBanner offline={offline} />
       {/* Barra superior operativa */}
       <header className="z-30 lg:sticky lg:top-0 border-b border-line bg-surface backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-3 px-4 py-3">
+        <div className="demo-gap mx-auto flex max-w-[1280px] flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-3">
             <BurgerMoodEmblem className="h-9 w-9 shrink-0" />
             <div>

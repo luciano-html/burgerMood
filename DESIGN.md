@@ -270,7 +270,7 @@ Full: .impeccable/design-full.md (read a section when you need its detail)
 
 ## Paneles de empleados: carga cognitiva
 
-Reglas que salieron de reducir la carga de /admin, /panel/1 a 4 y /mozo (medición en `.impeccable/review/carga-cognitiva/`). La pregunta de cada pantalla es «¿qué hago ahora?» y se contesta en menos de 2 segundos.
+Reglas que salieron de reducir la carga de /admin, los paneles de prueba y /mozo (medición en `.impeccable/review/carga-cognitiva/`). La pregunta de cada pantalla es «¿qué hago ahora?» y se contesta en menos de 2 segundos.
 
 - **Una acción principal por tarjeta y por pantalla.** Lo poco frecuente (editar, eliminar, volver, reportar, WhatsApp, sonido, cerrar sesión) va detrás de «Más» (encabezado) o «Más acciones» (pedido).
 - **Encabezado corto:** estado del local, búsqueda, «Pedido de mostrador» y «Cerrar caja» a la vista; el resto en «Más». En celular el encabezado no es fijo y la navegación va en un solo renglón.

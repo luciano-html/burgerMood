@@ -19,6 +19,7 @@ const VERSIONS: { id: DemoVersion; label: string }[] = [
  */
 export function DemoSwitcher({ current }: { current: DemoCurrent }) {
   const panelRef = useRef<HTMLElement>(null);
+  const currentLabel = PANEL_VERSIONS.find((p) => `p${p.id}` === current)?.tag ?? current.toUpperCase();
   const item = "flex min-h-11 items-center gap-3 rounded-lg px-3 text-sm font-bold hover:bg-sunken";
 
   return (
@@ -26,11 +27,11 @@ export function DemoSwitcher({ current }: { current: DemoCurrent }) {
       <button
         type="button"
         popoverTarget="demo-versiones"
-        aria-label={`Cambiar de versión (estás en ${current.toUpperCase()})`}
+        aria-label={`Cambiar de versión (estás en ${currentLabel})`}
         title="Cambiar de versión: compará los diseños de la tienda y de los paneles"
         className={`fixed left-2 top-2 z-50 flex h-11 items-center gap-0.5 rounded-full border-2 border-surface bg-ink pl-2.5 pr-1.5 text-sm font-extrabold text-surface shadow-float transition-transform active:scale-95 motion-reduce:transition-none`}
       >
-        {current.toUpperCase()}
+        {currentLabel}
         <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
       </button>
 
@@ -70,12 +71,12 @@ export function DemoSwitcher({ current }: { current: DemoCurrent }) {
               {PANEL_VERSIONS.map((panel) => (
                 <li key={panel.id}>
                   <Link
-                    href={`/panel/${panel.id}`}
+                    href={panel.href}
                     onClick={() => panelRef.current?.hidePopover()}
                     aria-current={current === `p${panel.id}` ? "page" : undefined}
                     className={`${item} ${current === `p${panel.id}` ? "bg-orange-tint" : ""}`}
                   >
-                    <span className="w-6 shrink-0">P{panel.id}</span>
+                    <span className="w-7 shrink-0">{panel.tag}</span>
                     <span className="flex-1 font-medium">{panel.name}</span>
                     {current === `p${panel.id}` && <Check className="h-4 w-4 text-orange-deep" aria-hidden="true" />}
                   </Link>
