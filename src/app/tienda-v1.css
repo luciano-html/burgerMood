@@ -1,0 +1,276 @@
+/*
+ * Versión 1 de la tienda con la identidad de marca (referencias/BRAND_IDENTITY, DESIGN.md § «Tienda v1»).
+ * Todo cuelga de `.tienda-v1` para no tocar la v2, el seguimiento, la privacidad ni el panel.
+ *
+ * Claro: portada naranja (principales: naranja, crema, tinta) y carta amarillo mostaza (secundarios).
+ * Noche: portada tinta, carta rojo profundo, pie negro. Los valores son los medidos en las piezas.
+ */
+.tienda.tienda-v1 {
+  --font-body: var(--font-poster);
+  --c-paper: 252 236 220; /* crema #FCECDC */
+  --c-surface: 252 236 220;
+  --c-sunken: 240 226 191; /* arena #F0E2BF */
+  --c-line: 207 187 162; /* kraft #CFBBA2 */
+  --c-ink: 29 29 27; /* tinta #1D1D1B */
+  --c-ink-soft: 79 67 58;
+  --c-ink-muted: 107 93 80;
+  --c-carta: 255 197 2; /* amarillo mostaza #FFC502 */
+  --c-night: 255 197 2;
+  --c-night-deep: 29 29 27; /* pie en tinta */
+  --c-night-raised: 0 0 0;
+  --c-night-line: 79 67 58;
+  --c-night-soft: 240 226 191;
+  --v1-hero-bg: #ff5426;
+  --v1-band: #1d1d1b;
+  --v1-band-ink: #fcecdc;
+  --v1-decor: #fcecdc; /* destellos sobre la portada */
+  --v1-rule: #f42c20; /* fila de rombos de las secciones: rojo de marca */
+  --v1-fringe: #1d1d1b; /* damero pegado a la cinta */
+  --v1-pill-on-bg: #000000;
+  --v1-pill-on-ink: #ffc502;
+  --v1-pill-off-bg: #fcecdc;
+  --v1-pill-off-ink: #1d1d1b;
+  --v1-pill-off-line: #1d1d1b;
+  --v1-ctrl-bg: #fcecdc;
+  --v1-ctrl-ink: #1d1d1b;
+  --v1-ctrl-line: #1d1d1b;
+  --v1-dot-on: #1d1d1b;
+  --v1-dot-off: rgb(29 29 27 / 0.3);
+  --v1-papas-bg: #1d1d1b;
+  --v1-papas-ink: #fcecdc;
+  --v1-papas-script: #ff5426;
+  background-color: rgb(var(--c-paper));
+}
+
+html[data-theme="dark"] .tienda.tienda-v1 {
+  --c-paper: 29 29 27;
+  --c-surface: 0 0 0; /* negro #000: botones y pastillas sobre la portada tinta */
+  --c-sunken: 66 59 52;
+  --c-line: 83 75 66;
+  --c-ink: 252 236 220;
+  --c-ink-soft: 240 226 191;
+  --c-ink-muted: 207 187 162;
+  --c-carta: 142 33 26; /* rojo profundo #8E211A */
+  --c-night: 142 33 26;
+  --c-night-deep: 0 0 0; /* pie negro */
+  --c-night-raised: 29 29 27; /* fichas en tinta */
+  --c-night-line: 210 119 116; /* salmón #D27774 */
+  --c-night-soft: 240 226 191;
+  --v1-hero-bg: #1d1d1b;
+  --v1-band: #ff5426;
+  --v1-band-ink: #1d1d1b;
+  --v1-decor: #ff5426;
+  --v1-rule: #ff5426;
+  --v1-fringe: #fcecdc;
+  --v1-pill-on-bg: #fcecdc;
+  --v1-pill-on-ink: #1d1d1b;
+  --v1-pill-off-bg: transparent;
+  --v1-pill-off-ink: #fcecdc;
+  --v1-pill-off-line: #d27774;
+  --v1-ctrl-bg: #000000;
+  --v1-ctrl-ink: #fcecdc;
+  --v1-ctrl-line: #d27774;
+  --v1-dot-on: #ff5426;
+  --v1-dot-off: rgb(252 236 220 / 0.35);
+  --v1-papas-bg: #ff5426;
+  --v1-papas-ink: #1d1d1b;
+  --v1-papas-script: #1d1d1b;
+}
+html[data-theme="dark"] body:has(.tienda-v1),
+html[data-theme="dark"]:has(.tienda-v1) {
+  background-color: #1d1d1b;
+}
+
+/* Islas claras de noche (carta, pie, fichas con foto, todo lo naranja): crema y tinta de la marca */
+html[data-theme="dark"]
+  .tienda.tienda-v1
+  :is(.on-ink, .tarjeta-foto, .bg-orange, .\!bg-orange, .hover\:bg-orange:hover, .mood-btn:not(:disabled), .bg-orange-tint, .bg-danger-tint, .bg-warn-tint, .bg-info-tint, .bg-done-tint, .bg-voided-tint, .mood-note, .mood-error) {
+  --c-paper: 252 236 220;
+  --c-surface: 252 236 220;
+  --c-sunken: 240 226 191;
+  --c-line: 207 187 162;
+  --c-ink: 29 29 27;
+  --c-ink-soft: 79 67 58;
+  --c-ink-muted: 107 93 80;
+}
+
+/* De noche las fichas de la carta van enteras en tinta: la foto recortada se apoya sobre tinta, no en una isla crema */
+html[data-theme="dark"] .tienda.tienda-v1 .on-ink .tarjeta-foto {
+  --c-surface: 29 29 27;
+}
+
+/* Detalle, carrito y checkout de esta versión */
+.tienda-v1 .tienda-comun {
+  background-color: rgb(var(--c-paper));
+}
+
+/* De claro, lo blanco pasa a crema (fichas y píldoras sobre el amarillo) */
+html:not([data-theme="dark"]) .tienda-v1 .bg-white {
+  background-color: rgb(var(--c-surface));
+}
+
+/* ---------- Letras de la marca ---------- */
+.tienda.tienda-v1 .poster {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 0.92;
+}
+.tienda.tienda-v1 .mood-name,
+.tienda.tienda-v1 .card-name,
+.tienda.tienda-v1 .tienda-comun .tc-display,
+.tienda.tienda-v1 .tienda-comun .mood-name {
+  font-family: var(--font-serif), Georgia, serif;
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1;
+  text-transform: none;
+}
+.tienda.tienda-v1 .script {
+  font-family: var(--font-script), cursive;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.tienda.tienda-v1 :is(.num, .card-price) {
+  font-family: var(--font-num), ui-monospace, monospace;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  text-transform: none;
+}
+
+/* ---------- Portada ---------- */
+.v1-hero {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  background-color: var(--v1-hero-bg);
+}
+/* Plástico arrugado de las piezas (claro) y grano de serigrafía (noche), muy suaves */
+.v1-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: url(/images/brand/texture-crumpled.webp) 0 0 / 560px;
+  mix-blend-mode: soft-light;
+  opacity: 0.35; /* deja el naranja de marca en #FF5426 (± textura) */
+}
+html[data-theme="dark"] .v1-hero::before {
+  background-image: url(/images/brand/texture-grain.webp);
+  background-size: 420px;
+  mix-blend-mode: screen;
+  opacity: 0.11;
+}
+/* Sobre el naranja, el botón principal va en tinta con texto crema */
+html:not([data-theme="dark"]) .v1-hero .mood-btn {
+  background-color: #1d1d1b;
+  color: #fcecdc;
+}
+html:not([data-theme="dark"]) .v1-hero .mood-btn:hover {
+  background-color: #000000;
+}
+/* Botones secundarios de la portada: borde de tinta (de noche, línea cálida sobre negro) */
+.v1-hero .mood-btn-2 {
+  border-color: rgb(var(--c-ink));
+  border-width: 1.5px;
+}
+html[data-theme="dark"] .v1-hero .mood-btn-2 {
+  border-color: #534b42;
+}
+html:not([data-theme="dark"]) .v1-hero :focus-visible {
+  outline-color: #1d1d1b;
+}
+
+/* Elementos de la marca dibujados con máscara: toman el color del texto */
+.v1-mask {
+  display: inline-block;
+  background-color: currentColor;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
+}
+.v1-decor {
+  color: var(--v1-decor);
+}
+/* Sello «siempre es un buen momento»: gira lento */
+.v1-spin {
+  animation: v1-spin 36s linear infinite;
+}
+@keyframes v1-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* Fila de rombos (separador de títulos) y franja de damero (corte de la carta) */
+.v1-diamond-rule {
+  display: block;
+  height: 10px;
+  background-color: currentColor;
+  -webkit-mask: url(/images/brand/diamond-row.svg) repeat-x left center / auto 10px;
+  mask: url(/images/brand/diamond-row.svg) repeat-x left center / auto 10px;
+}
+.v1-checker {
+  display: block;
+  height: 22px;
+  background-color: currentColor;
+  -webkit-mask: url(/images/brand/diamond-checker.svg) repeat-x left center / 22px 22px;
+  mask: url(/images/brand/diamond-checker.svg) repeat-x left center / 22px 22px;
+}
+
+.v1-rule {
+  color: var(--v1-rule);
+}
+
+/* Píldoras de categorías */
+.v1-pill {
+  border: 1.5px solid var(--v1-pill-off-line);
+  background-color: var(--v1-pill-off-bg);
+  color: var(--v1-pill-off-ink);
+}
+.v1-pill:hover {
+  background-color: rgb(var(--c-sunken));
+}
+html[data-theme="dark"] .v1-pill:hover {
+  background-color: rgb(0 0 0 / 0.25);
+}
+.v1-pill[aria-current] {
+  border-color: var(--v1-pill-on-bg);
+  background-color: var(--v1-pill-on-bg);
+  color: var(--v1-pill-on-ink);
+}
+
+/* Flechas y puntos del carrusel de promos */
+.v1-ctrl {
+  border: 1.5px solid var(--v1-ctrl-line);
+  background-color: var(--v1-ctrl-bg);
+  color: var(--v1-ctrl-ink);
+}
+.v1-ctrl:hover {
+  filter: brightness(0.96);
+}
+.v1-dot {
+  background-color: var(--v1-dot-off);
+}
+.v1-dot[data-on] {
+  background-color: var(--v1-dot-on);
+}
+
+/* Sello «Con papas» */
+.v1-papas {
+  background-color: var(--v1-papas-bg);
+  color: var(--v1-papas-ink);
+}
+.v1-papas .script {
+  color: var(--v1-papas-script);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .v1-spin {
+    animation: none;
+  }
+}

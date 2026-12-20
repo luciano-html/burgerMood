@@ -1,6 +1,7 @@
 import React from "react";
 import { Leaf } from "lucide-react";
 import { BEST_SELLER_SLUGS } from "@/components/store/highlights";
+import { responsiveImage } from "@/lib/image-src";
 import type { Product } from "@/types/domain";
 
 /** Las fotos PNG vienen recortadas y se apoyan sobre la ficha; el resto trae fondo propio. */
@@ -14,7 +15,7 @@ export function isPlaceholder(url: string): boolean {
 }
 
 /** Recortes de las burgers de una promo (una por unidad, hasta 3). Vacío si falta alguno. */
-function comboCutouts(product: Product, allProducts: Product[]): string[] {
+export function comboCutouts(product: Product, allProducts: Product[]): string[] {
   const urls: string[] = [];
   for (const item of product.combo_items ?? []) {
     const url = allProducts.find((p) => p.id === item.productId)?.image_url ?? "";
@@ -34,10 +35,15 @@ interface ProductArtProps {
   className?: string;
   /** La primera foto visible no se carga en diferido. */
   eager?: boolean;
+  /** Ancho de la foto en pantalla (atributo `sizes`): elige el archivo optimizado justo. */
+  sizes?: string;
 }
 
+/** Ancho de una tarjeta de la carta: casi todo el celular, ~300 px en pantallas anchas. */
+const CARD_SIZES = "(min-width: 768px) 300px, 92vw";
+
 /** Foto del producto dentro de una ficha crema. Llena el contenedor que la envuelve. */
-export function ProductArt({ product, allProducts, className = "", eager = false }: ProductArtProps) {
+export function ProductArt({ product, allProducts, className = "", eager = false, sizes = CARD_SIZES }: ProductArtProps) {
   const combo = comboCutouts(product, allProducts);
   const loading = eager ? "eager" : "lazy";
 
@@ -49,9 +55,10 @@ export function ProductArt({ product, allProducts, className = "", eager = false
             // eslint-disable-next-line @next/next/no-img-element
             <img
               key={index}
-              src={url}
+              {...responsiveImage(url, sizes)}
               alt=""
               loading={loading}
+              decoding="async"
               className={`h-[86%] min-w-0 flex-1 object-contain ${index > 0 ? "-ml-[9%]" : ""}`}
             />
           ))}
@@ -59,9 +66,10 @@ export function ProductArt({ product, allProducts, className = "", eager = false
       ) : isPlaceholder(product.image_url) ? null : (
         // eslint-disable-next-line @next/next/no-img-element
         <img
-          src={product.image_url}
+          {...responsiveImage(product.image_url, sizes)}
           alt={product.name}
           loading={loading}
+          decoding="async"
           className={`h-full w-full ${isCutout(product.image_url) ? "object-contain [scale:1.15]" : "object-cover"}`}
         />
       )}

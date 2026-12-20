@@ -26,9 +26,16 @@ const config: Config = {
         orange: { DEFAULT: "#ff5426", hover: "#ff6e45", deep: { DEFAULT: themed("orange-deep", "#b83a12"), hover: "#9a2f0c" }, tint: "#ffe6dc" },
         amber: { DEFAULT: "#ffc23d" },
         // Fondo de la carta en modo claro: un tono más que la portada, para que el corte se lea
-        carta: "#efe0c8",
+        // (con variable: la v1 los pisa con la paleta de marca en src/app/tienda-v1.css)
+        carta: themed("carta", "#efe0c8"),
         // Bloque oscuro de la tienda (carta y pie)
-        night: { DEFAULT: "#1d1d1b", deep: "#151412", raised: "#292623", line: "#453f39", soft: "#d3c8ba" },
+        night: {
+          DEFAULT: themed("night", "#1d1d1b"),
+          deep: themed("night-deep", "#151412"),
+          raised: themed("night-raised", "#292623"),
+          line: themed("night-line", "#453f39"),
+          soft: themed("night-soft", "#d3c8ba"),
+        },
         plum: { DEFAULT: "#7a2466", tint: "#f7e3f1" },
         petrol: { DEFAULT: "#0b5563", tint: "#dceff2" },
         veggie: { DEFAULT: "#2f6b3c", tint: "#e3f1df" },

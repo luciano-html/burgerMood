@@ -22,8 +22,16 @@ const nextConfig = {
   poweredByHeader: false,
   // El indicador de desarrollo tapaba el botón de modo oscuro (abajo a la izquierda)
   devIndicators: false,
+  // Las fotos de la carta pasan por /_next/image (src/lib/image-src.ts): WebP del ancho justo y caché
+  // larga. Las subidas tienen nombre único (slug-timestamp), así que 30 días de caché no muestran fotos viejas.
   images: {
-    unoptimized: true,
+    formats: ["image/webp"],
+    imageSizes: [256, 384],
+    deviceSizes: [640, 828, 1080],
+    minimumCacheTTL: 60 * 60 * 24 * 30,
+    remotePatterns: [
+      { protocol: "https", hostname: "*.supabase.co", pathname: "/storage/v1/object/public/**" },
+    ],
   },
   async headers() {
     return [

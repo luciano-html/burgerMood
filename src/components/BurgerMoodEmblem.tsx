@@ -19,6 +19,31 @@ export function BurgerMoodEmblem({ className = "h-10 w-10" }: { className?: stri
   );
 }
 
+/**
+ * Logotipo dibujado (el de la documentación de marca, trazado de las piezas originales).
+ * Es una máscara: toma el color del texto (`text-*`), así va en tinta sobre naranja o en crema de noche.
+ * El ancho lo da la clase; el alto sale de la proporción del dibujo (1078 × 183).
+ */
+export function BrandLogo({ className = "w-40" }: { className?: string }) {
+  return (
+    <span
+      role="img"
+      aria-label="Burger Mood"
+      className={`inline-block aspect-[1078/183] bg-current align-middle ${className}`}
+      style={{
+        WebkitMaskImage: "url(/images/brand/logo-horizontal.svg)",
+        maskImage: "url(/images/brand/logo-horizontal.svg)",
+        WebkitMaskSize: "contain",
+        maskSize: "contain",
+        WebkitMaskRepeat: "no-repeat",
+        maskRepeat: "no-repeat",
+        WebkitMaskPosition: "center",
+        maskPosition: "center",
+      }}
+    />
+  );
+}
+
 /** Logotipo en texto: `burger·mood`. */
 export function Wordmark({ className = "" }: { className?: string }) {
   return (

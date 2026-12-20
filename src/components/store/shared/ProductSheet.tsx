@@ -39,7 +39,7 @@ export function ProductSheet({ product, allProducts, settings, onClose, onSubmit
         >
           <div className="min-h-0 flex-1 overflow-y-auto">
             {hasArt(product, allProducts) && (
-              <ProductArt product={product} allProducts={allProducts} eager className="aspect-[16/10] w-full !bg-sunken" />
+              <ProductArt product={product} allProducts={allProducts} eager sizes="(min-width: 640px) 560px, 100vw" className="aspect-[16/10] w-full !bg-sunken" />
             )}
             <div className="space-y-5 p-4">
               <div>

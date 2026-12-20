@@ -3,6 +3,7 @@
 import React from "react";
 import { ArrowDown, Award, ShoppingBag, SlidersHorizontal } from "lucide-react";
 import { StatusPill } from "@/components/store/StatusPill";
+import { responsiveImage } from "@/lib/image-src";
 import type { Product, StoreSettings } from "@/types/domain";
 
 interface HeroV2Props {
@@ -48,7 +49,7 @@ export function HeroV2({ product, rawSettings, isOpen, allWithFries }: HeroV2Pro
           {product && (
             // eslint-disable-next-line @next/next/no-img-element
             <img
-              src={product.image_url}
+              {...responsiveImage(product.image_url, "(min-width: 768px) 480px, 45vw")}
               alt={`Hamburguesa ${product.name}`}
               fetchPriority="high"
               className="tc-hero-img relative h-full w-full object-contain [scale:1.08]"

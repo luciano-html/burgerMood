@@ -11,17 +11,17 @@ import { MenuSection } from "@/components/store/MenuSection";
 import { OrderLookupDialog } from "@/components/store/OrderLookupDialog";
 import { StoreFooter } from "@/components/store/StoreFooter";
 import { StoreShell } from "@/components/store/StoreShell";
-import { Ticker } from "@/components/store/Ticker";
 import { CartDrawer } from "@/components/store/shared/CartDrawer";
 import { CheckoutFlow } from "@/components/store/shared/Checkout";
 import { ProductSheet } from "@/components/store/shared/ProductSheet";
 import "@/app/tienda-comun.css";
+import "@/app/tienda-v1.css";
 import type { AppStateSnapshot } from "@/types/domain";
 
-/** El detalle, el carrito y el checkout son los de la versión 3, con las letras de esta. */
+/** El detalle, el carrito y el checkout son los compartidos, con las letras de la marca: Gloock en los nombres. */
 const COMMON_FONTS = {
   "--font-tc": "var(--font-body)",
-  "--font-tc-display": "var(--font-poster)",
+  "--font-tc-display": "var(--font-serif)",
 } as React.CSSProperties;
 
 export function StorefrontClient({ initialState }: { initialState: AppStateSnapshot }) {
@@ -30,7 +30,7 @@ export function StorefrontClient({ initialState }: { initialState: AppStateSnaps
     products,
     settings,
     groups,
-    heroProduct,
+    burgerNames,
     cart,
     cartCount,
     subtotal,
@@ -54,21 +54,17 @@ export function StorefrontClient({ initialState }: { initialState: AppStateSnaps
     },
   });
 
-  const tickerNames = groups
-    .filter((g) => g.id === "premium" || g.id === "titulares")
-    .flatMap((g) => g.products.map((p) => p.name));
   const detailProduct = products.find((p) => p.id === detailId) ?? null;
 
   return (
-    <StoreShell className={cartCount > 0 ? "pb-24" : ""}>
+    <StoreShell brand className={`tienda-v1 ${cartCount > 0 ? "pb-24" : ""}`}>
       <Hero
-        product={heroProduct}
         rawSettings={state.settings}
         isOpen={settings.is_open}
         onLookup={() => setLookupOpen(true)}
         allWithFries={groups.some((g) => g.note)}
+        burgerNames={burgerNames}
       />
-      <Ticker names={tickerNames} />
 
       <main id="carta" className="carta on-ink bg-carta pb-12 pt-10 dark:bg-night md:pt-16">
         {groups.length === 0 ? (

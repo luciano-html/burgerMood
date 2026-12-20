@@ -42,7 +42,7 @@ export function ProductSheetV2({ product, editing, allProducts, settings, onClos
           <div className="min-h-0 flex-1 overflow-y-auto">
             <div className="flex items-center gap-4 bg-sunken p-4">
               {hasArt(product, allProducts) && (
-                <ProductArt product={product} allProducts={allProducts} eager className="h-28 w-28 shrink-0 rounded-xl" />
+                <ProductArt product={product} allProducts={allProducts} eager sizes="112px" className="h-28 w-28 shrink-0 rounded-xl" />
               )}
               <div className="min-w-0">
                 <div className="mb-1 flex flex-wrap gap-1.5 empty:hidden">

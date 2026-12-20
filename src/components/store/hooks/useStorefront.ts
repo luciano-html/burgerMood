@@ -36,7 +36,8 @@ const BIG_CATEGORIES = ["combos", "papas", "refuerzos"];
 /** Todo lo que una tienda necesita saber, sin decidir cómo se ve. Lo usan las dos versiones. */
 export function useStorefront(initialState: AppStateSnapshot, version: DemoVersion) {
   const router = useRouter();
-  const { state } = useAppState(initialState);
+  // La carta cambia poco: 30 s alcanzan (el servidor igual valida horario, stock y precios al pedir)
+  const { state } = useAppState(initialState, false, { intervalMs: 30_000, pauseWhenHidden: true });
   const { products } = state;
   const settings = useEffectiveSettings(state.settings);
 
@@ -100,7 +101,20 @@ export function useStorefront(initialState: AppStateSnapshot, version: DemoVersi
     return list.filter((g) => g.products.length > 0);
   }, [products, settings.categories, settings.burgers_section_title]);
 
-  const cutoutBurgers = products.filter((p) => isCutout(p.image_url) && !p.combo_items?.length && p.is_available);
+  // Los nombres de todas las burgers, en el orden de la carta: los recorre la cinta del hero
+  const burgerNames = useMemo(() => {
+    const burgerIds = new Set(
+      (settings.categories ?? []).filter((c) => c.pricing_mode === "burgers").map((c) => c.id)
+    );
+    const names = groups
+      .flatMap((g) => g.products)
+      .filter((p) => burgerIds.has(p.category) && !p.combo_items?.length)
+      .map((p) => p.name.trim().toUpperCase())
+      .filter(Boolean);
+    return Array.from(new Set(names));
+  }, [groups, settings.categories]);
+
+  const cutoutBurgers =products.filter((p) => isCutout(p.image_url) && !p.combo_items?.length && p.is_available);
   const heroProduct = cutoutBurgers.find((p) => p.slug === HERO_SLUG) ?? cutoutBurgers[0];
 
   const cartCount = cart.reduce((total, item) => total + item.quantity, 0);
@@ -141,6 +155,7 @@ export function useStorefront(initialState: AppStateSnapshot, version: DemoVersi
     products,
     settings,
     groups,
+    burgerNames,
     heroProduct,
     cart,
     cartCount,

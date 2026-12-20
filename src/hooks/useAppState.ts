@@ -30,8 +30,16 @@ export function useAppState(
      * PIN o desactivaron al mozo). Sin esto la pantalla mostraría las mesas vacías.
      */
     onSessionLost?: () => void;
+    /**
+     * Cada cuánto se consulta, en ms (2,5 s por defecto, lo que necesita el panel). La tienda usa
+     * mucho más: el snapshot pesa ~36 KB y la carta casi no cambia mientras el cliente la mira.
+     */
+    intervalMs?: number;
+    /** Con la pestaña oculta no se consulta; al volver se pide el estado al instante. */
+    pauseWhenHidden?: boolean;
   } = {}
 ) {
+  const { intervalMs = 2500, pauseWhenHidden = false } = options;
   const [state, setState] = useState<AppStateSnapshot>(initialState);
   /** `true` si el último sondeo no llegó al servidor (sin red o servidor caído). */
   const [offline, setOffline] = useState(false);
@@ -61,12 +69,35 @@ export function useAppState(
   }, [authed]);
 
   useEffect(() => {
+    let interval: number | undefined;
+    const start = () => {
+      if (interval !== undefined) return;
+      interval = window.setInterval(() => {
+        void refresh();
+      }, intervalMs);
+    };
+    const stop = () => {
+      window.clearInterval(interval);
+      interval = undefined;
+    };
+
     void refresh();
-    const interval = window.setInterval(() => {
-      void refresh();
-    }, 2500);
-    return () => window.clearInterval(interval);
-  }, [refresh]);
+    if (!pauseWhenHidden || !document.hidden) start();
+    if (!pauseWhenHidden) return stop;
+
+    const onVisibility = () => {
+      if (document.hidden) stop();
+      else {
+        void refresh();
+        start();
+      }
+    };
+    document.addEventListener("visibilitychange", onVisibility);
+    return () => {
+      stop();
+      document.removeEventListener("visibilitychange", onVisibility);
+    };
+  }, [refresh, intervalMs, pauseWhenHidden]);
 
   return { state, setState, refresh, isSyncing: false, offline };
 }

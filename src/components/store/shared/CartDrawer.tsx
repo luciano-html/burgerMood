@@ -36,7 +36,7 @@ export function CartDrawer(props: CartDrawerProps) {
             return (
               <li key={item.key} className="flex gap-3 py-3">
                 {hasArt(item.product, allProducts) && (
-                  <ProductArt product={item.product} allProducts={allProducts} className="h-16 w-16 shrink-0 self-start rounded-lg !bg-sunken" />
+                  <ProductArt product={item.product} allProducts={allProducts} sizes="64px" className="h-16 w-16 shrink-0 self-start rounded-lg !bg-sunken" />
                 )}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-2">

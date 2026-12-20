@@ -244,7 +244,7 @@ Don't:
 - Don't poner antetítulos arriba de un encabezado.
 - Don't usar franjas de color de un solo lado: borde completo, tinte o ícono.
 - Don't usar emojis como íconos.
-- Don't meter rombos en la tienda ni en las pantallas operativas del panel.
+- Don't meter rombos en las pantallas operativas del panel ni en la tienda v2 (la v1 los usa como elemento de la marca, ver «Tienda v1»).
 - Don't copiar verde, lemas ni fotos de la referencia de la tienda.
 - Don't mostrar precios en la comanda de cocina.
 - Don't usar grises neutros: todo gris es cálido.
@@ -266,6 +266,7 @@ Map: src/app/tienda-v2.css
 Map: src/app/tienda-comun.css
 Map: tailwind.config.ts
 Map: src/app/tema.css
+Map: src/app/tienda-v1.css
 Full: .impeccable/design-full.md (read a section when you need its detail)
 
 ## Paneles de empleados: carga cognitiva
@@ -287,3 +288,24 @@ Glosario (una sola palabra por cosa):
 | Mesa | Libre, Ocupada, En cocina, Pidió la cuenta, Servida |
 | Pasos | Confirmar pedido, Mandar a cocina, Mandar a reparto, Dejar para retirar, Marcar entregado, Marcar servida |
 | Otros | Pedido de mostrador, Cerrar caja, Cerrar sesión, Cambiar de mozo, Reportar un problema |
+
+## Tienda v1: identidad de marca
+
+La tienda `/v1` usa la identidad reconstruida de las piezas de Instagram (`referencias/BRAND_IDENTITY/`, mockup en la página 12 de `BRAND_IDENTITY_MASTER.fig`). Todo cuelga de `.tienda-v1` (`src/app/tienda-v1.css`), así la v2, el seguimiento, la privacidad y el panel no cambian. Los tokens `carta` y `night.*` de Tailwind son variables para que la v1 los pise.
+
+| Sección | Claro | Noche |
+|---|---|---|
+| Portada | Naranja `#FF5426` + textura de plástico arrugado; tinta `#1D1D1B` | Tinta `#1D1D1B` + grano; crema `#FCECDC` |
+| Palabra script y botón principal | Tinta (botón tinta con texto crema) | Naranja (botón naranja con texto tinta) |
+| Cinta de nombres | Tinta con texto crema; damero tinta pegado debajo | Naranja con texto tinta; damero crema |
+| Carta | Amarillo mostaza `#FFC502`; rombos rojo `#F42C20`; píldora activa negra con amarillo | Rojo profundo `#8E211A`; rombos naranja; píldora activa crema |
+| Fichas | Crema `#FCECDC`, borde kraft `#CFBBA2` | Tinta `#1D1D1B` |
+| Pie | Tinta | Negro `#000000` |
+
+- **Letras:** Space Grotesk (titulares en mayúsculas y cuerpo), Gloock (nombres de producto y de promos), Yellowtail (una sola palabra: «mood.», «papas»), Space Mono (precios y cifras). BUNKO queda en reserva, sin uso.
+- **Logo:** el logotipo trazado de la documentación (`BrandLogo`, máscara de `public/images/brand/logo-horizontal.svg`), nunca el `Wordmark` de texto.
+- **Ilustración:** sticker de la chica con anteojos (claro) y del puño con la burger (noche); sellos «Con papas» y «siempre es un buen momento» (gira lento, se apaga con «reducir movimiento»); destellos de cuatro puntas.
+- **Rombos:** fila de rombos bajo cada título de sección, damero en el pie de marca y fleco de damero paralelo a la cinta.
+- **Pastilla de estado:** dice «hasta las HH:MM» solo cuando el horario automático resuelve la hora de cierre; si no, dice «Abierto» o «Cerrado» (es la misma pastilla de las dos tiendas, no se inventa la hora).
+- **Sin** antetítulos (tampoco la etiqueta «PROMO» sobre el nombre de la promo; solo «AGOTADO HOY» como estado) ni números de sección. Crema sobre naranja solo en elementos grandes o decorativos (2,8:1).
+

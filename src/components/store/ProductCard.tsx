@@ -21,7 +21,7 @@ export function ProductCard({ product, allProducts, compact = false, eager, onOp
   const lowest = Math.min(...product.variants.map((v) => v.price));
   const art = hasArt(product, allProducts);
   const price = product.is_available ? (
-    <span className="poster text-2xl tabular-nums text-ink dark:text-surface">
+    <span className="card-price poster text-2xl tabular-nums text-ink dark:text-surface">
       {product.variants.length > 1 && <span className="font-body text-xs font-medium normal-case text-ink-muted dark:text-night-soft">desde </span>}
       {formatARS(lowest)}
     </span>
@@ -45,7 +45,7 @@ export function ProductCard({ product, allProducts, compact = false, eager, onOp
         />
       )}
       <span className={`flex flex-1 flex-col gap-1 ${compact ? "p-3" : "p-4"}`}>
-        <span className={`poster ${compact ? "text-xl leading-tight" : "text-3xl leading-none"}`}>{product.name}</span>
+        <span className={`card-name poster ${compact ? "text-xl leading-tight" : "text-3xl leading-none"}`}>{product.name}</span>
         <span className="flex flex-wrap gap-1.5 empty:hidden">
           <ProductBadges product={product} />
         </span>

@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import { ArrowUp, Instagram, MapPin, MessageCircle } from "lucide-react";
-import { Wordmark } from "@/components/BurgerMoodEmblem";
+import { BrandLogo } from "@/components/BurgerMoodEmblem";
 import { DeveloperCredit } from "@/components/DeveloperCredit";
 import { Reveal } from "@/components/store/shared/Reveal";
 import { INSTAGRAM_USER, STORE_NAME } from "@/lib/brand";
@@ -35,8 +35,15 @@ export function StoreFooter({ settings, onReport }: { settings: StoreSettings; o
     <footer className="on-ink bg-night-deep text-night-soft">
       <Reveal className="mx-auto grid max-w-[1120px] gap-10 px-4 py-12 md:grid-cols-3">
         <div>
-          <p>
-            <Wordmark className="text-4xl text-orange" />
+          <p className="flex items-center justify-between gap-4">
+            <BrandLogo className="w-[200px] text-surface sm:w-[220px]" />
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/images/brand/seal-buen-momento-color.svg"
+              alt=""
+              aria-hidden="true"
+              className="v1-spin h-24 w-24 shrink-0 md:h-28 md:w-28"
+            />
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
             <a href="#carta" className="mood-btn">
@@ -56,7 +63,7 @@ export function StoreFooter({ settings, onReport }: { settings: StoreSettings; o
 
         <div>
           <h2 className="text-lg font-bold text-surface">Dónde estamos</h2>
-          <p className="poster mt-2 text-3xl leading-none text-surface">{settings.pickup_address}</p>
+          <p className="mt-2 text-3xl font-bold leading-tight tracking-[-0.02em] text-surface">{settings.pickup_address}</p>
           <a href={mapUrl} target="_blank" rel="noopener noreferrer" className={`${link} mt-2`}>
             <MapPin className="h-4 w-4" />
             Cómo llegar
@@ -105,7 +112,7 @@ export function StoreFooter({ settings, onReport }: { settings: StoreSettings; o
         </div>
       </Reveal>
 
-      <div className="mx-auto max-w-[1120px] border-t border-night-line px-4 py-4 text-sm">
+      <div className="mx-auto max-w-[1120px] border-t border-night-line px-4 pb-24 pt-4 text-sm md:pb-4">
         <p className="flex flex-wrap items-center gap-x-5">
           <span>{STORE_NAME} · Santo Tomé</span>
           <Link href="/privacidad" className={link}>

@@ -10,6 +10,8 @@
 
 # local demo database & env
 /data/
+# fotos bajadas de Instagram (referencia local, no se sube)
+/referencias/
 /capturas-demo/
 .env
 .env*.local

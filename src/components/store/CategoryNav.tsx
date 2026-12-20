@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
-import { StuckWatermark, useStuck } from "@/components/store/StuckWatermark";
+import { useStuck } from "@/components/store/StuckWatermark";
 
 export const sectionId = (groupId: string) => `seccion-${groupId}`;
 
@@ -38,7 +38,7 @@ export function CategoryNav({ groups }: { groups: { id: string; title: string }[
   return (
     <>
     <div ref={sentinelRef} aria-hidden="true" className="h-px" />
-    <nav aria-label="Categorías de la carta" className="sticky top-0 z-20 border-b border-line-strong/30 bg-carta dark:border-night-line dark:bg-night">
+    <nav aria-label="Categorías de la carta" className="sticky top-0 z-20 bg-carta dark:bg-night">
       <ul
         ref={listRef}
         className="relative mx-auto flex max-w-[1120px] gap-2 overflow-x-auto px-4 py-2.5 [scrollbar-width:none] lg:justify-center"
@@ -49,19 +49,24 @@ export function CategoryNav({ groups }: { groups: { id: string; title: string }[
               href={`#${sectionId(group.id)}`}
               aria-current={active === group.id ? "true" : undefined}
               onClick={() => setActive(group.id)}
-              className={`poster inline-flex min-h-11 items-center rounded-full border px-4 text-base ${
-                active === group.id
-                  ? "border-ink bg-ink text-surface dark:border-surface dark:bg-surface dark:text-ink"
-                  : "border-line bg-white text-ink hover:bg-sunken dark:border-night-line dark:bg-transparent dark:text-surface dark:hover:bg-night-raised"
-              }`}
+              className="v1-pill inline-flex min-h-11 items-center rounded-full px-4 text-base font-bold transition-colors duration-150 motion-reduce:transition-none"
             >
               {group.title}
             </a>
           </li>
         ))}
       </ul>
-      {/* Marca de agua: escondida detrás del filtro; al quedar pegado baja y se queda a 4px de él */}
-      <StuckWatermark stuck={stuck} position="inset-x-0 top-[calc(100%+1px)]" />
+      {/* Marca de agua chica, dentro de la barra (no cae sobre la carta): aparece al quedar pegada.
+          Solo en pantallas anchas, donde a los costados de las píldoras sobra lugar. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-8 hidden items-center overflow-hidden xl:flex">
+        <p
+          className={`poster whitespace-nowrap text-lg leading-none text-ink/25 transition-[transform,opacity] duration-500 ease-out dark:text-white/25 motion-reduce:transition-none ${
+            stuck ? "translate-y-0 opacity-100" : "translate-y-full opacity-0"
+          }`}
+        >
+          Burger Mood
+        </p>
+      </div>
     </nav>
     </>
   );
