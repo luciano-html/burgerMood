@@ -36,7 +36,7 @@ export function MenuSection({ group, number, allProducts, onOpen }: MenuSectionP
         <span aria-hidden="true" className="v1-diamond-rule v1-rule mt-3" />
       </Reveal>
       {group.note && (
-        <p className="mt-3 flex items-center gap-2.5 text-base font-medium text-ink dark:text-surface">
+        <p data-float-avoid="" className="mt-3 flex w-fit items-center gap-2.5 text-base font-medium text-ink dark:text-surface">
           <span
             aria-hidden="true"
             className="v1-mask h-6 w-6 shrink-0"
@@ -49,6 +49,7 @@ export function MenuSection({ group, number, allProducts, onOpen }: MenuSectionP
         <PromoArc products={group.products} allProducts={allProducts} onOpen={onOpen} />
       ) : (
       <ul
+        data-burger-cards=""
         className={`mt-4 grid gap-3 ${
           group.compact
             ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 2xl:grid-cols-6 min-[2200px]:grid-cols-7"

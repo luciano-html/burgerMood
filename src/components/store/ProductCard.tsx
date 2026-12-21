@@ -37,7 +37,7 @@ export function ProductCard({ product, allProducts, compact = false, eager, onOp
       type="button"
       onClick={onOpen}
       aria-haspopup="dialog"
-      className={`group relative flex h-full w-full overflow-hidden rounded-2xl border border-line bg-white text-left text-ink transition-colors hover:border-line-strong dark:border-transparent dark:bg-night-raised dark:text-surface dark:hover:bg-night-line ${
+      className={`group relative flex h-full w-full overflow-hidden rounded-2xl border border-line bg-white text-left text-ink transition-colors hover:border-line-strong dark:border-transparent dark:bg-night-raised dark:text-surface dark:hover:bg-[#33302c] ${
         row ? "flex-row sm:flex-col" : "flex-col"
       }`}
     >

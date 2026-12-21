@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { ReportProblemDialog } from "@/components/ReportProblemDialog";
+import { BurgerField } from "@/components/store/BurgerField";
 import { CartBar } from "@/components/store/CartBar";
 import { CategoryNav } from "@/components/store/CategoryNav";
 import type { HeroStickerId } from "@/components/store/hero-stickers";
@@ -68,11 +69,12 @@ export function StorefrontClient({ initialState, heroSticker }: { initialState: 
         sticker={heroSticker}
       />
 
-      <main id="carta" className="carta on-ink bg-carta pb-12 pt-10 dark:bg-night md:pt-16">
+      <main id="carta" className="carta on-ink relative isolate bg-carta pb-12 pt-10 dark:bg-night md:pt-16">
         {groups.length === 0 ? (
           <p className="px-4 py-16 text-center text-ink dark:text-surface">Todavía no hay productos en la carta.</p>
         ) : (
           <>
+            <BurgerField />
             <CategoryNav groups={groups} />
             <div className="v1-wrap">
               {groups.map((group, index) => (

@@ -26,6 +26,7 @@
   --v1-decor: #fcecdc; /* destellos sobre la portada */
   --v1-rule: #f42c20; /* fila de rombos de las secciones: rojo de marca */
   --v1-fringe: #1d1d1b; /* damero pegado a la cinta */
+  --v1-float: #e6a900; /* burgers del fondo de la carta: mostaza más oscuro */
   --v1-pill-on-bg: #000000;
   --v1-pill-on-ink: #ffc502;
   --v1-pill-off-bg: #fcecdc;
@@ -62,6 +63,7 @@ html[data-theme="dark"] .tienda.tienda-v1 {
   --v1-decor: #ff5426;
   --v1-rule: #ff5426;
   --v1-fringe: #fcecdc;
+  --v1-float: #ac392e; /* rojo más claro que la carta */
   --v1-pill-on-bg: #fcecdc;
   --v1-pill-on-ink: #1d1d1b;
   --v1-pill-off-bg: transparent;
@@ -444,6 +446,72 @@ html[data-theme="dark"] .v1-pill:hover {
 }
 .v1-dot[data-on] {
   background-color: var(--v1-dot-on);
+}
+
+/* ---------- Burgers flotando en el fondo de la carta ----------
+ * Tono sobre tono, detrás de todo; la franja de Promos tiene fondo propio y las tapa.
+ * Al pasar por una ficha (de Línea Premium a Postres), la más cercana se vuelve el puntero (BurgerField.tsx).
+ */
+.v1-field {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.v1-float,
+.v1-flyer-tone {
+  background-color: var(--v1-float);
+  -webkit-mask: url(/images/brand/burger-icon-mask.webp) center / contain no-repeat;
+  mask: url(/images/brand/burger-icon-mask.webp) center / contain no-repeat;
+}
+.v1-float {
+  position: absolute;
+  display: block;
+}
+[data-band][data-on] > .v1-float {
+  animation: v1-float 10s ease-in-out infinite alternate;
+}
+@keyframes v1-float {
+  from {
+    transform: translate(calc(-1 * var(--dx)), calc(-1 * var(--dy))) rotate(-5deg);
+  }
+  to {
+    transform: translate(var(--dx), var(--dy)) rotate(5deg);
+  }
+}
+.v1-flyer {
+  --tone: 0;
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  width: 48px;
+  height: 48px;
+  visibility: hidden;
+  pointer-events: none;
+}
+.v1-flyer > * {
+  position: absolute;
+  inset: 0;
+  opacity: var(--tone);
+}
+.v1-flyer > .v1-flyer-tone {
+  opacity: calc(1 - var(--tone));
+}
+/* Cursor nativo: no se atrasa, y si la imagen falla queda la manito */
+.tienda-v1 [data-burger-cursor] [data-burger-cards] button {
+  cursor: url(/images/brand/burger-cursor.png) 24 24, pointer;
+  cursor: image-set(url(/images/brand/burger-cursor.png) 1x, url(/images/brand/burger-cursor@2x.png) 2x) 24 24, pointer;
+}
+.tienda-v1 [data-burger-cursor] [data-burger-cards] button:active {
+  cursor: url(/images/brand/burger-cursor-press.png) 24 24, pointer;
+  cursor: image-set(url(/images/brand/burger-cursor-press.png) 1x, url(/images/brand/burger-cursor-press@2x.png) 2x) 24 24, pointer;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-band][data-on] > .v1-float {
+    animation: none;
+  }
 }
 
 /* ---------- Promos: fondo propio de borde a borde ----------
