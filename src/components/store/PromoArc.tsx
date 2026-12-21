@@ -74,6 +74,8 @@ interface Palette {
   line: string;
   /** Destello junto al sello: el rojo de marca de día, el naranja de noche. */
   deco: string;
+  /** Borde de la ficha: transparente de día; salmón de noche, para separar la ficha tinta del fondo negro. */
+  edge: string;
 }
 
 interface CardArt {
@@ -116,6 +118,16 @@ function paintCard(product: Product, art: CardArt, fonts: Fonts, colors: Palette
   roundRect(ctx, 0, 0, DESIGN_W, DESIGN_H, 24);
   ctx.fillStyle = colors.card;
   ctx.fill();
+  if (colors.edge && !/^(transparent|rgba\(0, 0, 0, 0\))$/.test(colors.edge)) {
+    // Trazo de 3 px recortado por el clip de abajo: queda 1,5 px por dentro del borde
+    ctx.save();
+    roundRect(ctx, 0, 0, DESIGN_W, DESIGN_H, 24);
+    ctx.clip();
+    ctx.strokeStyle = colors.edge;
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    ctx.restore();
+  }
   ctx.save();
   ctx.clip();
 
@@ -155,32 +167,33 @@ function paintCard(product: Product, art: CardArt, fonts: Fonts, colors: Palette
   }
   ctx.globalAlpha = 1;
 
-  // Sello con el precio: tinta sobre el naranja de marca
+  // Precio en una pastilla naranja apenas girada (como los stickers de precio de las piezas):
+  // 28 px de diseño ≈ 16 px reales en el celu, donde la ficha se ve a ~0,57×
   const lowest = Math.min(...product.variants.map((v) => v.price));
-  const sealR = 46;
+  const price = formatARS(lowest);
+  let priceSize = 28;
+  ctx.font = `700 ${priceSize}px ${fonts.num}`;
+  while (ctx.measureText(price).width > 190 && priceSize > 20) {
+    priceSize -= 1;
+    ctx.font = `700 ${priceSize}px ${fonts.num}`;
+  }
+  const pillW = ctx.measureText(price).width + 32;
+  const pillH = priceSize + 26;
   ctx.save();
-  ctx.translate(DESIGN_W - pad - sealR + 6, pad + sealR - 4);
-  ctx.rotate((12 * Math.PI) / 180);
-  ctx.beginPath();
-  ctx.arc(0, 0, sealR, 0, Math.PI * 2);
+  ctx.translate(DESIGN_W - pad - pillW / 2, pad + pillH / 2 + 2);
+  ctx.rotate((-4 * Math.PI) / 180);
+  roundRect(ctx, -pillW / 2, -pillH / 2, pillW, pillH, pillH / 2);
   ctx.fillStyle = ORANGE;
   ctx.fill();
   ctx.fillStyle = "#1d1d1b";
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  let priceSize = 22;
-  const price = formatARS(lowest);
-  ctx.font = `700 ${priceSize}px ${fonts.num}`;
-  while (ctx.measureText(price).width > sealR * 1.66 && priceSize > 14) {
-    priceSize -= 1;
-    ctx.font = `700 ${priceSize}px ${fonts.num}`;
-  }
   ctx.fillText(price, 0, 1);
   ctx.restore();
 
-  // Destello de cuatro puntas junto al sello
+  // Destello de cuatro puntas junto al precio
   ctx.save();
-  ctx.translate(DESIGN_W - pad - sealR * 2 - 2, pad + 6);
+  ctx.translate(DESIGN_W - pad - pillW - 14, pad + pillH + 8);
   ctx.fillStyle = colors.deco;
   ctx.beginPath();
   const sp = 12;
@@ -213,15 +226,9 @@ function paintCard(product: Product, art: CardArt, fonts: Fonts, colors: Palette
 
   ctx.textBaseline = "alphabetic";
   ctx.fillStyle = colors.ink;
-  // Como en las piezas de promos: «Promo» chico arriba y el nombre grande, en la serif de la marca
-  const kicker = /^promo\s+/i.test(product.name) ? "Promo" : "";
-  const mainName = kicker ? product.name.replace(/^promo\s+/i, "") : product.name;
+  // El nombre grande en la serif de la marca, sin «Promo» encima: la sección ya se llama PROMOS
+  const mainName = product.name.replace(/^promo\s+/i, "");
   let y = available ? pad + 6 : pad + 36 + 12;
-  if (kicker) {
-    ctx.font = `400 26px ${fonts.serif}`;
-    y += 24;
-    ctx.fillText(kicker, pad, y);
-  }
   let size = 48;
   ctx.font = `400 ${size}px ${fonts.serif}`;
   let nameLines = wrapText(ctx, mainName, textW, 3);
@@ -467,6 +474,7 @@ export function PromoArc({ products, allProducts, onOpen }: PromoArcProps) {
       ["accent", "text-orange-deep dark:text-orange", "color"],
       ["line", "text-line-strong dark:text-night-soft", "color"],
       ["deco", "v1-rule", "color"],
+      ["edge", "v1-promo-edge", "color"],
     ];
     const toneProbes = tones.map(([, className]) => {
       const el = document.createElement("span");
@@ -652,7 +660,7 @@ export function PromoArc({ products, allProducts, onOpen }: PromoArcProps) {
   }, [count, draw, kick]);
 
   return (
-    <div ref={wrapRef} className="relative mt-4">
+    <div ref={wrapRef} className="v1-bleed relative mt-4">
       <canvas
         ref={canvasRef}
         role="group"
@@ -673,11 +681,23 @@ export function PromoArc({ products, allProducts, onOpen }: PromoArcProps) {
           }
           drag.current = null;
         }}
-        className="block w-full cursor-grab touch-pan-y select-none rounded-2xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange active:cursor-grabbing"
+        className="block w-full cursor-grab touch-pan-y select-none outline-none active:cursor-grabbing"
       />
       <p className="sr-only" role="status" aria-live="polite">
         {products[current]?.name}: {shortDescription(products[current])} {formatARS(Math.min(...products[current].variants.map((v) => v.price)))}
       </p>
+      {/* El canvas solo se ve: para lectores de pantalla, todas las promos como lista (fuera del orden del Tab:
+          con teclado se recorren con las flechas del carrusel) */}
+      <ul className="sr-only" aria-label="Todas las promos">
+        {products.map((product) => (
+          <li key={product.id}>
+            <button type="button" tabIndex={-1} onClick={() => onOpen(product)}>
+              {product.name}: {shortDescription(product)} {formatARS(Math.min(...product.variants.map((v) => v.price)))}
+              {product.is_available ? "" : " (agotada hoy)"}
+            </button>
+          </li>
+        ))}
+      </ul>
       <div className="mt-3 flex items-center justify-center gap-3">
         <button type="button" onClick={() => goTo(-1)} aria-label="Promo anterior" className="v1-ctrl inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full">
           <ChevronLeft className="h-5 w-5" aria-hidden="true" />

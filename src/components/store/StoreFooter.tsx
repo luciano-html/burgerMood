@@ -33,7 +33,7 @@ export function StoreFooter({ settings, onReport }: { settings: StoreSettings; o
 
   return (
     <footer className="on-ink bg-night-deep text-night-soft">
-      <Reveal className="mx-auto grid max-w-[1120px] gap-10 px-4 py-12 md:grid-cols-3">
+      <Reveal className="v1-wrap grid gap-10 py-12 md:grid-cols-3">
         <div>
           <p className="flex items-center justify-between gap-4">
             <BrandLogo className="w-[200px] text-surface sm:w-[220px]" />
@@ -112,7 +112,7 @@ export function StoreFooter({ settings, onReport }: { settings: StoreSettings; o
         </div>
       </Reveal>
 
-      <div className="mx-auto max-w-[1120px] border-t border-night-line px-4 pb-24 pt-4 text-sm md:pb-4">
+      <div className="v1-wrap border-t border-night-line pb-24 pt-4 text-sm md:pb-4">
         <p className="flex flex-wrap items-center gap-x-5">
           <span>{STORE_NAME} · Santo Tomé</span>
           <Link href="/privacidad" className={link}>

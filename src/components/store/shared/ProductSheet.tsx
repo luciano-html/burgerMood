@@ -28,7 +28,7 @@ export function ProductSheet({ product, allProducts, settings, onClose, onSubmit
   const { variant, removable, removedIds, comboComponents, quantity } = config;
 
   return (
-    <Sheet open={Boolean(product)} onClose={onClose} title={product?.name ?? ""} closeLabel="Cerrar detalle" className="tc-modal">
+    <Sheet open={Boolean(product)} onClose={onClose} title={product?.name ?? "Detalle del producto"} closeLabel="Cerrar detalle" className="tc-modal">
       {product && variant && (
         <form
           onSubmit={(event) => {

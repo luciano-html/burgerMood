@@ -1,9 +1,12 @@
 "use client";
 
 import React, { useEffect, useId, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { ArrowDown, Clock, ExternalLink, PackageSearch } from "lucide-react";
 import { BrandLogo } from "@/components/BurgerMoodEmblem";
 import { StatusPill } from "@/components/store/StatusPill";
+import { ThemeToggle } from "@/components/store/ThemeToggle";
+import { HERO_STICKERS, heroStickerSrc, randomHeroSticker, type HeroStickerId } from "@/components/store/hero-stickers";
 import type { StoreSettings } from "@/types/domain";
 
 interface HeroProps {
@@ -15,6 +18,8 @@ interface HeroProps {
   allWithFries: boolean;
   /** Los nombres de las burgers, en el orden de la carta: los recorre la cinta. */
   burgerNames?: string[];
+  /** Ilustración de entrada, elegida al azar por el servidor en cada visita. */
+  sticker: HeroStickerId;
 }
 
 /**
@@ -271,7 +276,7 @@ function Ribbon({ names }: RibbonProps) {
 
   const d = ribbonPath(width || 1000);
   return (
-    <div ref={wrapRef} className="relative -mb-px mt-2 w-full overflow-hidden md:mt-0" style={{ height: SCENE_H }}>
+    <div ref={wrapRef} className="relative -mb-px w-full shrink-0 overflow-hidden" style={{ height: SCENE_H }}>
       {width > 0 && (
         <svg
           ref={svgRef}
@@ -329,31 +334,84 @@ function BrandMark({ src, className }: { src: string; className: string }) {
   );
 }
 
-export function Hero({ rawSettings, isOpen, onLookup, allWithFries, burgerNames }: HeroProps) {
+const themeOf = () => (document.documentElement.dataset.theme === "dark" ? "dark" : "light");
+
+/** Ilustración de la portada: la que eligió el servidor al entrar y otra al azar en cada cambio de modo. */
+function HeroSticker({ initial }: { initial: HeroStickerId }) {
+  const [pick, setPick] = useState<HeroStickerId>(initial);
+  const pickRef = useRef<HeroStickerId>(initial);
+  const nextRef = useRef<HeroStickerId | null>(null);
+  const first = useRef(true);
+
+  useEffect(() => {
+    first.current = false;
+    let last = themeOf();
+    // Se sortea por adelantado la próxima y se precarga solo esa (no las ocho en cada visita)
+    const prepare = () => {
+      nextRef.current = randomHeroSticker(pickRef.current);
+      new Image().src = heroStickerSrc(nextRef.current);
+    };
+    const idle = window.setTimeout(prepare, 2500);
+    const observer = new MutationObserver(() => {
+      const now = themeOf();
+      if (now === last) return;
+      last = now;
+      const next = nextRef.current ?? randomHeroSticker(pickRef.current); // nunca la que se estaba viendo
+      pickRef.current = next;
+      // Dentro de la transición del botón de tema: que la nueva entre en la misma foto
+      flushSync(() => setPick(next));
+      prepare();
+    });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => {
+      observer.disconnect();
+      window.clearTimeout(idle);
+    };
+  }, []);
+
   return (
-    <div className="v1-hero">
-      <header className="mx-auto max-w-[1120px] px-4 pb-2">
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      key={pick}
+      src={heroStickerSrc(pick)}
+      alt=""
+      aria-hidden="true"
+      fetchPriority={first.current ? "high" : undefined}
+      // La de entrada ya viene en el HTML: el golpe de entrada es solo para los cambios de modo
+      className={`tc-hero-img absolute inset-0 h-full w-full object-contain ${pick === initial && first.current ? "" : "v1-sticker-in"}`}
+      style={{ rotate: `${HERO_STICKERS[pick].rot}deg` }}
+    />
+  );
+}
+
+export function Hero({ rawSettings, isOpen, onLookup, allWithFries, burgerNames, sticker }: HeroProps) {
+  return (
+    <div className={`v1-hero ${isOpen ? "" : "v1-hero-closed"}`}>
+      {/* La portada mide una pantalla: la cinta siempre se ve al entrar (tamaños en tienda-v1.css). De borde a borde, con el mismo margen que la carta y el pie (--v1-gutter) */}
+      <header className="v1-wrap v1-hero-top">
         <div className="flex items-center justify-between gap-2 py-3">
-          <h1>
-            <BrandLogo className="w-[150px] text-ink sm:w-[196px]" />
+          <h1 className="min-w-0">
+            <BrandLogo className="w-[124px] max-w-full text-ink min-[400px]:w-[150px] sm:w-[196px] min-[1800px]:w-[236px] min-[2300px]:w-[284px]" />
           </h1>
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-2">
             <StatusPill settings={rawSettings} />
+            {/* El botón de tema vive acá; el flotante aparece recién cuando esta cabecera sale de la pantalla */}
+            <ThemeToggle variant="inline" id="tema-cabecera" />
             <button
               type="button"
               onClick={onLookup}
               aria-haspopup="dialog"
-              aria-label="Mi pedido"
-              className="mood-btn-2 max-[429px]:w-11 max-[429px]:px-0"
+              aria-label="Seguir mi pedido"
+              className="mood-btn-2 max-[519px]:w-11 max-[519px]:px-0"
             >
               <PackageSearch className="h-4 w-4" />
-              <span className="max-[429px]:hidden">Mi pedido</span>
+              <span className="max-[519px]:hidden">Seguir pedido</span>
             </button>
           </div>
         </div>
 
         {!isOpen && (
-          <div role="status" className="on-ink mt-1 flex items-start gap-3 rounded-2xl bg-ink px-4 py-3 text-surface dark:bg-black">
+          <div role="status" className="on-ink flex items-start gap-3 rounded-2xl bg-ink px-4 py-2 md:py-3 text-surface dark:bg-black">
             <Clock className="mt-0.5 h-5 w-5 shrink-0" />
             <div>
               <p className="text-base font-bold">Ahora estamos cerrados</p>
@@ -362,21 +420,23 @@ export function Hero({ rawSettings, isOpen, onLookup, allWithFries, burgerNames 
           </div>
         )}
 
-        <div className="grid items-center gap-x-10 pt-3 md:grid-cols-[1.05fr,1fr] md:pt-10">
-          <div>
+        <div className="v1-hero-grid">
+          <div className="v1-hero-copy">
+            <div className="v1-hero-title">
             {/* Titular de las piezas: grotesca en mayúsculas + una palabra en script («SEGÚN TU / Signo») */}
-            <p className="tc-up poster text-[clamp(4.6rem,20vw,9.4rem)] leading-[0.86] text-ink">Pedí tu</p>
+            <p className="tc-up poster v1-hero-pedi text-ink">Pedí tu</p>
             <p
               aria-hidden="true"
-              className="tc-up tc-up-1 script mt-[0.02em] ml-[0.55em] -rotate-[4deg] text-[clamp(6.4rem,28vw,12.5rem)] leading-[0.9] text-ink dark:text-orange"
+              className="tc-up tc-up-1 script v1-hero-mood -rotate-[4deg] text-ink dark:text-orange"
             >
               mood.
             </p>
             <span className="sr-only">mood.</span>
-            <p className="tc-up tc-up-1 mt-3 max-w-[30rem] text-lg font-medium text-ink md:mt-4 md:text-xl">
+            </div>
+            <p className="tc-up tc-up-1 v1-hero-text text-lg font-medium leading-snug text-ink md:text-xl [text-wrap:balance] min-[1800px]:text-2xl">
               Smash burgers en Santo Tomé.{allWithFries ? " Todas vienen con papas." : ""}
             </p>
-            <div className="tc-up tc-up-2 mt-5 flex flex-col gap-3 sm:items-start md:mt-6">
+            <div className="tc-up tc-up-2 v1-hero-cta">
               <a
                 href="#carta"
                 onClick={(event) => {
@@ -386,16 +446,17 @@ export function Hero({ rawSettings, isOpen, onLookup, allWithFries, burgerNames 
                   event.preventDefault();
                   first.scrollIntoView({ behavior: "smooth", block: "start" });
                 }}
-                className="mood-btn min-h-[60px] w-full text-lg sm:w-auto sm:px-10"
+                className={`${isOpen ? "mood-btn" : "mood-btn-2"} min-h-[56px] w-full shrink-0 text-lg sm:w-auto sm:px-10 md:min-h-[60px] min-[1800px]:min-h-[68px] min-[1800px]:px-12 min-[1800px]:text-xl`}
               >
-                Elegí tu burger
+                {/* Con el local cerrado no se invita a pedir: se invita a mirar */}
+                {isOpen ? "Elegí tu burger" : "Mirá la carta"}
                 <ArrowDown className="h-5 w-5" />
               </a>
               <a
                 href="https://infotome.com.ar/locales/santo-tome-tiene-la-mejor-hamburguesa-local-burger-mood-se-llevo-el-premio/"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="mood-btn-2 h-auto w-full py-2.5 text-center leading-tight [text-wrap:balance] sm:w-auto"
+                className="mood-btn-2 h-auto w-full py-1 text-center leading-tight [text-wrap:balance] sm:w-auto min-[1800px]:text-base"
               >
                 Mejor hamburguesa del Burger Festival SF 2026
                 <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -403,13 +464,13 @@ export function Hero({ rawSettings, isOpen, onLookup, allWithFries, burgerNames 
               </a>
             </div>
             {/* Pie de marca de los posts: SINCE 2020, damero y hashtag */}
-            <div aria-hidden="true" className="mt-9 hidden items-center gap-5 text-ink md:flex">
-              <span className="flex h-[54px] w-[108px] flex-col items-center justify-center rounded-[50%] border-[2.5px] border-current text-center leading-none">
-                <span className="text-sm font-medium">SINCE</span>
-                <span className="num text-sm">2020</span>
+            <div aria-hidden="true" className="v1-hero-foot items-center gap-5 text-ink">
+              <span className="flex h-[54px] w-[108px] flex-col items-center justify-center rounded-[50%] border-[2.5px] border-current text-center leading-none min-[1800px]:h-[66px] min-[1800px]:w-[132px]">
+                <span className="text-sm font-medium min-[1800px]:text-base">SINCE</span>
+                <span className="num text-sm min-[1800px]:text-base">2020</span>
               </span>
-              <span className="v1-checker w-64" />
-              <span className="poster text-lg leading-none">
+              <span className="v1-checker w-64 min-[1800px]:w-80" />
+              <span className="poster text-lg leading-none min-[1800px]:text-xl">
                 #CONSTRUIMOS
                 <br />
                 MOMENTOS
@@ -417,39 +478,26 @@ export function Hero({ rawSettings, isOpen, onLookup, allWithFries, burgerNames 
             </div>
           </div>
 
-          {/* Sticker de la marca: la chica con anteojos de día, el puño con la burger de noche */}
-          <div className="relative mx-auto mt-4 aspect-square w-full max-w-[min(520px,64vw)] md:mt-0 md:max-w-[520px]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/images/brand/girl-glasses.svg"
-              alt=""
-              aria-hidden="true"
-              fetchPriority="high"
-              className="tc-hero-img absolute inset-0 h-full w-full rotate-[4deg] object-contain dark:hidden"
-            />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/images/brand/fist-burger.svg"
-              alt=""
-              aria-hidden="true"
-              className="tc-hero-img absolute inset-0 hidden h-full w-full -rotate-[5deg] object-contain dark:block"
-            />
+          {/* Sticker de la marca: uno al azar al entrar y otro en cada cambio de modo */}
+          <div className="v1-hero-art">
+          <div className="v1-hero-art-box">
+            <HeroSticker initial={sticker} />
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/images/brand/seal-buen-momento-color.svg"
               alt=""
               aria-hidden="true"
-              className="v1-spin absolute -right-[6%] -bottom-[8%] w-[34%] dark:-right-[2%] dark:bottom-[2%]"
+              className="v1-spin absolute -bottom-[2%] -right-[3%] w-[34%]"
             />
             <BrandMark src="/images/brand/sparkle.svg" className="v1-decor right-[6%] top-0 h-[10%] w-[10%]" />
             <BrandMark src="/images/brand/sparkle.svg" className="v1-decor -left-[5%] top-[58%] h-[7%] w-[7%]" />
-            <BrandMark src="/images/brand/sparkle.svg" className="v1-decor bottom-[-2%] left-[22%] h-[5%] w-[5%]" />
             {allWithFries && (
-              <p className="v1-papas absolute -left-[4%] top-[2%] flex aspect-square w-[24%] -rotate-[10deg] flex-col items-center justify-center rounded-full text-center leading-none">
-                <span className="poster text-[clamp(0.95rem,4vw,1.25rem)]">Con</span>
-                <span className="script text-[clamp(1.6rem,7vw,2.4rem)]">papas</span>
+              <p className="v1-papas absolute -left-[4%] top-[2%] flex aspect-square -rotate-[10deg] flex-col items-center justify-center rounded-full text-center leading-none">
+                <span className="poster v1-papas-con">Con</span>
+                <span className="script v1-papas-papas">papas</span>
               </p>
             )}
+          </div>
           </div>
         </div>
       </header>

@@ -24,16 +24,19 @@ export function StoreShell({
   children,
   className = "",
   brand = false,
+  hideToggleWhileVisible,
 }: {
   children: React.ReactNode;
   className?: string;
   brand?: boolean;
+  /** id del botón de tema de la cabecera: el flotante se esconde mientras ese se ve. */
+  hideToggleWhileVisible?: string;
 }) {
   const fonts = brand ? BRAND_FONTS : `${poster.variable} ${body.variable}`;
   return (
     <div className={`tienda min-h-screen ${fonts} ${className}`}>
       {children}
-      <ThemeToggle />
+      <ThemeToggle hideWhileVisible={hideToggleWhileVisible} />
     </div>
   );
 }

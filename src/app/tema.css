@@ -62,6 +62,10 @@ html.tema-cambiando::view-transition-new(root) {
   bottom: calc(1rem + env(safe-area-inset-bottom));
   transition: transform 0.15s;
 }
+/* En una cabecera: en su lugar, sin el corrimiento del flotante */
+.tema-btn.tema-btn-inline {
+  bottom: auto;
+}
 .tema-btn:active {
   transform: scale(0.92);
 }

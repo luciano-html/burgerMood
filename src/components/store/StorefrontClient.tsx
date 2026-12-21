@@ -4,6 +4,7 @@ import React, { useState } from "react";
 import { ReportProblemDialog } from "@/components/ReportProblemDialog";
 import { CartBar } from "@/components/store/CartBar";
 import { CategoryNav } from "@/components/store/CategoryNav";
+import type { HeroStickerId } from "@/components/store/hero-stickers";
 import { Hero } from "@/components/store/Hero";
 import { useCheckout } from "@/components/store/hooks/useCheckout";
 import { useStorefront } from "@/components/store/hooks/useStorefront";
@@ -24,7 +25,7 @@ const COMMON_FONTS = {
   "--font-tc-display": "var(--font-serif)",
 } as React.CSSProperties;
 
-export function StorefrontClient({ initialState }: { initialState: AppStateSnapshot }) {
+export function StorefrontClient({ initialState, heroSticker }: { initialState: AppStateSnapshot; heroSticker: HeroStickerId }) {
   const {
     state,
     products,
@@ -57,13 +58,14 @@ export function StorefrontClient({ initialState }: { initialState: AppStateSnaps
   const detailProduct = products.find((p) => p.id === detailId) ?? null;
 
   return (
-    <StoreShell brand className={`tienda-v1 ${cartCount > 0 ? "pb-24" : ""}`}>
+    <StoreShell brand hideToggleWhileVisible="tema-cabecera" className={`tienda-v1 ${cartCount > 0 ? "pb-24" : ""}`}>
       <Hero
         rawSettings={state.settings}
         isOpen={settings.is_open}
         onLookup={() => setLookupOpen(true)}
         allWithFries={groups.some((g) => g.note)}
         burgerNames={burgerNames}
+        sticker={heroSticker}
       />
 
       <main id="carta" className="carta on-ink bg-carta pb-12 pt-10 dark:bg-night md:pt-16">
@@ -72,7 +74,7 @@ export function StorefrontClient({ initialState }: { initialState: AppStateSnaps
         ) : (
           <>
             <CategoryNav groups={groups} />
-            <div className="mx-auto max-w-[1120px] px-4">
+            <div className="v1-wrap">
               {groups.map((group, index) => (
                 <MenuSection
                   key={group.id}

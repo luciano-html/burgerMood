@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import { BrandLogo } from "@/components/BurgerMoodEmblem";
 import { useStuck } from "@/components/store/StuckWatermark";
 
 export const sectionId = (groupId: string) => `seccion-${groupId}`;
@@ -41,7 +42,7 @@ export function CategoryNav({ groups }: { groups: { id: string; title: string }[
     <nav aria-label="Categorías de la carta" className="sticky top-0 z-20 bg-carta dark:bg-night">
       <ul
         ref={listRef}
-        className="relative mx-auto flex max-w-[1120px] gap-2 overflow-x-auto px-4 py-2.5 [scrollbar-width:none] lg:justify-center"
+        className="v1-wrap relative flex gap-2 overflow-x-auto py-2.5 [scrollbar-width:none] lg:justify-center"
       >
         {groups.map((group) => (
           <li key={group.id} className="shrink-0">
@@ -56,16 +57,14 @@ export function CategoryNav({ groups }: { groups: { id: string; title: string }[
           </li>
         ))}
       </ul>
-      {/* Marca de agua chica, dentro de la barra (no cae sobre la carta): aparece al quedar pegada.
+      {/* Logotipo de la marca, opaco, dentro de la barra (no cae sobre la carta): aparece al quedar pegada.
           Solo en pantallas anchas, donde a los costados de las píldoras sobra lugar. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-8 hidden items-center overflow-hidden xl:flex">
-        <p
-          className={`poster whitespace-nowrap text-lg leading-none text-ink/25 transition-[transform,opacity] duration-500 ease-out dark:text-white/25 motion-reduce:transition-none ${
+      <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-[84px] hidden items-center overflow-hidden xl:flex">
+        <BrandLogo
+          className={`block w-[150px] text-ink transition-[transform,opacity] duration-500 ease-out dark:text-white motion-reduce:transition-none ${
             stuck ? "translate-y-0 opacity-100" : "translate-y-full opacity-0"
           }`}
-        >
-          Burger Mood
-        </p>
+        />
       </div>
     </nav>
     </>

@@ -16,14 +16,19 @@ interface MenuSectionProps {
 export function MenuSection({ group, number, allProducts, onOpen }: MenuSectionProps) {
   const id = sectionId(group.id);
   const count = group.products.length;
+  const arc = group.id === "combos" && count >= 2;
   return (
-    <section id={id} aria-labelledby={`${id}-titulo`} className="scroll-mt-16 pt-10">
+    <section
+      id={id}
+      aria-labelledby={`${id}-titulo`}
+      className={`scroll-mt-16 ${arc ? "v1-promo mt-8 pt-12 md:pt-14" : "pt-10"}`}
+    >
       <Reveal>
         <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-1">
           <h2 id={`${id}-titulo`} className="poster text-[clamp(2.5rem,9vw,4rem)] leading-none text-ink dark:text-surface">
             {group.title}
           </h2>
-          <p className="shrink-0 pb-1 text-sm font-bold tabular-nums text-ink-soft dark:text-night-soft">
+          <p className="v1-count shrink-0 pb-1 text-sm font-bold tabular-nums text-ink-soft dark:text-night-soft">
             {count} {count === 1 ? "opción" : "opciones"}
           </p>
         </div>
@@ -40,12 +45,16 @@ export function MenuSection({ group, number, allProducts, onOpen }: MenuSectionP
           {group.note}
         </p>
       )}
-      {group.id === "combos" && count >= 2 ? (
+      {arc ? (
         <PromoArc products={group.products} allProducts={allProducts} onOpen={onOpen} />
       ) : (
       <ul
         className={`mt-4 grid gap-3 ${
-          group.compact ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5" : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
+          group.compact
+            ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 2xl:grid-cols-6 min-[2200px]:grid-cols-7"
+            : count <= 3
+              ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3" // pocas (Línea Premium): fichas grandes que llenan la fila
+              : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5 min-[2200px]:grid-cols-6"
         }`}
       >
         {group.products.map((product, index) => (

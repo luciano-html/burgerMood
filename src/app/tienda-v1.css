@@ -109,6 +109,46 @@ html:not([data-theme="dark"]) .tienda-v1 .bg-white {
   background-color: rgb(var(--c-surface));
 }
 
+/* ---------- Ancho: toda la página va de borde a borde ----------
+ * Un solo margen lateral para portada, barra de categorías, secciones y pie: crece con la pantalla
+ * y desde 1280 nunca queda debajo del selector de versión (arriba a la izquierda).
+ */
+.tienda.tienda-v1 {
+  --v1-gutter: 1rem;
+}
+@media (min-width: 640px) {
+  .tienda.tienda-v1 {
+    --v1-gutter: 1.5rem;
+  }
+}
+@media (min-width: 768px) {
+  .tienda.tienda-v1 {
+    --v1-gutter: max(1.5rem, 4.5vw);
+  }
+}
+@media (min-width: 1280px) {
+  .tienda.tienda-v1 {
+    --v1-gutter: max(5rem, 4.5vw);
+  }
+}
+.v1-wrap {
+  padding-inline: var(--v1-gutter);
+}
+/* El carrusel de promos ocupa toda la banda: sale del margen y se desvanece en los bordes */
+.v1-bleed {
+  margin-inline: calc(-1 * var(--v1-gutter));
+}
+.v1-bleed canvas {
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 var(--v1-gutter), #000 calc(100% - var(--v1-gutter)), transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 var(--v1-gutter), #000 calc(100% - var(--v1-gutter)), transparent);
+}
+/* La máscara se come el contorno del canvas: el foco se marca en todo el carrusel */
+.v1-bleed:has(> canvas:focus-visible) {
+  outline: 2px solid var(--v1-ctrl-ink);
+  outline-offset: -2px;
+  border-radius: 1rem;
+}
+
 /* ---------- Letras de la marca ---------- */
 .tienda.tienda-v1 .poster {
   font-weight: 700;
@@ -145,6 +185,138 @@ html:not([data-theme="dark"]) .tienda-v1 .bg-white {
   overflow: hidden;
   background-color: var(--v1-hero-bg);
 }
+/* La portada mide una pantalla exacta y la cinta (150 px) va al pie: siempre se ve al entrar.
+ * --v1-t es el cuerpo de «PEDÍ TU» («mood.» es 1,33 veces): depende del ancho Y del alto.
+ * La ilustración se queda con el lugar que sobra. Si el contenido no entra, la portada crece. */
+.v1-hero {
+  --v1-t: clamp(3.25rem, min(25vw, 11.5svh), 9.5rem);
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100svh;
+}
+.v1-hero-closed {
+  --v1-t: clamp(3rem, min(25vw, 9svh), 9.5rem);
+}
+.v1-hero-top {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+}
+/* Vertical (celular y tablet parada): título, bajada con la ilustración al lado, botones */
+.v1-hero-grid {
+  display: grid;
+  flex: 1 0 auto;
+  grid-template: "title title" auto "text art" minmax(6.5rem, 1fr) "cta cta" auto "foot foot" auto / minmax(0, 0.85fr) minmax(0, 1fr);
+  column-gap: 0.75rem;
+}
+.v1-hero-copy {
+  display: contents;
+}
+.v1-hero-title {
+  grid-area: title;
+}
+.v1-hero-pedi {
+  font-size: var(--v1-t);
+}
+.tienda.tienda-v1 .v1-hero-pedi {
+  line-height: 0.86;
+}
+.v1-hero-mood {
+  margin-left: 0.4em;
+  font-size: calc(var(--v1-t) * 1.33);
+  line-height: 0.9;
+}
+.v1-hero-text {
+  grid-area: text;
+  align-self: center;
+}
+.v1-hero-cta {
+  grid-area: cta;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+.v1-hero-foot {
+  grid-area: foot;
+  display: none;
+  margin-top: 1.5rem;
+}
+.v1-hero-art {
+  grid-area: art;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+.v1-hero-art-box {
+  position: relative;
+  container-type: inline-size;
+  width: min(100cqw, 100cqh);
+  aspect-ratio: 1;
+}
+.v1-papas {
+  width: 34%;
+}
+.v1-papas-con {
+  font-size: 7cqi;
+}
+.v1-papas-papas {
+  font-size: 13cqi;
+}
+@media (min-width: 640px) {
+  .v1-hero-cta {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.75rem;
+  }
+}
+@media (min-width: 768px) and (min-height: 800px) {
+  .v1-hero-foot {
+    display: flex;
+  }
+}
+/* Apaisado: texto a la izquierda, ilustración a la derecha a todo el alto */
+@media (min-width: 768px) and (min-aspect-ratio: 1/1) {
+  .v1-hero {
+    --v1-t: clamp(4.5rem, min(10.4vw, 20svh), 18rem);
+  }
+  .v1-hero-closed {
+    --v1-t: clamp(4rem, min(10.4vw, 16svh), 18rem);
+  }
+  .v1-hero-grid {
+    grid-template: "copy art" minmax(0, 1fr) / minmax(0, 1.15fr) minmax(0, 1fr);
+    column-gap: max(2rem, 3vw);
+    padding-top: 0.5rem;
+  }
+  .v1-hero-copy {
+    display: block;
+    grid-area: copy;
+    align-self: center;
+  }
+  .v1-hero-mood {
+    margin-left: 0.55em;
+  }
+  .v1-hero-text {
+    margin-top: 0.75rem;
+  }
+  .v1-hero-cta {
+    margin-top: 1.25rem;
+  }
+  .v1-papas {
+    width: 24%;
+  }
+  .v1-papas-con {
+    font-size: 4.6cqi;
+  }
+  .v1-papas-papas {
+    font-size: 8.8cqi;
+  }
+}
+/* Con el aviso de cerrado encima, lugar para la tilde de «PEDÍ» */
+.v1-hero-closed .v1-hero-grid {
+  padding-top: 1rem;
+}
 /* Plástico arrugado de las piezas (claro) y grano de serigrafía (noche), muy suaves */
 .v1-hero::before {
   content: "";
@@ -176,6 +348,15 @@ html:not([data-theme="dark"]) .v1-hero .mood-btn:hover {
   border-width: 1.5px;
 }
 html[data-theme="dark"] .v1-hero .mood-btn-2 {
+  border-color: #534b42;
+}
+/* Botón de tema en la cabecera: igual que «Seguir pedido» */
+.v1-hero .tema-btn-inline {
+  border: 1.5px solid rgb(var(--c-ink));
+  background-color: rgb(var(--c-surface));
+  color: rgb(var(--c-ink));
+}
+html[data-theme="dark"] .v1-hero .tema-btn-inline {
   border-color: #534b42;
 }
 html:not([data-theme="dark"]) .v1-hero :focus-visible {
@@ -244,6 +425,11 @@ html[data-theme="dark"] .v1-pill:hover {
   color: var(--v1-pill-on-ink);
 }
 
+/* Barra de categorías pegada arriba: el mismo fondo que la carta (mostaza de día, rojo profundo de noche) */
+.tienda.tienda-v1 nav[aria-label="Categorías de la carta"] {
+  background-color: rgb(var(--c-carta));
+}
+
 /* Flechas y puntos del carrusel de promos */
 .v1-ctrl {
   border: 1.5px solid var(--v1-ctrl-line);
@@ -260,6 +446,92 @@ html[data-theme="dark"] .v1-pill:hover {
   background-color: var(--v1-dot-on);
 }
 
+/* ---------- Promos: fondo propio de borde a borde ----------
+ * Claro: rojo de marca con papel plegado (tinta encima, fichas crema).
+ * Noche: negro con plástico arrugado (crema encima, fichas tinta con borde salmón).
+ */
+.tienda.tienda-v1 .carta {
+  overflow-x: clip; /* el fondo de las promos sale del contenedor hasta los bordes */
+}
+.v1-promo {
+  --v1-promo-bg: #f42c20;
+  --v1-promo-edge: transparent;
+  --c-ink-soft: 29 29 27; /* el gris cálido no llega a 4,5:1 sobre el rojo: tinta plena */
+  position: relative;
+  isolation: isolate;
+  padding-bottom: 3rem;
+}
+.v1-promo::before,
+.v1-promo::after {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  width: 100vw;
+  translate: -50% 0;
+  z-index: -2;
+  pointer-events: none;
+}
+.v1-promo::before {
+  background-color: var(--v1-promo-bg);
+}
+.v1-promo::after {
+  z-index: -1;
+  background: url(/images/brand/texture-paper-folded.webp) 0 0 / 480px;
+  mix-blend-mode: multiply;
+  opacity: 0.32;
+}
+/* «N opciones» sobre el rojo con textura no llega a 4,5:1: va en una pastilla crema (14,6:1) */
+html:not([data-theme="dark"]) .v1-promo .v1-count {
+  border-radius: 999px;
+  background-color: #fcecdc;
+  padding: 0.25rem 0.75rem;
+  margin-bottom: 0.25rem;
+  color: #1d1d1b;
+}
+.v1-promo .v1-diamond-rule {
+  color: rgb(var(--c-carta)); /* amarillo mostaza de la carta */
+}
+.v1-promo {
+  --v1-dot-on: #1d1d1b;
+  --v1-dot-off: rgb(29 29 27 / 0.35);
+}
+html:not([data-theme="dark"]) .v1-promo :focus-visible {
+  outline-color: #1d1d1b;
+}
+html[data-theme="dark"] .v1-promo {
+  --v1-promo-bg: #000000;
+  --v1-promo-edge: #d27774;
+  --c-ink-soft: 240 226 191;
+  --v1-dot-on: #ff5426;
+  --v1-dot-off: rgb(252 236 220 / 0.35);
+}
+html[data-theme="dark"] .v1-promo::after {
+  background-image: url(/images/brand/texture-crumpled.webp);
+  background-size: 560px;
+  mix-blend-mode: screen;
+  opacity: 0.26; /* más arrugas: el negro de la banda se separa de la portada tinta */
+}
+html[data-theme="dark"] .v1-promo .v1-diamond-rule {
+  color: #ff5426;
+}
+/* Para el canvas del carrusel: borde de las fichas (solo de noche) */
+.v1-promo-edge {
+  color: var(--v1-promo-edge);
+}
+
+/* Ilustración nueva de la portada al cambiar de modo: entra con un golpe corto */
+.v1-sticker-in {
+  animation: v1-sticker-in 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes v1-sticker-in {
+  from {
+    opacity: 0;
+    scale: 0.82;
+    translate: 0 6%;
+  }
+}
+
 /* Sello «Con papas» */
 .v1-papas {
   background-color: var(--v1-papas-bg);
@@ -270,7 +542,8 @@ html[data-theme="dark"] .v1-pill:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .v1-spin {
+  .v1-spin,
+  .v1-sticker-in {
     animation: none;
   }
 }
