@@ -56,16 +56,11 @@ html.tema-cambiando::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
-/* En táctil: círculo liso que tapa el cambio (ThemeToggle.tsx). Lo decorativo espera a que termine */
-.tema-telon {
-  position: fixed;
-  z-index: 9999;
-  border-radius: 50%;
-  pointer-events: none;
-  will-change: transform, opacity;
-}
-html.tema-cambiando :is(.v1-spin, .v1-float) {
+/* Lo único que se mueve es el círculo: las animaciones se pausan donde están y los colores cambian de una,
+   sin transiciones propias. Así cada cuadro es el recorte y nada más (importa en celulares modestos). */
+html.tema-cambiando :is(*, *::before, *::after) {
   animation-play-state: paused !important;
+  transition: none !important;
 }
 
 /* ---------- «Subir arriba»: esquina inferior derecha, entra desde abajo ---------- */

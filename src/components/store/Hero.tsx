@@ -348,17 +348,16 @@ function HeroSticker({ initial }: { initial: HeroStickerId }) {
   const [pick, setPick] = useState<HeroStickerId>(initial);
   const pickRef = useRef<HeroStickerId>(initial);
   const nextRef = useRef<HeroStickerId | null>(null);
-  const first = useRef(true);
+  const [swapped, setSwapped] = useState(false);
 
   useEffect(() => {
-    first.current = false;
     let last = themeOf();
     // Se sortea por adelantado la próxima y se precarga solo esa (no las ocho en cada visita)
     const prepare = () => {
       nextRef.current = randomHeroSticker(pickRef.current);
       new Image().src = heroStickerSrc(nextRef.current);
     };
-    const idle = window.setTimeout(prepare, 2500);
+    let idle = window.setTimeout(prepare, 2500);
     const observer = new MutationObserver(() => {
       const now = themeOf();
       if (now === last) return;
@@ -366,8 +365,13 @@ function HeroSticker({ initial }: { initial: HeroStickerId }) {
       const next = nextRef.current ?? randomHeroSticker(pickRef.current); // nunca la que se estaba viendo
       pickRef.current = next;
       // Dentro de la transición del botón de tema: que la nueva entre en la misma foto
-      flushSync(() => setPick(next));
-      prepare();
+      flushSync(() => {
+        setSwapped(true);
+        setPick(next);
+      });
+      nextRef.current = null;
+      window.clearTimeout(idle);
+      idle = window.setTimeout(prepare, 1200); // después del círculo, para no competir con él
     });
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     return () => {
@@ -383,9 +387,9 @@ function HeroSticker({ initial }: { initial: HeroStickerId }) {
       src={heroStickerSrc(pick)}
       alt=""
       aria-hidden="true"
-      fetchPriority={first.current ? "high" : undefined}
-      // La de entrada ya viene en el HTML: el golpe de entrada es solo para los cambios de modo
-      className={`tc-hero-img absolute inset-0 h-full w-full object-contain ${pick === initial && first.current ? "" : "v1-sticker-in"}`}
+      fetchPriority={pick === initial ? "high" : undefined}
+      // Entra con movimiento solo al cargar la página: al cambiar de modo aparece ya puesta, dentro del círculo
+      className={`${swapped ? "" : "tc-hero-img"} absolute inset-0 h-full w-full object-contain`}
       style={{ rotate: `${HERO_STICKERS[pick].rot}deg` }}
     />
   );

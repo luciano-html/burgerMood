@@ -180,6 +180,38 @@ html:not([data-theme="dark"]) .tienda-v1 .bg-white {
   text-transform: none;
 }
 
+/* ---------- Carta con ancho y letras de la v2 (PRUEBA) ----------
+ * Contenido a 1120 px como la v2; la portada y el pie siguen de borde a borde, y los fondos también.
+ * Títulos en Sofia Sans Extra Condensed; nombres, precios y textos en DM Sans.
+ * Para volver atrás: borrar este bloque, las letras `carta*` de StoreShell.tsx y sumar columnas en MenuSection.tsx.
+ */
+.tienda.tienda-v1 #carta {
+  container-type: inline-size;
+  --v1-gutter: max(1rem, calc((100cqw - 1120px) / 2 + 1rem));
+  --font-poster: var(--font-carta-display);
+  --font-body: var(--font-carta);
+  --font-serif: var(--font-carta);
+  --font-num: var(--font-carta);
+  --promo-name-weight: 800;
+  font-family: var(--font-carta), system-ui, sans-serif;
+}
+.tienda.tienda-v1 #carta .poster {
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 0.95;
+}
+.tienda.tienda-v1 #carta .card-name {
+  font-size: 1.125rem;
+  font-weight: 800;
+  line-height: 1.15;
+}
+.tienda.tienda-v1 #carta .card-price {
+  font-family: var(--font-carta), system-ui, sans-serif;
+  font-size: 1.125rem;
+  font-weight: 800;
+  letter-spacing: 0;
+}
+
 /* ---------- Portada ---------- */
 .v1-hero {
   position: relative;
@@ -603,18 +635,6 @@ html[data-theme="dark"] .v1-promo .v1-diamond-rule {
   color: var(--v1-promo-edge);
 }
 
-/* Ilustración nueva de la portada al cambiar de modo: entra con un golpe corto */
-.v1-sticker-in {
-  animation: v1-sticker-in 520ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-@keyframes v1-sticker-in {
-  from {
-    opacity: 0;
-    scale: 0.82;
-    translate: 0 6%;
-  }
-}
-
 /* Sello «Con papas» */
 .v1-papas {
   background-color: var(--v1-papas-bg);
@@ -625,8 +645,7 @@ html[data-theme="dark"] .v1-promo .v1-diamond-rule {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .v1-spin,
-  .v1-sticker-in {
+  .v1-spin {
     animation: none;
   }
 }

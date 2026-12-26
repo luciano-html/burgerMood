@@ -25,6 +25,7 @@ vi.mock("next/font/google", () => ({
   Barlow_Condensed: () => ({ variable: "" }),
   DM_Sans: () => ({ variable: "" }),
   // Letras de la marca (tienda v1)
+  Sofia_Sans_Extra_Condensed: () => ({ variable: "" }),
   Space_Grotesk: () => ({ variable: "" }),
   Gloock: () => ({ variable: "" }),
   Yellowtail: () => ({ variable: "" }),

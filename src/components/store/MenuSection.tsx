@@ -51,10 +51,10 @@ export function MenuSection({ group, number, allProducts, onOpen }: MenuSectionP
       <ul
         className={`mt-4 grid gap-3 ${
           group.compact
-            ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 2xl:grid-cols-6 min-[2200px]:grid-cols-7"
+            ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5"
             : count <= 3
               ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3" // pocas (Línea Premium): fichas grandes que llenan la fila
-              : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 2xl:grid-cols-5 min-[2200px]:grid-cols-6"
+              : "grid-cols-1 sm:grid-cols-2 lg:grid-cols-4"
         }`}
       >
         {group.products.map((product, index) => (

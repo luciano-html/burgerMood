@@ -25,32 +25,6 @@ function paint(theme: Theme) {
   document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme === "dark" ? dark : "#fbf4e9");
 }
 
-const nextFrames = () => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => done())));
-
-/**
- * Cambio de modo en pantallas táctiles: un círculo de color liso crece desde el botón, el modo cambia
- * tapado y el círculo se desvanece. Solo escala y opacidad, que las mueve la placa de video: el recorte
- * de la página entera (el de escritorio) se redibuja en cada cuadro y en celulares modestos se traba.
- */
-async function wipe(x: number, y: number, radius: number, next: Theme, apply: () => void) {
-  const cover = document.createElement("div");
-  cover.className = "tema-telon";
-  cover.setAttribute("aria-hidden", "true");
-  const v1 = document.querySelector(".tienda-v1");
-  cover.style.cssText = `left:${x - radius}px;top:${y - radius}px;width:${radius * 2}px;height:${radius * 2}px;background:${
-    next === "dark" ? (v1 ? "#1d1d1b" : "#2a2623") : v1 ? "#ff5426" : "#fbf4e9"
-  }`;
-  document.body.appendChild(cover);
-  try {
-    await cover.animate({ transform: ["scale(0)", "scale(1)"] }, { duration: 300, easing: "cubic-bezier(0.4, 0, 0.2, 1)", fill: "forwards" }).finished;
-    apply();
-    await nextFrames(); // que el modo nuevo ya esté dibujado antes de destaparlo
-    await cover.animate({ opacity: [1, 0] }, { duration: 220, easing: "ease-out", fill: "forwards" }).finished;
-  } finally {
-    cover.remove();
-  }
-}
-
 /**
  * Botón de modo claro u oscuro. `inline` lo deja fijo dentro de una cabecera o barra: así va en las tiendas,
  * donde abajo lo taparía «Ver mi pedido». El flotante (abajo a la izquierda) queda para el seguimiento y la
@@ -88,8 +62,7 @@ export function ThemeToggle({
     };
 
     if (root.classList.contains("tema-cambiando")) return; // un toque a la vez
-    const touch = window.matchMedia("(pointer: coarse)").matches;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || (!touch && !document.startViewTransition)) {
+    if (!document.startViewTransition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       apply();
       return;
     }
@@ -99,13 +72,8 @@ export function ThemeToggle({
     const y = box.top + box.height / 2;
     const radius = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y));
 
+    // Mientras se abre el círculo, todo lo demás queda quieto (tema.css): solo se anima el fondo
     root.classList.add("tema-cambiando");
-    if (touch) {
-      wipe(x, y, radius, next, () => flushSync(apply))
-        .catch(() => {})
-        .finally(() => root.classList.remove("tema-cambiando"));
-      return;
-    }
     const transition = document.startViewTransition(() => flushSync(apply));
     transition.ready
       .then(() => {

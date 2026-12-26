@@ -1,6 +1,6 @@
 import { ThemeToggle } from "@/components/store/ThemeToggle";
 import React from "react";
-import { Barlow_Condensed, DM_Sans, Gloock, Space_Grotesk, Space_Mono, Yellowtail } from "next/font/google";
+import { Barlow_Condensed, DM_Sans, Gloock, Sofia_Sans_Extra_Condensed, Space_Grotesk, Space_Mono, Yellowtail } from "next/font/google";
 import localFont from "next/font/local";
 import "@/app/tienda.css";
 
@@ -20,7 +20,11 @@ const brandNum = Space_Mono({ subsets: ["latin"], weight: "700", variable: "--fo
 // tildes, números ni puntuación: la bajada no puede llevarlos).
 const heroDisplay = localFont({ src: "../../app/fonts/bunko.ttf", variable: "--font-hero" });
 const heroScript = localFont({ src: "../../app/fonts/rocka-billy-demo.ttf", variable: "--font-hero-script" });
-const BRAND_FONTS = [brandPoster, brandSerif, brandScript, brandNum, heroDisplay, heroScript].map((f) => f.variable).join(" ");
+// PRUEBA: la carta de la v1 con las letras de la v2 (bloque «Carta con ancho y letras de la v2» de tienda-v1.css).
+// Sin precarga: están debajo de la portada.
+const cartaBody = DM_Sans({ subsets: ["latin"], variable: "--font-carta", preload: false });
+const cartaDisplay = Sofia_Sans_Extra_Condensed({ subsets: ["latin"], weight: "800", variable: "--font-carta-display", preload: false });
+const BRAND_FONTS = [brandPoster, brandSerif, brandScript, brandNum, heroDisplay, heroScript, cartaBody, cartaDisplay].map((f) => f.variable).join(" ");
 
 /**
  * Raíz de cada pantalla del cliente: trae la letra de cartel y los estilos propios de la tienda.

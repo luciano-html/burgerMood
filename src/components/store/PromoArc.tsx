@@ -58,6 +58,8 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
 }
 
 interface Fonts {
+  /** Peso del nombre de la promo: depende de la letra que use la carta. */
+  nameWeight: string;
   poster: string;
   body: string;
   /** Serif de la marca (nombres) y mono (precios); sin ellas, la de cartel. */
@@ -230,11 +232,11 @@ function paintCard(product: Product, art: CardArt, fonts: Fonts, colors: Palette
   const mainName = product.name.replace(/^promo\s+/i, "");
   let y = available ? pad + 6 : pad + 36 + 12;
   let size = 48;
-  ctx.font = `400 ${size}px ${fonts.serif}`;
+  ctx.font = `${fonts.nameWeight} ${size}px ${fonts.serif}`;
   let nameLines = wrapText(ctx, mainName, textW, 3);
   if (nameLines.length > 1) {
     size = 38;
-    ctx.font = `400 ${size}px ${fonts.serif}`;
+    ctx.font = `${fonts.nameWeight} ${size}px ${fonts.serif}`;
     nameLines = wrapText(ctx, mainName, textW, 3);
   }
   y += 6 + size * 0.86;
@@ -527,9 +529,10 @@ export function PromoArc({ products, allProducts, onOpen }: PromoArcProps) {
           body: getComputedStyle(bodyProbe).fontFamily,
           serif: cssVar("--font-serif") || poster,
           num: cssVar("--font-num") || poster,
+          nameWeight: cssVar("--promo-name-weight") || "400",
         };
         // La serif y la mono se piden aparte: el canvas no las descarga solo
-        void Promise.all([document.fonts.load(`400 48px ${fonts.serif}`), document.fonts.load(`700 22px ${fonts.num}`)])
+        void Promise.all([document.fonts.load(`${fonts.nameWeight} 48px ${fonts.serif}`), document.fonts.load(`700 22px ${fonts.num}`)])
           .catch(() => undefined)
           .then(() => !cancelled && paint());
         // Primero sin fotos, así el carrusel aparece enseguida; las burgers entran cuando cargan
@@ -545,12 +548,20 @@ export function PromoArc({ products, allProducts, onOpen }: PromoArcProps) {
     const observer = new ResizeObserver(measure);
     observer.observe(wrap);
     // Cambio de tema claro/oscuro: se redibujan las fichas con los colores nuevos
-    const themeObserver = new MutationObserver(paint);
-    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["class", "data-theme"] });
+    // (si no se ve, después: redibujar todas las fichas trababa el cambio de modo)
+    let later = 0;
+    const themeObserver = new MutationObserver(() => {
+      window.clearTimeout(later);
+      const { top, bottom } = wrap.getBoundingClientRect();
+      if (bottom > 0 && top < window.innerHeight) paint();
+      else later = window.setTimeout(paint, 900);
+    });
+    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
     return () => {
       cancelled = true;
       observer.disconnect();
       themeObserver.disconnect();
+      window.clearTimeout(later);
       probe.remove();
       bodyProbe.remove();
       toneProbes.forEach((el) => el.remove());

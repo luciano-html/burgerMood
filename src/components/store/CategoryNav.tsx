@@ -43,7 +43,7 @@ export function CategoryNav({ groups }: { groups: { id: string; title: string }[
     <nav aria-label="Categorías de la carta" className="sticky top-0 z-20 flex items-center bg-carta dark:bg-night">
       <ul
         ref={listRef}
-        className="v1-wrap relative flex min-w-0 flex-1 gap-2 overflow-x-auto py-2.5 [scrollbar-width:none] lg:justify-center"
+        className="v1-wrap relative flex min-w-0 flex-1 gap-2 overflow-x-auto py-2.5 [scrollbar-width:none]"
       >
         {groups.map((group) => (
           <li key={group.id} className="shrink-0">
@@ -63,8 +63,8 @@ export function CategoryNav({ groups }: { groups: { id: string; title: string }[
         <ThemeToggle variant="inline" className="v1-pill" />
       </div>
       {/* Logotipo de la marca, opaco, dentro de la barra (no cae sobre la carta): aparece al quedar pegada.
-          Solo en pantallas anchas, donde a los costados de las píldoras sobra lugar. */}
-      <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-[84px] hidden items-center overflow-hidden xl:flex">
+          Solo desde 1600 px, donde entra en el margen, al costado del contenido. */}
+      <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-[84px] hidden items-center overflow-hidden min-[1600px]:flex">
         <BrandLogo
           className={`block w-[150px] text-ink transition-[transform,opacity] duration-500 ease-out dark:text-white motion-reduce:transition-none ${
             stuck ? "translate-y-0 opacity-100" : "translate-y-full opacity-0"

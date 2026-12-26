@@ -217,7 +217,7 @@ dialog.cb-dialog[open] {
 
 /* Demos: el selector flotante (arriba a la izquierda) no tapa los logotipos ni las categorías fijas */
 body:has(.demo-switch) .tienda nav[aria-label="Categorías de la carta"] ul {
-  padding-left: 4.25rem;
+  padding-left: max(4.25rem, var(--v1-gutter, 0px));
 }
 @media (max-width: 1260px) {
   body:has(.demo-switch) .franja-anuncio {
