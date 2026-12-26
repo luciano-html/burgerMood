@@ -180,27 +180,33 @@ html:not([data-theme="dark"]) .tienda-v1 .bg-white {
   text-transform: none;
 }
 
-/* ---------- Carta con ancho y letras de la v2 (PRUEBA) ----------
- * Contenido a 1120 px como la v2; la portada y el pie siguen de borde a borde, y los fondos también.
- * Títulos en Sofia Sans Extra Condensed; nombres, precios y textos en DM Sans.
- * Para volver atrás: borrar este bloque, las letras `carta*` de StoreShell.tsx y sumar columnas en MenuSection.tsx.
+/* ---------- Carta y pedido: ancho y letras de la v2 ----------
+ * La carta va a 1120 px como la v2; la portada, el pie y los fondos siguen de borde a borde.
+ * Carta, «Ver mi pedido», detalle, carrito y checkout: títulos en Sofia Sans Extra Condensed, el resto en DM Sans.
  */
 .tienda.tienda-v1 #carta {
   container-type: inline-size;
   --v1-gutter: max(1rem, calc((100cqw - 1120px) / 2 + 1rem));
+  --promo-name-weight: 800;
+}
+.tienda.tienda-v1 :is(#carta, .tienda-comun, .mood-cart-bar) {
   --font-poster: var(--font-carta-display);
   --font-body: var(--font-carta);
   --font-serif: var(--font-carta);
   --font-num: var(--font-carta);
-  --promo-name-weight: 800;
   font-family: var(--font-carta), system-ui, sans-serif;
 }
-.tienda.tienda-v1 #carta .poster {
+.tienda.tienda-v1 :is(#carta, .tienda-comun, .mood-cart-bar) :is(.poster, .tc-display, .mood-name) {
+  font-family: var(--font-carta-display), var(--font-carta), sans-serif;
   font-weight: 800;
   letter-spacing: 0;
   line-height: 0.95;
 }
+.tienda.tienda-v1 :is(#carta, .tienda-comun) .num {
+  letter-spacing: 0;
+}
 .tienda.tienda-v1 #carta .card-name {
+  font-family: var(--font-carta), system-ui, sans-serif;
   font-size: 1.125rem;
   font-weight: 800;
   line-height: 1.15;

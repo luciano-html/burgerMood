@@ -21,10 +21,10 @@ import "@/app/tienda-comun.css";
 import "@/app/tienda-v1.css";
 import type { AppStateSnapshot } from "@/types/domain";
 
-/** El detalle, el carrito y el checkout son los compartidos, con las letras de la marca: Gloock en los nombres. */
+/** El detalle, el carrito y el checkout son los compartidos, con las mismas letras que la carta (tienda-v1.css). */
 const COMMON_FONTS = {
   "--font-tc": "var(--font-body)",
-  "--font-tc-display": "var(--font-serif)",
+  "--font-tc-display": "var(--font-carta-display)",
 } as React.CSSProperties;
 
 export function StorefrontClient({ initialState, heroSticker }: { initialState: AppStateSnapshot; heroSticker: HeroStickerId }) {
