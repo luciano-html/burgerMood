@@ -6,6 +6,7 @@ import type { CartItem, NewCartItem } from "@/components/store/cart";
 import { useCheckout } from "@/components/store/hooks/useCheckout";
 import { needsConfiguration } from "@/components/store/hooks/useProductConfigurator";
 import { useStorefront } from "@/components/store/hooks/useStorefront";
+import { BackToTop } from "@/components/store/BackToTop";
 import { OrderLookupDialog } from "@/components/store/OrderLookupDialog";
 import { FooterV2 } from "@/components/store/v2/FooterV2";
 import { HeaderV2 } from "@/components/store/v2/HeaderV2";
@@ -96,6 +97,7 @@ export function StorefrontV2({ initialState }: { initialState: AppStateSnapshot 
         {store.announcement}
       </p>
 
+      <BackToTop aboveCart={cartCount > 0} />
       <div className="tienda-comun contents" style={CHECKOUT_FONTS}>
         <CartButton count={cartCount} total={subtotal} onOpen={() => setCartOpen(true)} />
         <CartDrawer

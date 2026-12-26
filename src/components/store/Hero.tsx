@@ -146,6 +146,13 @@ function Ribbon({ names }: RibbonProps) {
     const step = (now: number) => {
       frame = null;
       if (cancelled || !ready) return;
+      // Mientras cambia el modo la cinta espera: mover el texto por la curva compite con la animación
+      if (document.documentElement.classList.contains("tema-cambiando")) {
+        last = now;
+        s.pendingScroll = 0;
+        schedule();
+        return;
+      }
       const dt = Math.min(0.1, (now - last) / 1000 || 0);
       last = now;
       const delta = s.pendingScroll;

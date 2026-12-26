@@ -366,7 +366,7 @@ html:not([data-theme="dark"]) .tienda-v1 .bg-white {
 .v1-hero-closed .v1-hero-grid {
   padding-top: 1rem;
 }
-/* Plástico arrugado de las piezas (claro) y grano de serigrafía (noche), muy suaves */
+/* Plástico arrugado de las piezas, muy suave: solo de día */
 .v1-hero::before {
   content: "";
   position: absolute;
@@ -377,11 +377,9 @@ html:not([data-theme="dark"]) .tienda-v1 .bg-white {
   mix-blend-mode: soft-light;
   opacity: 0.35; /* deja el naranja de marca en #FF5426 (± textura) */
 }
+/* De noche, tinta lisa: el grano la aclaraba y en algunos celulares se veían dos grises */
 html[data-theme="dark"] .v1-hero::before {
-  background-image: url(/images/brand/texture-grain.webp);
-  background-size: 420px;
-  mix-blend-mode: screen;
-  opacity: 0.11;
+  content: none;
 }
 /* Sobre el naranja, el botón principal va en tinta con texto crema */
 html:not([data-theme="dark"]) .v1-hero .mood-btn {

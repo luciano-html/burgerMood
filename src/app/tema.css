@@ -56,6 +56,42 @@ html.tema-cambiando::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
+/* En táctil: círculo liso que tapa el cambio (ThemeToggle.tsx). Lo decorativo espera a que termine */
+.tema-telon {
+  position: fixed;
+  z-index: 9999;
+  border-radius: 50%;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+html.tema-cambiando :is(.v1-spin, .v1-float) {
+  animation-play-state: paused !important;
+}
+
+/* ---------- «Subir arriba»: esquina inferior derecha, entra desde abajo ---------- */
+.subir-btn {
+  --subir-bottom: calc(1rem + env(safe-area-inset-bottom));
+  bottom: var(--subir-bottom);
+  visibility: hidden;
+  transform: translateY(calc(100% + var(--subir-bottom) + 1rem));
+  transition:
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0s 0.32s;
+}
+.subir-btn[data-shown] {
+  visibility: visible;
+  transform: none;
+  transition-delay: 0s;
+}
+.subir-btn[data-shown]:active {
+  transform: scale(0.92);
+}
+/* «Ver mi pedido» ocupa todo el ancho hasta tablet: el botón se apoya encima */
+@media (max-width: 767px) {
+  .subir-btn[data-above-cart] {
+    --subir-bottom: calc(5.75rem + env(safe-area-inset-bottom));
+  }
+}
 
 .tema-btn {
   bottom: calc(1rem + env(safe-area-inset-bottom));
@@ -119,6 +155,7 @@ html:not([data-theme="dark"]) .carta.on-ink :focus-visible {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .subir-btn,
   .tema-btn,
   .tema-btn svg {
     transition: none;

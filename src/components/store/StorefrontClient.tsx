@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { ReportProblemDialog } from "@/components/ReportProblemDialog";
+import { BackToTop } from "@/components/store/BackToTop";
 import { BurgerField } from "@/components/store/BurgerField";
 import { CartBar } from "@/components/store/CartBar";
 import { CategoryNav } from "@/components/store/CategoryNav";
@@ -97,6 +98,7 @@ export function StorefrontClient({ initialState, heroSticker }: { initialState: 
         {announcement}
       </p>
 
+      <BackToTop aboveCart={cartCount > 0} />
       <CartBar count={cartCount} total={subtotal} onOpen={() => setCartOpen(true)} />
       <OrderLookupDialog open={lookupOpen} onClose={() => setLookupOpen(false)} />
       <div className="tienda-comun contents" style={COMMON_FONTS}>

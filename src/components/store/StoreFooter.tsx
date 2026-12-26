@@ -32,7 +32,7 @@ export function StoreFooter({ settings, onReport }: { settings: StoreSettings; o
   const link = "inline-flex min-h-11 items-center gap-2 font-bold text-surface underline underline-offset-4";
 
   return (
-    <footer className="on-ink bg-night-deep text-night-soft">
+    <footer className="on-ink overflow-x-clip bg-night-deep text-night-soft">
       <Reveal className="v1-wrap grid gap-10 py-12 md:grid-cols-3">
         <div>
           <p className="flex items-center justify-between gap-4">
