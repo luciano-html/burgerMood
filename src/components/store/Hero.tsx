@@ -395,7 +395,7 @@ export function Hero({ rawSettings, isOpen, onLookup, allWithFries, burgerNames,
           </h1>
           <div className="flex shrink-0 items-center gap-2">
             <StatusPill settings={rawSettings} />
-            {/* El botón de tema vive acá; al bajar, hay otro igual en la barra de categorías */}
+            {/* El botón de tema vive acá; desde tablet hay otro igual en la barra de categorías; en celular, solo este */}
             <ThemeToggle variant="inline" />
             <button
               type="button"

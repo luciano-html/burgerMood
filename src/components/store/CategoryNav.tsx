@@ -58,8 +58,8 @@ export function CategoryNav({ groups }: { groups: { id: string; title: string }[
           </li>
         ))}
       </ul>
-      {/* Siempre a la vista al recorrer la carta: arriba no lo tapa «Ver mi pedido» */}
-      <div className="shrink-0 pl-2 pr-[var(--v1-gutter)] lg:absolute lg:inset-y-0 lg:right-0 lg:flex lg:items-center">
+      {/* Desde tablet. En celular el botón de tema está solo en la cabecera de la portada: acá les saca lugar a las píldoras */}
+      <div className="hidden shrink-0 pl-2 pr-[var(--v1-gutter)] md:block lg:absolute lg:inset-y-0 lg:right-0 lg:flex lg:items-center">
         <ThemeToggle variant="inline" className="v1-pill" />
       </div>
       {/* Logotipo de la marca, opaco, dentro de la barra (no cae sobre la carta): aparece al quedar pegada.
