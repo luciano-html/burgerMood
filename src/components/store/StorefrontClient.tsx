@@ -59,7 +59,7 @@ export function StorefrontClient({ initialState, heroSticker }: { initialState: 
   const detailProduct = products.find((p) => p.id === detailId) ?? null;
 
   return (
-    <StoreShell brand hideToggleWhileVisible="tema-cabecera" className={`tienda-v1 ${cartCount > 0 ? "pb-24" : ""}`}>
+    <StoreShell brand floatingToggle={false} className={`tienda-v1 ${cartCount > 0 ? "pb-24" : ""}`}>
       <Hero
         rawSettings={state.settings}
         isOpen={settings.is_open}

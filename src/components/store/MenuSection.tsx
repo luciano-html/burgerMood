@@ -49,7 +49,6 @@ export function MenuSection({ group, number, allProducts, onOpen }: MenuSectionP
         <PromoArc products={group.products} allProducts={allProducts} onOpen={onOpen} />
       ) : (
       <ul
-        data-burger-cards=""
         className={`mt-4 grid gap-3 ${
           group.compact
             ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 2xl:grid-cols-6 min-[2200px]:grid-cols-7"

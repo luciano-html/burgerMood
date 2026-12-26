@@ -60,7 +60,7 @@ export function StorefrontV2({ initialState }: { initialState: AppStateSnapshot 
   };
 
   return (
-    <StoreShellV2 className={cartCount > 0 ? "pb-24" : ""}>
+    <StoreShellV2 floatingToggle={false} className={cartCount > 0 ? "pb-24" : ""}>
       <HeaderV2 settings={settings} onOrders={() => setLookupOpen(true)} onMyData={() => setDataOpen(true)} />
 
       <div className="mx-auto max-w-[1120px] px-4 pt-4">

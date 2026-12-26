@@ -395,8 +395,8 @@ export function Hero({ rawSettings, isOpen, onLookup, allWithFries, burgerNames,
           </h1>
           <div className="flex shrink-0 items-center gap-2">
             <StatusPill settings={rawSettings} />
-            {/* El botón de tema vive acá; el flotante aparece recién cuando esta cabecera sale de la pantalla */}
-            <ThemeToggle variant="inline" id="tema-cabecera" />
+            {/* El botón de tema vive acá; al bajar, hay otro igual en la barra de categorías */}
+            <ThemeToggle variant="inline" />
             <button
               type="button"
               onClick={onLookup}
@@ -423,19 +423,20 @@ export function Hero({ rawSettings, isOpen, onLookup, allWithFries, burgerNames,
         <div className="v1-hero-grid">
           <div className="v1-hero-copy">
             <div className="v1-hero-title">
-            {/* Titular de las piezas: grotesca en mayúsculas + una palabra en script («SEGÚN TU / Signo») */}
-            <p className="tc-up poster v1-hero-pedi text-ink">Pedí tu</p>
-            <p
-              aria-hidden="true"
-              className="tc-up tc-up-1 script v1-hero-mood -rotate-[4deg] text-ink dark:text-orange"
-            >
-              mood.
+            {/* Titular de la pieza del festival: nombre en Bunko y el premio en script, como sticker.
+                La letra script es una demo sin tildes, números ni puntuación: la bajada no puede llevarlos */}
+            {/* El premio completo (año y fuente) está en la nota enlazada junto al botón */}
+            <p className="v1-lockup">
+              <span className="tc-up poster v1-lockup-nombre">
+                Burger <br />
+                Mood
+              </span>
+              <span className="tc-up tc-up-1 script v1-lockup-bajada">
+                la mejor del <br />
+                burger festival
+              </span>
             </p>
-            <span className="sr-only">mood.</span>
             </div>
-            <p className="tc-up tc-up-1 v1-hero-text text-lg font-medium leading-snug text-ink md:text-xl [text-wrap:balance] min-[1800px]:text-2xl">
-              Smash burgers en Santo Tomé.{allWithFries ? " Todas vienen con papas." : ""}
-            </p>
             <div className="tc-up tc-up-2 v1-hero-cta">
               <a
                 href="#carta"
@@ -452,29 +453,18 @@ export function Hero({ rawSettings, isOpen, onLookup, allWithFries, burgerNames,
                 {isOpen ? "Elegí tu burger" : "Mirá la carta"}
                 <ArrowDown className="h-5 w-5" />
               </a>
-              <a
-                href="https://infotome.com.ar/locales/santo-tome-tiene-la-mejor-hamburguesa-local-burger-mood-se-llevo-el-premio/"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mood-btn-2 h-auto w-full py-1 text-center leading-tight [text-wrap:balance] sm:w-auto min-[1800px]:text-base"
-              >
-                Mejor hamburguesa del Burger Festival SF 2026
-                <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span className="sr-only">(se abre la nota de Infotomé)</span>
-              </a>
-            </div>
-            {/* Pie de marca de los posts: SINCE 2020, damero y hashtag */}
-            <div aria-hidden="true" className="v1-hero-foot items-center gap-5 text-ink">
-              <span className="flex h-[54px] w-[108px] flex-col items-center justify-center rounded-[50%] border-[2.5px] border-current text-center leading-none min-[1800px]:h-[66px] min-[1800px]:w-[132px]">
-                <span className="text-sm font-medium min-[1800px]:text-base">SINCE</span>
-                <span className="num text-sm min-[1800px]:text-base">2020</span>
-              </span>
-              <span className="v1-checker w-64 min-[1800px]:w-80" />
-              <span className="poster text-lg leading-none min-[1800px]:text-xl">
-                #CONSTRUIMOS
-                <br />
-                MOMENTOS
-              </span>
+              <div className="v1-hero-dato text-ink">
+                <p>Smash burgers en Santo Tomé.</p>
+                <a
+                  href="https://infotome.com.ar/locales/santo-tome-tiene-la-mejor-hamburguesa-local-burger-mood-se-llevo-el-premio/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  Ver el premio<span className="max-sm:sr-only"> 2026</span>
+                  <ExternalLink className="h-4 w-4 shrink-0" aria-hidden="true" />
+                  <span className="sr-only">(se abre la nota de Infotomé)</span>
+                </a>
+              </div>
             </div>
           </div>
 
@@ -482,13 +472,15 @@ export function Hero({ rawSettings, isOpen, onLookup, allWithFries, burgerNames,
           <div className="v1-hero-art">
           <div className="v1-hero-art-box">
             <HeroSticker initial={sticker} />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/images/brand/seal-buen-momento-color.svg"
-              alt=""
-              aria-hidden="true"
-              className="v1-spin absolute -bottom-[2%] -right-[3%] w-[34%]"
-            />
+            <div className="absolute -bottom-[2%] -right-[3%] aspect-square w-[34%]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/images/brand/seal-buen-momento-color.svg" alt="" aria-hidden="true" className="v1-spin h-full w-full" />
+              {/* Contorno de 2 px ajustado al disco del sello (el SVG tiene un margen propio) */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-[3.7%] left-[4.6%] right-[3.5%] top-[4.3%] rounded-full border-2 border-[#fcecdc]"
+              />
+            </div>
             <BrandMark src="/images/brand/sparkle.svg" className="v1-decor right-[6%] top-0 h-[10%] w-[10%]" />
             <BrandMark src="/images/brand/sparkle.svg" className="v1-decor -left-[5%] top-[58%] h-[7%] w-[7%]" />
             {allWithFries && (

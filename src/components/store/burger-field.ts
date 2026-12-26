@@ -1,6 +1,6 @@
 /**
- * Burgers que flotan alrededor de la carta (v1): dónde va cada una y cuál se vuelve puntero.
- * Pocas y sueltas, siempre enteras: ninguna queda tapada por una ficha, así cualquiera puede ser puntero.
+ * Burgers que flotan alrededor de la carta (v1): dónde va cada una.
+ * Pocas y sueltas, siempre enteras: ninguna queda tapada por una ficha.
  * Todo en píxeles relativos a `main#carta`. Sin DOM, para poder probarlo.
  */
 export interface Rect {
@@ -89,25 +89,4 @@ export function layoutBurgers({
     }
   }
   return placed;
-}
-
-/**
- * La burger más cercana al mouse. Primero entre las que se ven; si no hay ninguna en pantalla,
- * la más cercana de afuera (entra volando). `skip` deja afuera las que no se pueden tomar. −1 si no hay ninguna.
- */
-export function nearestBurger(burgers: FloatingBurger[], point: { x: number; y: number }, view: { top: number; bottom: number }, skip?: (index: number) => boolean): number {
-  let best = -1;
-  let bestSeen = false;
-  let bestDistance = Infinity;
-  burgers.forEach((b, i) => {
-    if (skip?.(i)) return;
-    const seen = b.y - b.size / 2 >= view.top && b.y + b.size / 2 <= view.bottom;
-    const distance = Math.hypot(b.x - point.x, b.y - point.y);
-    if ((seen && !bestSeen) || (seen === bestSeen && distance < bestDistance)) {
-      best = i;
-      bestSeen = seen;
-      bestDistance = distance;
-    }
-  });
-  return best;
 }

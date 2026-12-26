@@ -1,6 +1,7 @@
 import { ThemeToggle } from "@/components/store/ThemeToggle";
 import React from "react";
 import { Barlow_Condensed, DM_Sans, Gloock, Space_Grotesk, Space_Mono, Yellowtail } from "next/font/google";
+import localFont from "next/font/local";
 import "@/app/tienda.css";
 
 // Las mismas letras que pedidos.capyburgers.com: Barlow Condensed en los títulos y DM Sans en el resto
@@ -14,7 +15,12 @@ const brandPoster = Space_Grotesk({ subsets: ["latin"], weight: ["400", "500", "
 const brandSerif = Gloock({ subsets: ["latin"], weight: "400", variable: "--font-serif" });
 const brandScript = Yellowtail({ subsets: ["latin"], weight: "400", variable: "--font-script" });
 const brandNum = Space_Mono({ subsets: ["latin"], weight: "700", variable: "--font-num" });
-const BRAND_FONTS = [brandPoster, brandSerif, brandScript, brandNum].map((f) => f.variable).join(" ");
+// Las dos letras de las piezas del Burger Festival, solo para el titular «BURGER MOOD / la mejor del burger festival».
+// ANTES DE PUBLICAR: faltan las licencias comerciales (la de Rocka & Billy es además una demo sin
+// tildes, números ni puntuación: la bajada no puede llevarlos).
+const heroDisplay = localFont({ src: "../../app/fonts/bunko.ttf", variable: "--font-hero" });
+const heroScript = localFont({ src: "../../app/fonts/rocka-billy-demo.ttf", variable: "--font-hero-script" });
+const BRAND_FONTS = [brandPoster, brandSerif, brandScript, brandNum, heroDisplay, heroScript].map((f) => f.variable).join(" ");
 
 /**
  * Raíz de cada pantalla del cliente: trae la letra de cartel y los estilos propios de la tienda.
@@ -24,19 +30,19 @@ export function StoreShell({
   children,
   className = "",
   brand = false,
-  hideToggleWhileVisible,
+  floatingToggle = true,
 }: {
   children: React.ReactNode;
   className?: string;
   brand?: boolean;
-  /** id del botón de tema de la cabecera: el flotante se esconde mientras ese se ve. */
-  hideToggleWhileVisible?: string;
+  /** Falso en la tienda: ahí el botón de tema va fijo en la cabecera y en la barra de categorías. */
+  floatingToggle?: boolean;
 }) {
   const fonts = brand ? BRAND_FONTS : `${poster.variable} ${body.variable}`;
   return (
     <div className={`tienda min-h-screen ${fonts} ${className}`}>
       {children}
-      <ThemeToggle hideWhileVisible={hideToggleWhileVisible} />
+      {floatingToggle && <ThemeToggle />}
     </div>
   );
 }

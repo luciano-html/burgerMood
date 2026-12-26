@@ -58,7 +58,6 @@ html.tema-cambiando::view-transition-new(root) {
 }
 
 .tema-btn {
-  /* Fijo en su lugar: no se mueve cuando aparece la barra "Ver mi pedido" */
   bottom: calc(1rem + env(safe-area-inset-bottom));
   transition: transform 0.15s;
 }

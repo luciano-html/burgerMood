@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { layoutBurgers, nearestBurger, type FloatingBurger, type Rect } from "@/components/store/burger-field";
+import { layoutBurgers, type FloatingBurger, type Rect } from "@/components/store/burger-field";
 
 const touches = (b: FloatingBurger, o: Rect) =>
   b.x + b.size / 2 > o.x && b.x - b.size / 2 < o.x + o.w && b.y + b.size / 2 > o.y && b.y - b.size / 2 < o.y + o.h;
@@ -25,15 +25,5 @@ describe("burgers flotando en la carta", () => {
 
   it("ninguna toca una ficha, un título ni Promos", () => {
     for (const b of layoutBurgers(input)) expect([title, promos, ...cards].some((o) => touches(b, o))).toBe(false);
-  });
-
-  it("el puntero es la más cercana en pantalla y, si no hay, la más cercana de afuera", () => {
-    const b = (x: number, y: number): FloatingBurger => ({ x, y, size: 40, rot: 0, duration: 8, delay: 0, dx: 0, dy: 0 });
-    const list = [b(300, 100), b(110, 900), b(600, 100)];
-    expect(nearestBurger(list, { x: 100, y: 110 }, { top: 0, bottom: 700 })).toBe(0);
-    expect(nearestBurger(list, { x: 100, y: 500 }, { top: 300, bottom: 700 })).toBe(1);
-    // La que se acaba de soltar no se vuelve a tomar
-    expect(nearestBurger(list, { x: 100, y: 110 }, { top: 0, bottom: 700 }, (i) => i === 0)).toBe(2);
-    expect(nearestBurger([], { x: 0, y: 0 }, { top: 0, bottom: 700 })).toBe(-1);
   });
 });

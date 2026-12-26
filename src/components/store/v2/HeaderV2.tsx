@@ -3,6 +3,7 @@
 import React from "react";
 import { ReceiptText, UserRound } from "lucide-react";
 import { BurgerMoodEmblem, Wordmark } from "@/components/BurgerMoodEmblem";
+import { ThemeToggle } from "@/components/store/ThemeToggle";
 import { getDeliveryFromPrice } from "@/lib/delivery";
 import { formatARS } from "@/lib/format";
 import type { StoreSettings } from "@/types/domain";
@@ -26,7 +27,7 @@ export function HeaderV2({ settings, onOrders, onMyData }: HeaderV2Props) {
         <div className="mx-auto flex h-16 max-w-[1120px] items-center justify-between gap-2 px-4">
           <h1 className="flex items-center gap-2">
             <BurgerMoodEmblem className="h-9 w-9" />
-            <Wordmark className="text-xl" />
+            <Wordmark className="text-xl max-[419px]:sr-only" />
           </h1>
           <nav aria-label="Principal" className="hidden gap-8 md:flex">
             <a href="#menu" className={navLink}>
@@ -37,6 +38,7 @@ export function HeaderV2({ settings, onOrders, onMyData }: HeaderV2Props) {
             </a>
           </nav>
           <div className="flex gap-2">
+            <ThemeToggle variant="inline" className="border border-line bg-surface hover:bg-sunken" />
             <button type="button" onClick={onOrders} aria-haspopup="dialog" aria-label="Mis pedidos" className={action}>
               <ReceiptText className="h-4 w-4" />
               <span className="hidden sm:inline">Mis pedidos</span>

@@ -30,3 +30,4 @@ vi.mock("next/font/google", () => ({
   Yellowtail: () => ({ variable: "" }),
   Space_Mono: () => ({ variable: "" }),
 }));
+vi.mock("next/font/local", () => ({ default: () => ({ variable: "" }) }));

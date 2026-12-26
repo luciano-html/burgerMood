@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from "react";
+import React, { useEffect } from "react";
 import { flushSync } from "react-dom";
 import { Moon, Sun } from "lucide-react";
 import { THEME_KEY } from "@/lib/theme";
@@ -24,29 +24,14 @@ function paint(theme: Theme) {
 }
 
 /**
- * Botón de modo claro u oscuro. Por defecto flota abajo a la izquierda (lo traen las raíces de la tienda).
- * `inline` lo deja en su lugar dentro de una cabecera. `hideWhileVisible` (id de un elemento) esconde el
- * flotante mientras ese elemento se ve, para no tener dos botones a la vez ni tapar la portada.
+ * Botón de modo claro u oscuro. `inline` lo deja fijo dentro de una cabecera o barra: así va en las tiendas,
+ * donde abajo lo taparía «Ver mi pedido». El flotante (abajo a la izquierda) queda para el seguimiento y la
+ * privacidad, que no tienen carrito.
  */
 export function ThemeToggle({
   variant = "floating",
-  hideWhileVisible,
-  id,
-}: { variant?: "floating" | "inline"; hideWhileVisible?: string; id?: string } = {}) {
-  const [hidden, setHidden] = useState(Boolean(hideWhileVisible));
-
-  useEffect(() => {
-    if (!hideWhileVisible) return;
-    const target = document.getElementById(hideWhileVisible);
-    if (!target) {
-      setHidden(false);
-      return;
-    }
-    const observer = new IntersectionObserver(([entry]) => setHidden(entry.isIntersecting));
-    observer.observe(target);
-    return () => observer.disconnect();
-  }, [hideWhileVisible]);
-
+  className = "",
+}: { variant?: "floating" | "inline"; className?: string } = {}) {
   // Sin elección guardada, sigue al sistema aunque cambie con la página abierta
   useEffect(() => {
     const sync = () => paint(storedTheme() ?? systemTheme());
@@ -100,19 +85,14 @@ export function ThemeToggle({
   return (
     <button
       type="button"
-      id={id}
       onClick={toggle}
       aria-label="Cambiar entre modo claro y oscuro"
       title="Modo claro u oscuro"
-      aria-hidden={hidden || undefined}
-      tabIndex={hidden ? -1 : undefined}
-      className={
+      className={`${
         variant === "inline"
           ? "tema-btn tema-btn-inline relative flex h-11 w-11 shrink-0 items-center justify-center rounded-full"
-          : `tema-btn fixed left-4 z-[28] flex h-12 w-12 items-center justify-center rounded-full border border-line-strong bg-surface text-ink shadow-float transition-[opacity,translate] duration-300 motion-reduce:transition-none ${
-              hidden ? "pointer-events-none translate-y-3 opacity-0" : ""
-            }`
-      }
+          : "tema-btn fixed left-4 z-[28] flex h-12 w-12 items-center justify-center rounded-full border border-line-strong bg-surface text-ink shadow-float"
+      } ${className}`}
     >
       <Moon className="tema-luna h-5 w-5" aria-hidden="true" />
       <Sun className="tema-sol h-5 w-5" aria-hidden="true" />

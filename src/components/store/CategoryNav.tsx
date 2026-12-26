@@ -2,6 +2,7 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { BrandLogo } from "@/components/BurgerMoodEmblem";
+import { ThemeToggle } from "@/components/store/ThemeToggle";
 import { useStuck } from "@/components/store/StuckWatermark";
 
 export const sectionId = (groupId: string) => `seccion-${groupId}`;
@@ -39,10 +40,10 @@ export function CategoryNav({ groups }: { groups: { id: string; title: string }[
   return (
     <>
     <div ref={sentinelRef} aria-hidden="true" className="h-px" />
-    <nav aria-label="Categorías de la carta" className="sticky top-0 z-20 bg-carta dark:bg-night">
+    <nav aria-label="Categorías de la carta" className="sticky top-0 z-20 flex items-center bg-carta dark:bg-night">
       <ul
         ref={listRef}
-        className="v1-wrap relative flex gap-2 overflow-x-auto py-2.5 [scrollbar-width:none] lg:justify-center"
+        className="v1-wrap relative flex min-w-0 flex-1 gap-2 overflow-x-auto py-2.5 [scrollbar-width:none] lg:justify-center"
       >
         {groups.map((group) => (
           <li key={group.id} className="shrink-0">
@@ -57,6 +58,10 @@ export function CategoryNav({ groups }: { groups: { id: string; title: string }[
           </li>
         ))}
       </ul>
+      {/* Siempre a la vista al recorrer la carta: arriba no lo tapa «Ver mi pedido» */}
+      <div className="shrink-0 pl-2 pr-[var(--v1-gutter)] lg:absolute lg:inset-y-0 lg:right-0 lg:flex lg:items-center">
+        <ThemeToggle variant="inline" className="v1-pill" />
+      </div>
       {/* Logotipo de la marca, opaco, dentro de la barra (no cae sobre la carta): aparece al quedar pegada.
           Solo en pantallas anchas, donde a los costados de las píldoras sobra lugar. */}
       <div aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-[84px] hidden items-center overflow-hidden xl:flex">
