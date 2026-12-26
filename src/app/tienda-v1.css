@@ -182,27 +182,27 @@ html:not([data-theme="dark"]) .tienda-v1 .bg-white {
 
 /* ---------- Carta y pedido: ancho y letras de la v2 ----------
  * La carta va a 1120 px como la v2; la portada, el pie y los fondos siguen de borde a borde.
- * Carta, «Ver mi pedido», detalle, carrito y checkout: títulos en Sofia Sans Extra Condensed, el resto en DM Sans.
+ * Carta, «Ver mi pedido» y todas las ventanas (detalle, carrito, checkout, seguir pedido y reportar): títulos en Sofia Sans Extra Condensed, el resto en DM Sans.
  */
 .tienda.tienda-v1 #carta {
   container-type: inline-size;
   --v1-gutter: max(1rem, calc((100cqw - 1120px) / 2 + 1rem));
   --promo-name-weight: 800;
 }
-.tienda.tienda-v1 :is(#carta, .tienda-comun, .mood-cart-bar) {
+.tienda.tienda-v1 :is(#carta, .tienda-comun, .mood-cart-bar, dialog) {
   --font-poster: var(--font-carta-display);
   --font-body: var(--font-carta);
   --font-serif: var(--font-carta);
   --font-num: var(--font-carta);
   font-family: var(--font-carta), system-ui, sans-serif;
 }
-.tienda.tienda-v1 :is(#carta, .tienda-comun, .mood-cart-bar) :is(.poster, .tc-display, .mood-name) {
+.tienda.tienda-v1 :is(#carta, .tienda-comun, .mood-cart-bar, dialog) :is(.poster, .tc-display, .mood-name) {
   font-family: var(--font-carta-display), var(--font-carta), sans-serif;
   font-weight: 800;
   letter-spacing: 0;
   line-height: 0.95;
 }
-.tienda.tienda-v1 :is(#carta, .tienda-comun) .num {
+.tienda.tienda-v1 :is(#carta, .tienda-comun, dialog) .num {
   letter-spacing: 0;
 }
 .tienda.tienda-v1 #carta .card-name {
